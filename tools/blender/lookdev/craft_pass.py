@@ -58,7 +58,11 @@ SCHEMES = ('dusk', 'night', 'bone')
 IDLE_FRAMES = 32
 BURST_AT = (200.0, 0.0, 0.0)  # the burst stage sits far from the level (its own collection and lights)
 MIST_A = '#A3B0AC'           # look A's fog colour (Gemini: blend 15-20% of look A's mist into the chasm)
-MIST = 0.1
+MIST = 0.07
+# Owner (Step 2 v2): as dark as the earlier frames (Inside, Limbo, Little Nightmares); a dim sun. Applied on
+# top of look B in comp only, so the look itself and the engine palette are unchanged until the owner OKs it.
+DARK = {'exposure': -0.38, 'vignette': 0.62, 'play': 0.78, 'shafts': 0.45, 'star_glow': 0.55, 'star_haze': 0.4,
+        'rays': 0.03}
 B1A = os.path.join(ROOT, 'docs', 'art', 'look-lock', 'look-B-v2.png')
 
 # The burst event, frame by frame: (crystal stage, glow, crack, fragment time s or None, flash W).
@@ -184,12 +188,15 @@ def render(tmp, scale, samples, only=None):
 def heartstar(look, H, W):
     """B1a's sky (the owner preferred the previous background), with a soft corona ring around the
     Heartstar (Gemini's note) and nothing else added."""
-    img = ST.sky(look, H, W, np.random.default_rng(5))
-    s_ = look['star']
+    lk = dict(look)
+    lk['star'] = dict(look['star'], glow_strength=look['star']['glow_strength'] * DARK['star_glow'],
+                      haze=DARK['star_haze'], rays=DARK['rays'])
+    img = ST.sky(lk, H, W, np.random.default_rng(5))
+    s_ = lk['star']
     sx, sy = s_['pos'][0] * W, s_['pos'][1] * H
     core = s_['radius'] * W / 1920.0
     r = K.radial(H, W, sx, sy, 1.0)
-    ring = np.exp(-((r - core * 1.9) / (core * 0.4)) ** 2) * 0.18
+    ring = np.exp(-((r - core * 1.9) / (core * 0.4)) ** 2) * 0.1
     img[..., :3] += (ring * K.smoothstep(core * 0.8, core * 1.3, r))[..., None] * K.hexrgb(s_['glow'])
     return img
 
@@ -236,7 +243,7 @@ def background(paths, anchors, scale):
             sheet = K.solid(H, W, K.hexrgb(f['ground_color']))
             sheet *= (gf * 0.55)[..., None]
             K.over(frame, sheet)
-    K.add(frame, ST.shafts(look, H, W, random.Random(9)))
+    K.add(frame, ST.shafts(look, H, W, random.Random(9)) * DARK['shafts'])
     K.add(frame, ST.motes(look, H, W, np.random.default_rng(3), look['motes']['count'], 1, 0.8 * sc))
     low = K.solid(H, W, K.hexrgb(f['ground_color']))
     low *= (K.smoothstep(0.78, 1.0, K.vmap(H, W)[0]) * f['ground'] * 0.6)[..., None]
@@ -244,6 +251,7 @@ def background(paths, anchors, scale):
     x0, x1 = anchors['chasm']
     K.over(frame, mist(H, W, x0, x1, 0.5, MIST))
     play = K.resize(K.load(paths['play']), 0.5)[:H, :W]
+    play[..., :3] *= DARK['play']
     K.fog(play, f['color'], f['play'])
     K.over(frame, play)
     return frame
@@ -299,8 +307,8 @@ def post(frame, look, sc):
     g = look['grade']
     frame[..., 3] = 1.0
     frame = K.bloom(frame, g['bloom_at'], 14 * sc, g['bloom'])
-    frame = K.grade(frame, g['exposure'], g['contrast'], 0.42, g['saturation'], g['lift'], g['gain'])
-    frame = K.vignette(frame, g['vignette'])
+    frame = K.grade(frame, g['exposure'] + DARK['exposure'], g['contrast'], 0.42, g['saturation'], g['lift'], g['gain'])
+    frame = K.vignette(frame, DARK['vignette'])
     frame = K.grain(frame, g['grain'], seed=11)
     return np.clip(frame, 0, 1)
 

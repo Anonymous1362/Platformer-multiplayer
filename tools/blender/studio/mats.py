@@ -323,7 +323,7 @@ def _stretch(g, co, sx, sy, sz):
     return v.outputs[0]
 
 
-def rock_cracked(name, a, b, top, lichen=None, moss='#17302B', top_amount=0.8, strata=0.25, scale=0.7):
+def rock_cracked(name, a, b, top, lichen=None, moss='#17302B', top_amount=0.55, strata=0.25, scale=0.7):
     """The B0/B1a rock (two tones, strata, lit walkable tops) with the owner's crack design (Step 2 v2):
     - walkable tops: a road-crack network (big cells, branching smaller cracks in places, a few long
       cracks along the walk), dark cores with lighter broken rims, the plates between cracks slightly
@@ -360,7 +360,7 @@ def rock_cracked(name, a, b, top, lichen=None, moss='#17302B', top_amount=0.8, s
     color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 1.5, 0.6, 0.7), face), 0.65), color, moss)
     dust = g.math('MULTIPLY', g.math('MULTIPLY', _range(g, xyz.outputs['Y'], -0.6, -1.5), up),
                   _sparse(g, co, 3.0, 0.45, 0.65))
-    color = g.mix(g.math('MULTIPLY', dust, 0.3), color, '#66706B')
+    color = g.mix(g.math('MULTIPLY', dust, 0.12), color, '#4A524F')
     occ = g.node('ShaderNodeAmbientOcclusion', samples=8)
     occ.inputs['Distance'].default_value = 0.3
     color = g.mix(1.0, color, g.gray(g.mad(occ.outputs['AO'], 0.45, 0.55)), 'MULTIPLY')
@@ -394,7 +394,7 @@ def rock_cracked(name, a, b, top, lichen=None, moss='#17302B', top_amount=0.8, s
     down = g.math('MULTIPLY', cracks(g, _stretch(g, co, 1.3, 1.3, 0.2), 1.0, 0.065, warp=0.4),
                   _sparse(g, _stretch(g, co, 1.0, 1.0, 0.0), 0.45, 0.55, 0.63))
     down = g.math('MULTIPLY', g.math('MULTIPLY', down, near_top), face)
-    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', rim, up), 0.35), color, '#6E7773')
+    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', rim, up), 0.25), color, '#525B57')
     color = g.mix(g.math('MULTIPLY', g.math('MAXIMUM', road, down), 0.92), color, '#030405')
     g.link(color, bsdf.inputs['Base Color'])
     bsdf.inputs['Roughness'].default_value = 0.88
