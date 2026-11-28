@@ -75,8 +75,8 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 | Material | Rules |
 | --- | --- |
-| Rock | Two-tone with strata on faces. Walkable tops are lighter (lit). Cracks at two scales, sparse dark lichen on tops, grit and loose stones on tops. Edges crumble. Roughness 0.88. |
-| Crystal | Dark glassy body, fresnel edge, glow toward the tips, veins. Each crystal cluster has its own glow level; no two neighbours match. |
+| Rock | Designed, not grown from noise: chiselled blocks with flat facets and crisp chamfers (`craft.py`). Walkable tops are flat, lit slabs with a worn lip that overhangs a recessed face. Tops carry only sparse hairline cracks and a little lichen: no gravel or loose stones. Faces are stacked blocks (strata) with no crack texture, and some facets face the star and catch its light. Roughness about 0.85. The finish (sculpted and textured, or hand-inked) is the owner's pick from the craft pass. |
+| Crystal | Dark glassy body, fresnel edge, depth inside (veins seen through the surface), a dim glow toward the tips. Each cluster has its own glow level and flicker timer; no two neighbours match. A rare burst event: cracks glow, the tip blows off, and the crystal stays broken and open. |
 | Hull, metal | Patchy panel tones (plates about 2 m), dirt, scorch near damage. Roughness 0.3–0.6. |
 | Suit | Matte fabric (roughness about 0.78) and worn armour (about 0.4) with lighter scuffed edges and darker crevices. |
 | Glass | Visors and canopies: dark, glossy (roughness 0.05), and a faint inner light at most. |
@@ -162,6 +162,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 ## 12. Change log
 
+- **v1.2 (2026-11-28, Step 2 craft pass):** designed rock (chiselled blocks, overhanging lip, hairline cracks on tops only, no gravel, no crack texture on faces); dim crystals with depth and the burst event; rocks and shards in front of and behind the walk line. The finish and Kes's colours (dusk recommended, night, B0) wait for the owner's pick (docs/art/craft-pass/).
 - **v1.1 (2026-11-28, Step 1):** Kes is a man; visor rule; foreground occluders allowed; no visible repetition. Kes's suit colours and the platform's finish are set by the craft pass (Step 2), replacing the B1a colour keys.
 - **v1 (2026-11-28, B1a):** locked from the style test (look B), with the owner's feedback:
   - warm suit and no outline;

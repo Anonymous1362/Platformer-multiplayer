@@ -84,19 +84,45 @@ def frame(normal, tangent=None):
     return m
 
 
+def _polar_patch(bm, a, b, roundness, rings=6, around=56):
+    """A superellipse patch with a smooth outline: concentric superellipse rings around a centre vertex
+    (a grid patch would leave a stair-stepped rim once the rim is chamfered instead of subdivided)."""
+    e = 2.0 / roundness
+    centre = bm.verts.new((0.0, 0.0, 0.0))
+    rows = []
+    for i in range(1, rings + 1):
+        r = i / rings
+        row = []
+        for k in range(around):
+            t = math.tau * k / around
+            c, s_ = math.cos(t), math.sin(t)
+            row.append(bm.verts.new((r * a * math.copysign(abs(c) ** e, c), r * b * math.copysign(abs(s_) ** e, s_),
+                                     0.0)))
+        rows.append(row)
+    for k in range(around):
+        n = (k + 1) % around
+        bm.faces.new((centre, rows[0][k], rows[0][n]))
+        for i in range(rings - 1):
+            bm.faces.new((rows[i][k], rows[i + 1][k], rows[i + 1][n], rows[i][n]))
+
+
 def plate(name, body, center, normal, size, mat, layer, joint, roundness=3.0, thickness=0.014, offset=0.006,
-          res=10, tangent=None, cut=None):
+          res=10, tangent=None, cut=None, crisp=False):
     """A fitted armour plate: a superellipse patch (`size` along its local x, y) placed at `center`
     facing `normal`, shrink-wrapped onto `body`, given thickness (outward) and rounded edges.
-    `cut(u, v)` can remove cells (u, v in -1..1) for notches. Parented to `joint` to follow the pose."""
+    `cut(u, v)` can remove cells (u, v in -1..1) for notches. Parented to `joint` to follow the pose.
+    `crisp` (craft pass): a denser patch and a small hard chamfer on the rim instead of a subdivision
+    round-off, so the armour reads machined, not moulded."""
     bm = bmesh.new()
     a, b = size[0] / 2, size[1] / 2
-    verts = {}
-    for i in range(res + 1):
+    if crisp:
+        _polar_patch(bm, a, b, roundness)
+    verts = {} if not crisp else None
+    for i in range(res + 1 if not crisp else 0):
         for j in range(res + 1):
             u, v = -1 + 2 * i / res, -1 + 2 * j / res
             verts[i, j] = bm.verts.new((u * a, v * b, 0.0))
-    for i in range(res):
+    for i in range(res if not crisp else 0):
         for j in range(res):
             cu, cv = -1 + 2 * (i + 0.5) / res, -1 + 2 * (j + 0.5) / res
             if abs(cu) ** roundness + abs(cv) ** roundness > 1.0:
@@ -122,9 +148,17 @@ def plate(name, body, center, normal, size, mat, layer, joint, roundness=3.0, th
     so.thickness = thickness
     so.offset = 1.0
     so.use_even_offset = True
-    sub = obj.modifiers.new('round', 'SUBSURF')
-    sub.levels = 2
-    sub.render_levels = 2
+    if crisp:
+        bev = obj.modifiers.new('chamfer', 'BEVEL')
+        bev.width = min(thickness * 0.4, 0.008)
+        bev.segments = 2
+        bev.limit_method = 'ANGLE'
+        bev.angle_limit = math.radians(35)
+        bev.harden_normals = True
+    else:
+        sub = obj.modifiers.new('round', 'SUBSURF')
+        sub.levels = 2
+        sub.render_levels = 2
     obj.data.materials.append(mat)
     _freeze(obj)
     if joint is not None:

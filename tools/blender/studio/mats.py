@@ -296,3 +296,160 @@ def holdout(name='holdout'):
     hold = nt.nodes.new('ShaderNodeHoldout')
     nt.links.new(hold.outputs[0], out.inputs['Surface'])
     return mat
+
+
+# Craft pass (Step 2): materials for designed, chiselled geometry -----------------------------------
+
+def _up_mask(g, lo=0.7, hi=0.95):
+    """1 on up-facing (walkable) faces, 0 on walls."""
+    nz = g.node('ShaderNodeSeparateXYZ')
+    g.link(g.node('ShaderNodeNewGeometry').outputs['Normal'], nz.inputs[0])
+    up = g.node('ShaderNodeMapRange', clamp=True)
+    up.inputs['From Min'].default_value = lo
+    up.inputs['From Max'].default_value = hi
+    g.link(nz.outputs['Z'], up.inputs['Value'])
+    return up.outputs['Result']
+
+
+def _edge_mask(g, radius=0.025):
+    """1 on chamfers and sharp edges: where the Bevel node's rounded normal leaves the true normal."""
+    bev = g.node('ShaderNodeBevel', samples=8)
+    bev.inputs['Radius'].default_value = radius
+    dot = g.node('ShaderNodeVectorMath', operation='DOT_PRODUCT')
+    g.link(bev.outputs['Normal'], dot.inputs[0])
+    g.link(g.node('ShaderNodeNewGeometry').outputs['Normal'], dot.inputs[1])
+    edge = g.node('ShaderNodeMapRange', clamp=True)
+    edge.inputs['From Min'].default_value = 0.995
+    edge.inputs['From Max'].default_value = 0.94
+    g.link(dot.outputs['Value'], edge.inputs['Value'])
+    return edge.outputs['Result']
+
+
+def _sparse(g, co, scale, lo, hi):
+    m = g.node('ShaderNodeMapRange', clamp=True)
+    m.inputs['From Min'].default_value = lo
+    m.inputs['From Max'].default_value = hi
+    g.link(g.noise(scale, 2.0, 0.5, co), m.inputs['Value'])
+    return m.outputs['Result']
+
+
+def _hairlines(g, co, up, width=0.012):
+    """Sparse hairline cracks on walkable tops only: thin wandering lines, most cell edges hidden, so
+    the top reads as one solid slab with a few fine fractures (never a crack network)."""
+    long_ = g.math('MULTIPLY', cracks(g, co, 0.45, width, warp=0.55), _sparse(g, co, 0.6, 0.5, 0.57))
+    fine = g.math('MULTIPLY', cracks(g, co, 1.5, width * 0.7, warp=0.4), _sparse(g, co, 1.1, 0.6, 0.66))
+    return g.math('MULTIPLY', g.math('MAXIMUM', long_, g.math('MULTIPLY', fine, 0.7)), up)
+
+
+def carved(name, a, b, top, top_amount=0.85, edge='#58615D', hairline=True, lichen=None, grain=0.16):
+    """Designed rock for chiselled blocks ("sculpted and textured" finish). Per-block shade from the
+    `tone` face attribute (craft.Blocks), lit walkable tops, lighter worn chamfers, faint strata on
+    the faces, fine grain, and on tops only sparse hairline cracks."""
+    mat, g, bsdf = new(name)
+    co = obj_coord(g)
+    tone = g.node('ShaderNodeAttribute', attribute_type='GEOMETRY', attribute_name='tone').outputs['Fac']
+    col = g.mix(tone, a, b)
+    col = g.mix(1.0, col, g.gray(g.mad(g.noise(0.45, 3.0, 0.5, co), 0.36, 0.82)), 'MULTIPLY')
+    wave = g.node('ShaderNodeTexWave', wave_type='BANDS', bands_direction='Z')
+    wave.inputs['Scale'].default_value = 2.2
+    wave.inputs['Distortion'].default_value = 1.5
+    wave.inputs['Detail'].default_value = 2.0
+    g.link(co, wave.inputs['Vector'])
+    col = g.mix(1.0, col, g.gray(g.mad(wave.outputs['Fac'], 0.1, 0.92)), 'MULTIPLY')
+    up = _up_mask(g)
+    col = g.mix(g.math('MULTIPLY', up, top_amount), col, top)
+    if lichen:
+        cover = g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 1.8, 0.58, 0.68), up), 0.6)
+        col = g.mix(cover, col, lichen)
+    col = g.mix(g.math('MULTIPLY', _edge_mask(g), 0.55), col, edge)
+    height = g.math('MULTIPLY', g.noise(14.0, 8.0, 0.65, co), grain)
+    if hairline:
+        crack = _hairlines(g, co, up)
+        col = g.mix(g.math('MULTIPLY', crack, 0.8), col, '#07090A')
+        height = g.mad(crack, -0.5, height)
+    g.link(col, bsdf.inputs['Base Color'])
+    g.link(g.mad(g.noise(3.0, 3.0, 0.5, co), 0.12, 0.8), bsdf.inputs['Roughness'])
+    bump = g.node('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = 0.3
+    bump.inputs['Distance'].default_value = 0.01
+    g.link(height, bump.inputs['Height'])
+    g.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
+    return mat
+
+
+def inked(name, a, b, top, top_amount=0.9, edge='#6A746F', hairline=True):
+    """Hand-inked finish for the same geometry: flat painted tones per block (no grain, no bump), a
+    lit top, a painted highlight along the chamfers, inked hairlines on tops. The outlines are drawn
+    at render time by Freestyle (studio.ink)."""
+    mat, g, bsdf = new(name)
+    co = obj_coord(g)
+    tone = g.node('ShaderNodeAttribute', attribute_type='GEOMETRY', attribute_name='tone').outputs['Fac']
+    col = g.mix(tone, a, b)
+    col = g.mix(1.0, col, g.gray(g.mad(g.noise(0.22, 2.0, 0.4, co), 0.24, 0.88)), 'MULTIPLY')
+    up = _up_mask(g)
+    col = g.mix(g.math('MULTIPLY', up, top_amount), col, top)
+    col = g.mix(g.math('MULTIPLY', _edge_mask(g), 0.7), col, edge)
+    if hairline:
+        col = g.mix(g.math('MULTIPLY', _hairlines(g, co, up, 0.014), 0.95), col, '#050607')
+    g.link(col, bsdf.inputs['Base Color'])
+    bsdf.inputs['Roughness'].default_value = 0.95
+    return mat
+
+
+def crystal_deep(name, base, glow, emit, edge=None, invert=False, rough=0.08, depth=0.09):
+    """Crystal with internal depth (Gemini's note): veins sampled *behind* the surface along the view
+    ray, so they shift with the view like something inside the glass; a dark core, light at the edges,
+    glow toward the tips, a little transmission. Emission scales with two object properties: `glow`
+    (each crystal's own flicker level; shapes.crystal_cluster sets it) and `crack` (the burst event:
+    cracks light up, see craft.burst_crystal)."""
+    mat, g, bsdf = new(name)
+    bsdf.inputs['Base Color'].default_value = (*lin(base), 1.0)
+    bsdf.inputs['Roughness'].default_value = rough
+    bsdf.inputs['Coat Weight'].default_value = 0.8
+    bsdf.inputs['Coat Roughness'].default_value = 0.04
+    bsdf.inputs['Specular IOR Level'].default_value = 0.75
+    bsdf.inputs['Transmission Weight'].default_value = 0.25
+    bsdf.inputs['IOR'].default_value = 1.6
+    bsdf.inputs['Emission Color'].default_value = (*lin(glow), 1.0)
+    gen = g.node('ShaderNodeSeparateXYZ')
+    g.link(g.node('ShaderNodeTexCoord').outputs['Generated'], gen.inputs[0])
+    z = gen.outputs['Z']
+    if invert:
+        z = g.math('SUBTRACT', 1.0, z)
+    co = obj_coord(g)
+    fres = g.node('ShaderNodeLayerWeight')
+    fres.inputs['Blend'].default_value = 0.35
+    surface = g.math('MULTIPLY', g.math('MULTIPLY', g.math('POWER', z, 2.4), g.mad(fres.outputs['Facing'], 0.6, 0.4)),
+                     g.mad(g.noise(1.6, 6.0, 0.65, co), 1.6, -0.35))
+    inc = g.node('ShaderNodeVectorTransform', vector_type='VECTOR', convert_from='WORLD', convert_to='OBJECT')
+    g.link(g.node('ShaderNodeNewGeometry').outputs['Incoming'], inc.inputs[0])
+    back = g.node('ShaderNodeVectorMath', operation='SCALE')
+    g.link(inc.outputs[0], back.inputs[0])
+    back.inputs['Scale'].default_value = -depth
+    inner_co = g.node('ShaderNodeVectorMath', operation='ADD')
+    g.link(co, inner_co.inputs[0])
+    g.link(back.outputs[0], inner_co.inputs[1])
+    vor = g.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE')
+    vor.inputs['Scale'].default_value = 2.0
+    g.link(inner_co.outputs[0], vor.inputs['Vector'])
+    vein = g.node('ShaderNodeMapRange', clamp=True)
+    vein.inputs['From Min'].default_value = 0.0
+    vein.inputs['From Max'].default_value = 0.035
+    vein.inputs['To Min'].default_value = 1.0
+    vein.inputs['To Max'].default_value = 0.0
+    g.link(vor.outputs['Distance'], vein.inputs['Value'])
+    inner = g.math('MULTIPLY', vein.outputs['Result'], g.mad(z, 0.65, 0.35))
+    inner = g.math('MULTIPLY', inner, _sparse(g, inner_co.outputs[0], 1.4, 0.45, 0.62))
+    strength = g.math('MULTIPLY', g.mad(inner, 0.22, surface), emit)
+    glow_attr = g.node('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='glow')
+    strength = g.math('MULTIPLY', strength, glow_attr.outputs['Fac'])
+    crack_attr = g.node('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='crack')
+    strength = g.mad(cracks(g, co, 2.0, 0.018, warp=0.6), g.math('MULTIPLY', crack_attr.outputs['Fac'], 3.2),
+                     strength)
+    g.link(strength, bsdf.inputs['Emission Strength'])
+    body = g.mix(g.noise(0.9, 4.0, 0.6, co), base, g.mix(0.6, base, '#000000'))
+    body = g.mix(g.math('MULTIPLY', fres.outputs['Facing'], 0.5), g.mix(0.5, body, '#000000'), body)
+    if edge:
+        body = g.mix(g.math('MULTIPLY', fres.outputs['Facing'], 0.7), body, edge)
+    g.link(body, bsdf.inputs['Base Color'])
+    return mat
