@@ -18,7 +18,7 @@
 | 2B-3 | DONE (CI green, run 46126279023; merged as #8). Colorblind palettes with the CVD test, sound captions, high-contrast HUD. |
 | 2B-4 | DONE (CI green, run 46126279023; merged as #8). Touch presets (Classic, Simple, Left-handed) and the layout editor; edits saved per device and orientation profile. |
 | 2B-5 | DONE (CI green, run 46126279023; merged as #8). Keyboard and controller rebinding with conflict flags and reset; full controller menu navigation. **Pass 2B complete.** |
-| Art & UI B | IN PROGRESS (owner-requested, out of order; plan in docs/ART_UI_B_PLAN.md). **B0 done** (CI green, run 46137320914; PR #9): the owner picked look B "Ember Dark". **B1a done (CI green, run 46150229638), waiting for the owner:** look B v2 with the owner's feedback (docs/art/look-lock/), Art Bible v1 (docs/ART_BIBLE.md), ADR, art skill rewritten. Owner: approve, pick Kes's colour key, say "go B1b" (engine proof). Then B2a–e (ultracode), B3 (polish, 0.0.6). **Step 1 (owner decisions + skills) done** (CI green, run 46166627809; PR #10), see docs/ROADMAP.md. **Step 2 (craft pass) v2 done, waiting for the owner's feedback and Kes colour pick**, docs/art/craft-pass/ (PR #11). Next: B1b (Step 3). |
+| Art & UI B | IN PROGRESS (owner-requested, out of order; plan in docs/ART_UI_B_PLAN.md). **B0 done** (CI green, run 46137320914; PR #9): the owner picked look B "Ember Dark". **B1a done (CI green, run 46150229638), waiting for the owner:** look B v2 with the owner's feedback (docs/art/look-lock/), Art Bible v1 (docs/ART_BIBLE.md), ADR, art skill rewritten. Owner: approve, pick Kes's colour key, say "go B1b" (engine proof). Then B2a–e (ultracode), B3 (polish, 0.0.6). **Step 1 (owner decisions + skills) done** (CI green, run 46166627809; PR #10), see docs/ROADMAP.md. **Step 2 (craft pass) v2 done, waiting for the owner's feedback and Kes colour pick**, docs/art/craft-pass/ (PR #11, CI green, run 46182888520). Next: B1b (Step 3). |
 
 ## Step 2 · craft pass (2026-11-28)
 
@@ -26,6 +26,7 @@
 - v2 (`npm run art:craft`, `tools/blender/lookdev/craft_pass.py`): full render 18.5 min on 4 cores (exit 0), then the gameplay plane re-rendered darker with `--cache DIR --only play` and everything re-composed (11.8 min, exit 0). Outputs in docs/art/craft-pass/: `board.jpg` (with a before/after crop of the ledge), `craft.jpg`, `craft-gray.jpg`, `kes-idle.gif` (32 frames, 12 fps), `crystal-burst.gif` (9 frames), `metrics.json`.
 - Readability after darkening (brightness of the sprite vs its surroundings): Kes 0.08 vs 0.06 (dusk key; he also separates by warm hue), Crawler 0.05 vs 0.04 (and its red eye). Low by value on purpose (the owner wants it dark); B1b checks it in the engine on a phone.
 - No shipped art or game code changed.
+- `npm run verify` passes locally; CI run 46182888520 green on PR #11 (verify and android jobs).
 
 ## Step 1 · owner decisions and skills (2026-11-28)
 
