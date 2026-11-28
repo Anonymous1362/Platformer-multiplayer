@@ -321,7 +321,9 @@ def finish(base, paths, anchors, scale, scheme, finish_name, hero=None):
     fore = K.load(paths['fore'])
     K.fog(fore, look['foreground']['color'], 0.93)
     K.over(frame, K.blur(fore, look['foreground']['blur'] * sc))
-    K.add(frame, ST.motes(look, H, W, np.random.default_rng(4), 14, 3 * sc, 4 * sc) * 1.6)
+    near_motes = ST.motes(look, H, W, np.random.default_rng(4), 14, 3 * sc, 4 * sc) * 1.6
+    near_motes *= (1.0 - char_mask(H, W, (hero_box, crawler_box), sc))[..., None]  # no halo on a character
+    K.add(frame, near_motes)
     frame = post(frame, look, sc)
     metrics = {'hero': ST.value_contrast(frame, hero_box), 'crawler': ST.value_contrast(frame, crawler_box)}
     return frame, metrics, hero_box
