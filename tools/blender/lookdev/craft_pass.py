@@ -4,24 +4,24 @@
     python3 -I tools/blender/lookdev/craft_pass.py --quick       # half size, few samples (iteration)
     python3 -I tools/blender/lookdev/craft_pass.py --cache DIR   # also keep the rendered layers in DIR
     python3 -I tools/blender/lookdev/craft_pass.py --compose DIR # re-compose from DIR (no Blender render)
-    python3 -I tools/blender/lookdev/craft_pass.py --cache DIR --only play,play_ink
+    python3 -I tools/blender/lookdev/craft_pass.py --cache DIR --only play,front
                                                                  # re-render only those layers into DIR
 
-What changed from B1a (owner, 2026-11-28; Gemini's notes in the same message):
-- The platform is designed, not grown from noise: chiselled slabs and stacked rock blocks with flat
-  facets and crisp chamfers, an overhanging lip, hairline cracks on the walk top only, no gravel, no
-  crack texture on the cliff face. Two finishes to pick from: sculpted and textured, or hand-inked
-  (Freestyle outlines).
-- Rocks and crystal shards stand in front of the walk line (dark, sparse, fading over characters) and
-  behind it.
+What changed from B1a (owner, 2026-11-28, second round, then a v2 on the first craft pass):
+- The platform is B1a's again (the owner preferred it to a designed, chiselled one), made real and
+  broken: road cracks on the walk top, a few cracks running down the face from the lip, bites broken
+  out of the lip, stains, moss, dust and darker crevices; no gravel on the walk top and no crack network
+  on the face. Mites crawl on the face again; huge rocks stand behind the ledge.
+- Rocks and crystal shards in front of the walk line, a few overlapping the edge (they fade over
+  characters).
 - Kes is a man (broad shoulders, straight waist, narrow hips, thick neck, heavier arms) in the B0
   colours made darker, with crisp chamfered armour, no glow and no outline; only the thin teal visor
   line stays. An idle loop (breathing, a glance toward the camera) as a GIF.
 - Crystals are dim and each at its own level, with depth inside; a burst event (cracks glow, the tip
   blows off, the crystal stays broken and open) as a strip and a GIF.
-- Gemini's fixes: mist in the chasm (about 18% of look A's mist), a truss catwalk lit by its crystal
-  and by the shard above, a chunky survey pylon, the Heartstar with a corona and angled rays, crystal
-  depth, misty background cliffs, Lantern hull plates in the ground.
+- Gemini's notes: a little of look A's mist in the chasm, a truss catwalk lit by its crystal and by the
+  shard above, a chunky survey pylon, a soft corona around the Heartstar, crystal depth, Lantern hull
+  plates in the ground. The background layers and fog are B1a's (the owner preferred them).
 
 Engine-faithful as before: only layer types the game draws (docs/ART_UI_B_PLAN.md).
 """
@@ -41,11 +41,12 @@ import bpy  # noqa: E402  (bpy 5.3: bmesh and mathutils import only after bpy)
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from studio import comp as K, stage  # noqa: E402
+from studio import comp as K, shapes as S, stage  # noqa: E402
 from studio.looks import LOOKS  # noqa: E402
 
 import craft  # noqa: E402
 import custodian  # noqa: E402
+import kepler  # noqa: E402
 import kes  # noqa: E402
 import look_lock as LL  # noqa: E402
 import style_test as ST  # noqa: E402
@@ -54,11 +55,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 OUT = os.path.join(ROOT, 'docs', 'art', 'craft-pass')
 LOOK = 'B'
 SCHEMES = ('dusk', 'night', 'bone')
-FINISHES = ('textured', 'inked')
 IDLE_FRAMES = 32
 BURST_AT = (200.0, 0.0, 0.0)  # the burst stage sits far from the level (its own collection and lights)
 MIST_A = '#A3B0AC'           # look A's fog colour (Gemini: blend 15-20% of look A's mist into the chasm)
-MIST = 0.16
+MIST = 0.1
+B1A = os.path.join(ROOT, 'docs', 'art', 'look-lock', 'look-B-v2.png')
 
 # The burst event, frame by frame: (crystal stage, glow, crack, fragment time s or None, flash W).
 BURST = [('whole', 0.55, 0.0, None, 0), ('whole', 0.95, 0.0, None, 0), ('whole', 0.4, 0.0, None, 0),
@@ -68,26 +69,11 @@ BURST_LABELS = ['dim', 'flicker', 'flicker', 'cracks glow', 'about to go', 'burs
                 'stays broken']
 
 
-def ink_pass(on, carved, inked):
-    """Swaps the rock material between the two finishes and turns the Freestyle ink lines on or off."""
-    src, dst = (carved, inked) if on else (inked, carved)
-    for obj in bpy.data.objects:
-        if obj.type == 'MESH':
-            for slot in obj.material_slots:
-                if slot.material == src:
-                    slot.material = dst
-    craft.set_ink(on)
-
-
 def burst_stage(look, m):
-    """Builds the burst stage's static parts: a chiselled rock to stand on and a flash light."""
-    b = craft.Blocks()
+    """Builds the burst stage's static parts: a rock to stand on and a flash light."""
     x, y, z = BURST_AT
-    pts = craft.box_points((x - 1.3, y - 0.8, z - 1.6), (x + 1.3, y + 0.9, z - 0.12))
-    pts = craft.cut(pts, (0, -1, 1), 0.05)
-    pts = craft.chips(random.Random(4), pts, 4, (0.1, 0.3), up=(-1.0, 0.0))
-    b.add(pts, 0.4)
-    b.build('burst_rock', m['rock'], 'burst', bevel=0.03)
+    S.rock('burst_rock', random.Random(4), (x, y, z - 0.9), (1.3, 0.9, 0.8), m['rock'], 'burst', roughness=0.3,
+           subdiv=5, top=0.9, seed=7.0, scale=0.6)
     light = bpy.data.lights.new('burst_flash', 'POINT')
     light.color = stage.lin(look['crystal']['glow'])
     light.shadow_soft_size = 0.3
@@ -106,22 +92,16 @@ def clear_burst():
 def render(tmp, scale, samples, only=None):
     look = LOOKS[LOOK]
     stage.new_scene(look, samples)
-    m = craft.materials(look, 'textured')
-    inked = craft.rock_material(look, 'inked')
+    m = craft.materials(look)
     craft.play_layer(m, 'play')
     craft.front_layer(m, 'front')
-    craft.scenery(m)
-    craft.foreground(m)
+    kepler.scenery(m)
+    kepler.foreground(m)
     J = kes.build(look, 'hero', 'dusk')
     kes.idle(J, 0.0)
     crawler = custodian.build(look, 'crawler')
     custodian.pose(crawler, 'alert')
     ST.build_shard(look, 'shard')
-    ink_objs = [o for o in bpy.data.objects if o.type == 'MESH' and (
-        o.name in ('ledge', 'island', 'behind_rocks', 'front_rocks') or o.name.startswith(('py_', 'hull_plate')))]
-    craft.setup_ink(craft.ink_collection(ink_objs), thickness=3.4 * scale * 2)
-    craft.set_ink(False)
-
     W, H = int(stage.FRAME_W * scale), int(stage.FRAME_H * scale)
     view_h = stage.VIEW_H_U / stage.U_PER_M
     ortho_h = view_h * math.cos(math.radians(ST.TILT))
@@ -148,11 +128,6 @@ def render(tmp, scale, samples, only=None):
                             ('crawler', crawler_cam, 'rig_sprite'), ('shard', shard_cam, 'rig_sprite')):
         if wanted(layer):
             paths[layer] = stage.render_layer(layer, cam, os.path.join(tmp, f'{layer}.png'), rig)
-    for layer in ('play', 'front'):
-        if wanted(layer + '_ink'):
-            ink_pass(True, m['rock'], inked)
-            paths[layer + '_ink'] = stage.render_layer(layer, play_cam2, os.path.join(tmp, f'{layer}_ink.png'))
-            ink_pass(False, m['rock'], inked)
     for scheme in SCHEMES:
         if wanted('hero_' + scheme):
             kes.recolor(look, scheme)
@@ -207,25 +182,15 @@ def render(tmp, scale, samples, only=None):
 # Compositing --------------------------------------------------------------------------------------
 
 def heartstar(look, H, W):
-    """The sky, with the Heartstar given a corona (a soft ring and halo) and a few long rays at uneven
-    angles instead of a symmetric star-burst (Gemini's note)."""
-    lk = dict(look)
-    lk['star'] = dict(look['star'], rays=0.0)
-    img = ST.sky(lk, H, W, np.random.default_rng(5))
-    s = look['star']
-    sx, sy = s['pos'][0] * W, s['pos'][1] * H
-    core = s['radius'] * W / 1920.0
-    gy, gx = np.meshgrid(np.arange(H, dtype=np.float32) - sy, np.arange(W, dtype=np.float32) - sx, indexing='ij')
-    r = np.hypot(gx, gy)
-    ang = np.arctan2(gy, gx)
-    ring = np.exp(-((r - core * 1.85) / (core * 0.38)) ** 2) * 0.3 + np.exp(-r / (core * 4.5)) * 0.2
-    rays = np.zeros_like(r)
-    for deg, length, width, k in ((28, 11.0, 0.011, 0.42), (206, 8.0, 0.011, 0.34), (121, 5.0, 0.016, 0.18),
-                                  (301, 5.5, 0.016, 0.2), (64, 3.2, 0.028, 0.1), (246, 2.8, 0.028, 0.09)):
-        diff = np.angle(np.exp(1j * (ang - math.radians(deg))))
-        rays += np.exp(-(diff / width) ** 2) * np.exp(-r / (core * length)) * k
-    glow = K.hexrgb(s['glow'])
-    img[..., :3] += ((ring + rays) * K.smoothstep(core * 0.8, core * 1.3, r))[..., None] * glow
+    """B1a's sky (the owner preferred the previous background), with a soft corona ring around the
+    Heartstar (Gemini's note) and nothing else added."""
+    img = ST.sky(look, H, W, np.random.default_rng(5))
+    s_ = look['star']
+    sx, sy = s_['pos'][0] * W, s_['pos'][1] * H
+    core = s_['radius'] * W / 1920.0
+    r = K.radial(H, W, sx, sy, 1.0)
+    ring = np.exp(-((r - core * 1.9) / (core * 0.4)) ** 2) * 0.18
+    img[..., :3] += (ring * K.smoothstep(core * 0.8, core * 1.3, r))[..., None] * K.hexrgb(s_['glow'])
     return img
 
 
@@ -246,7 +211,9 @@ def mist(H, W, x0, x1, top, amount, seed=7):
     return layer
 
 
-def background(paths, anchors, scale, finish):
+def background(paths, anchors, scale):
+    """B1a's background (sky, fogged scenery, the wreck's smoke, shafts, motes, low fog), a little of look
+    A's mist in the chasm, then the supersampled gameplay plane."""
     look = LOOKS[LOOK]
     sc = scale
     H, W = int(stage.FRAME_H * sc), int(stage.FRAME_W * sc)
@@ -255,7 +222,7 @@ def background(paths, anchors, scale, finish):
     gf = ST.ground_fog(H, W, f['ground_top'], f['ground'])
     air = K.blur(frame[..., :3], 40 * sc)
     for name, amount, ground, tint in (('far', f['far'], 1.0, 0.25), ('giant', LL.GIANT_FOG, 1.0, 0.2),
-                                       ('mid', f['mid'], 1.0, 0.45), ('near', f['near'], 0.85, 0.6)):
+                                       ('mid', f['mid'], 0.9, 0.45), ('near', f['near'], 0.65, 0.6)):
         layer = K.load(paths[name])
         color = air * (1 - tint) + K.hexrgb(f['color']) * tint
         fog = np.clip(amount + (1 - amount) * gf * ground, 0, 1)
@@ -269,15 +236,14 @@ def background(paths, anchors, scale, finish):
             sheet = K.solid(H, W, K.hexrgb(f['ground_color']))
             sheet *= (gf * 0.55)[..., None]
             K.over(frame, sheet)
-            K.over(frame, mist(H, W, -0.1, 1.1, 0.5, 0.07, seed=3))  # misty bases of the background cliffs
     K.add(frame, ST.shafts(look, H, W, random.Random(9)))
     K.add(frame, ST.motes(look, H, W, np.random.default_rng(3), look['motes']['count'], 1, 0.8 * sc))
     low = K.solid(H, W, K.hexrgb(f['ground_color']))
     low *= (K.smoothstep(0.78, 1.0, K.vmap(H, W)[0]) * f['ground'] * 0.6)[..., None]
     K.over(frame, low)
     x0, x1 = anchors['chasm']
-    K.over(frame, mist(H, W, x0, x1, 0.45, MIST))  # Gemini: ~18% of look A's mist in the chasm
-    play = K.resize(K.load(paths['play' if finish == 'textured' else 'play_ink']), 0.5)[:H, :W]
+    K.over(frame, mist(H, W, x0, x1, 0.5, MIST))
+    play = K.resize(K.load(paths['play']), 0.5)[:H, :W]
     K.fog(play, f['color'], f['play'])
     K.over(frame, play)
     return frame
@@ -290,7 +256,7 @@ def char_mask(H, W, boxes, sc):
     return K.blur(mask, 6 * sc)
 
 
-def finish(base, paths, anchors, scale, scheme, finish_name, hero=None):
+def finish(base, paths, anchors, scale, scheme, hero=None):
     """Shadows, sprites, the front rocks, framing and the post chain over a copy of the background."""
     look = LOOKS[LOOK]
     sc = scale
@@ -313,7 +279,7 @@ def finish(base, paths, anchors, scale, scheme, finish_name, hero=None):
                             (star[0] - cx, star[1] - (cy - 25 * sc)), flip=True)
     img = hero if hero is not None else K.load(paths['hero_' + scheme])
     hero_box = LL.sprite(frame, img, (hx, hy), (hfx, hfy), look, (star[0] - hx, star[1] - (hy - 52 * sc)))
-    front = K.resize(K.load(paths['front' if finish_name == 'textured' else 'front_ink']), 0.5)[:H, :W]
+    front = K.resize(K.load(paths['front']), 0.5)[:H, :W]
     K.fog(front, look['foreground']['color'], 0.55)
     front = K.blur(front, 0.8 * sc)
     front *= (1.0 - 0.5 * char_mask(H, W, (hero_box, crawler_box), sc))[..., None]
@@ -374,12 +340,12 @@ def burst_frames(paths, anchors, scale):
 # Board and outputs --------------------------------------------------------------------------------
 
 CHANGES = [
-    'Platform: designed rock (flat slabs, crisp chamfers, an overhanging lip); hairline cracks on the top only.',
-    'No gravel on the walk top, no crack texture on the cliff face. Two finishes: sculpted, or hand-inked.',
-    'Big rocks and crystal shards in front of the walk line (dark, below the path) and behind it.',
+    'Platform: the previous (B1a) ledge again, real and broken: road cracks on the top, a few cracks down the face.',
+    'The edge is broken (chunks missing, rubble below); stains, moss, dust, deeper shadows; no gravel on the top.',
+    'Crystal mites crawl on the face again; huge rocks behind the ledge; dark rocks and shards in front of it.',
     'Kes: a man (broad shoulders, narrow hips, thick neck), B0 colours made darker, no glow or outline.',
     'Crystals dim, each at its own level, with depth inside; one bursts (strip below, GIF in the folder).',
-    'Mist in the chasm, truss catwalk lit by its crystal, chunky pylon, Heartstar corona, hull plates.',
+    'Background layers and fog as before; truss catwalk, chunky pylon, hull plates, a soft corona on the star.',
 ]
 
 
@@ -388,22 +354,20 @@ def title_bar(W, text, size=26):
                   tracking=1.5)
 
 
-def board(frames, crops, keys, closeups, strip, gray, metrics, path):
+def board(frame, crops, keys, closeups, strip, gray, metrics, path):
     W = 1920
     head = K.solid(150 + 34 * len(CHANGES), W, K.hexrgb('#0B0D0F'))
-    K.text(head, (56, 64), 'COSMIC DRIFT  ·  ART & UI B  ·  STEP 2 CRAFT PASS  ·  LOOK B "EMBER DARK"', size=40,
+    K.text(head, (56, 64), 'COSMIC DRIFT  ·  ART & UI B  ·  STEP 2 CRAFT PASS v2  ·  LOOK B "EMBER DARK"', size=40,
            color='#F2F2EE', weight=600, tracking=2)
-    K.text(head, (56, 112), 'Your second round of feedback, applied. Pick a finish and Kes\'s colours.', size=24,
+    K.text(head, (56, 112), 'Your feedback on the first craft pass, applied. Pick Kes\'s colours.', size=24,
            color='#B9BDBA', weight=400)
     for i, line in enumerate(CHANGES):
         K.text(head, (76, 158 + 34 * i), '·  ' + line, size=22, color='#D6D9D5', weight=400)
-    blocks = [head, title_bar(W, 'FINISH A · SCULPTED AND TEXTURED'), frames['textured'],
-              title_bar(W, 'FINISH B · HAND-INKED (outlines drawn at render time)'), frames['inked']]
+    blocks = [head, frame]
     row = K.solid(470, W, K.hexrgb('#0B0D0F'))
-    for i, name in enumerate(FINISHES):
-        label = 'A · sculpted and textured' if name == 'textured' else 'B · hand-inked'
-        K.over(row, LL.panel(crops[name], 940, 450, label, sub='the ledge, zoom ×2'), 20 + i * 950, 10)
-    blocks += [title_bar(W, 'THE PLATFORM UP CLOSE  (pick a finish)'), row]
+    for i, (img, label) in enumerate(crops):
+        K.over(row, LL.panel(img, 940, 450, label, sub='the ledge, zoom ×2'), 20 + i * 950, 10)
+    blocks += [title_bar(W, 'THE PLATFORM UP CLOSE'), row]
     row = K.solid(470, W, K.hexrgb('#0B0D0F'))
     labels = {'dusk': 'Dusk: B0 colours, 18% darker (recommended)', 'night': 'Night: 32% darker',
               'bone': 'B0 colours (for comparison)'}
@@ -421,9 +385,10 @@ def board(frames, crops, keys, closeups, strip, gray, metrics, path):
     hm, cm = metrics['hero'], metrics['crawler']
     note = [f'Readability (brightness): Kes {hm[0]:.2f} vs background {hm[1]:.2f}; Crawler {cm[0]:.2f} vs {cm[1]:.2f}.',
             'Kes reads warm on cool and by value, without any outline; the Crawler by its red eye.',
-            'Front rocks stay below the walk line (the left frame edge excepted) and fade over characters.',
+            'Front rocks fade to half where they cross a character; none hides a landing or a pickup.',
             'In the folder: kes-idle.gif (idle loop at game size) and crystal-burst.gif.',
-            'In the game: each crystal flickers on its own random timer; a burst is a rare event.']
+            'In the game it is all live, never a loop: mites crawl in bursts, crystals flicker on their',
+            'own timers, the giant drifts by rarely, smoke rises (engine proof, Step 3).']
     for i, line in enumerate(note):
         K.text(row, (810, 44 + 34 * i), line, size=22, color='#D6D9D5', weight=400)
     blocks.append(row)
@@ -477,33 +442,35 @@ def main(argv):
                     json.dump({'paths': {k: os.path.basename(v) for k, v in paths.items()}, 'scale': scale,
                                'anchors': {k: ([list(p) for p in v] if k == 'hero_soles' else list(v))
                                            for k, v in anchors.items()}}, fh, indent=1)
-        frames, crops, keys, report = {}, {}, {}, {}
-        for fin in FINISHES:
-            base = background(paths, anchors, scale, fin)
-            frame, metrics, box = finish(base, paths, anchors, scale, 'dusk', fin)
-            clean = frame.copy()
-            ST.hud(frame, LOOKS[LOOK], scale)
-            frames[fin] = frame if not quick else K.resize(frame, 2.0)
-            hx, hy = anchors['hero']
-            crops[fin] = K.resize(LL.crop(clean, hx - 170 * scale, hy + 40 * scale, int(460 * scale),
-                                          int(215 * scale)), 2.0 / scale)
-            report[fin] = {'hero_luma_vs_surround': metrics['hero'], 'crawler_luma_vs_surround': metrics['crawler']}
-            if fin == 'textured':
-                main_base, main_clean, main_metrics = base, clean, metrics
-                for scheme in SCHEMES:
-                    f2, m2, b2 = finish(base, paths, anchors, scale, scheme, fin)
-                    report['kes_' + scheme] = m2['hero']
-                    cx, cy = b2[0] + b2[2] / 2, b2[1] + b2[3] / 2
-                    keys[scheme] = K.resize(LL.crop(f2, cx + 24 * scale, cy - 4 * scale, int(196 * scale),
-                                                    int(124 * scale)), 3.0 / scale)
-            K.save(frame, os.path.join(out, f'craft-{fin}.jpg'), quality=92)
-        gray = K.gray(main_clean)
-        K.save(gray, os.path.join(out, 'craft-textured-gray.jpg'), quality=85)
+        keys, report = {}, {}
+        base = background(paths, anchors, scale)
+        frame, metrics, box = finish(base, paths, anchors, scale, 'dusk')
+        clean = frame.copy()
+        ST.hud(frame, LOOKS[LOOK], scale)
+        report['frame'] = {'hero_luma_vs_surround': metrics['hero'], 'crawler_luma_vs_surround': metrics['crawler']}
+        for scheme in SCHEMES:
+            f2, m2, b2 = finish(base, paths, anchors, scale, scheme)
+            report['kes_' + scheme] = m2['hero']
+            cx, cy = b2[0] + b2[2] / 2, b2[1] + b2[3] / 2
+            keys[scheme] = K.resize(LL.crop(f2, cx + 24 * scale, cy - 4 * scale, int(196 * scale), int(124 * scale)),
+                                    3.0 / scale)
+        K.save(frame, os.path.join(out, 'craft.jpg'), quality=92)
+        gray = K.gray(clean)
+        K.save(gray, os.path.join(out, 'craft-gray.jpg'), quality=85)
+        hx, hy = anchors['hero']
+        box_ = (hx - 170 * scale, hy + 40 * scale, int(460 * scale), int(215 * scale))
+        crops = [(K.resize(LL.crop(clean, *box_), 2.0 / scale), 'Now: the B1a ledge, real and broken')]
+        if os.path.exists(B1A):
+            old = K.load(B1A)
+            if abs(old.shape[1] - clean.shape[1]) > 1:
+                old = K.resize(old, clean.shape[1] / old.shape[1])
+            crops.append((K.resize(LL.crop(old, *box_), 2.0 / scale), 'Before: B1a (gravel, cracks on the face)'))
+        main_base, main_metrics = base, metrics
         # The idle loop at game size, in the scene, zoomed x2 for viewing.
         idle = []
         hx, hy = anchors['hero']
         for i in range(IDLE_FRAMES):
-            f, _, _ = finish(main_base, paths, anchors, scale, 'dusk', 'textured', hero=K.load(paths[f'idle_{i:02d}']))
+            f, _, _ = finish(main_base, paths, anchors, scale, 'dusk', hero=K.load(paths[f'idle_{i:02d}']))
             idle.append(LL.crop(f, hx + 10 * scale, hy - 60 * scale, int(400 * scale), int(250 * scale)))
         save_gif(idle, os.path.join(out, 'kes-idle.gif'), [83] * IDLE_FRAMES, size=(720, 450), colors=128)
         bursts = burst_frames(paths, anchors, scale)
@@ -512,7 +479,8 @@ def main(argv):
         strip = burst_strip(bursts)
         closeups = [(K.load(paths['kes_front']), 'Kes · front ¾ (shoulders)'),
                     (K.load(paths['kes_side']), 'Kes · game angle'), (K.load(paths['kes_back']), 'Kes · back ¾')]
-        board(frames, crops, keys, closeups, strip, gray, main_metrics, os.path.join(out, 'board.jpg'))
+        board(frame if not quick else K.resize(frame, 2.0), crops, keys, closeups, strip, gray, main_metrics,
+              os.path.join(out, 'board.jpg'))
         if quick:
             import shutil
             for name, p in paths.items():

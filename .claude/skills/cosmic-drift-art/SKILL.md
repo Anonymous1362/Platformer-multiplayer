@@ -11,8 +11,8 @@ The authority is **docs/ART_BIBLE.md** (look B "Ember Dark", locked 2026-11-28; 
 - **Overall:** dark, lonely, realistic sci-fi at night. Never neon or flat cyberpunk colour.
 - **Light:** a warm star key from the upper left; cool teal crystal light; small warm human lamps.
 - **Atmosphere:** aerial perspective (far layers fade toward the sky), ground fog, soft light shafts, sparse warm motes, bloom on emitters only, grain very fine or off.
-- **Target frame:** `docs/art/craft-pass/craft-textured.jpg` (or `craft-inked.jpg`, whichever finish the owner picks); B1a's `docs/art/look-lock/look-B-v2.png` for everything the craft pass did not change. Check every asset against it.
-- **Rock is designed, never grown from noise:** build it from chiselled blocks (`tools/blender/lookdev/craft.py`: `Blocks`, `cut`, `chips`, `chisel_rock`). Flat walk tops with an overhanging lip, hairline cracks on tops only (`mats.carved` or `mats.inked`), no gravel, no crack texture on faces.
+- **Target frame:** `docs/art/craft-pass/craft.jpg` (Step 2 v2); B1a's `docs/art/look-lock/look-B-v2.png` for everything the craft pass did not change. Check every asset against it.
+- **Rock is real and broken, never chiselled or flat-shaded** (the owner rejected that as "an animated film"): the B1a ledge (`tools/blender/lookdev/craft.py` `ledge`) with `mats.rock_cracked`: road cracks on walk tops, a few cracks down the face from the lip, a crumbling lip with chunks missing, stains, moss, dust; no gravel on walk tops, no crack network on faces.
 
 ## Palette (Art Bible §2)
 - Sky `#04070B`→`#13303A`; fog `#0F2229`; rock `#14181B`/`#21272B`, lit tops `#4D5653`.

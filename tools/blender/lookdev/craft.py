@@ -1,18 +1,18 @@
-"""Craft pass (Step 2 in docs/ROADMAP.md): designed, chiselled geometry for Kepler-186f.
+"""Craft pass (Step 2 in docs/ROADMAP.md): the gameplay plane of Kepler-186f, made real and broken.
 
-The owner's second round of feedback (2026-11-28): the B1a ground looked "AI generated and smoothed",
-had too many cracks on the cliff face and gravel on the walk top. So nothing here is grown from noise
-displacement. A block is a box (or a prism from a hand-placed outline) trimmed by a few cutting planes:
-every face is flat and every edge is a crisp chamfer that catches the light, like rock carved by an
-artist. Rules built in:
-- walkable tops are flat slabs (z exactly 0 for gameplay) with a worn lip that overhangs a recessed
-  cliff face (a shadow line under the lip); detail on top is sparse hairline cracks in the material,
-  never gravel or loose stones;
-- the cliff face is rows of stacked rock blocks (strata) with no crack texture, stepping in toward the
-  broken end;
-- big rocks and crystal shards stand in front of the walk line (`front` layer: dark, sparse, below the
-  walk line except at the frame edge) and behind it;
-- crystals are dim, each at its own level; one of them bursts (`burst_crystal`, the event strip).
+Version 2 (owner, 2026-11-28, on the first craft pass): the chiselled, designed platform looked like an
+animated film, not the game; the previous (B0/B1a) platform was better. So the ledge is the B1a swept
+profile again (relief, strata, a crumbling lip), with what the owner actually asked for:
+- road cracks on the walkable top (a crack network with branching and long cracks, broken rims,
+  slightly heaved plates) and a few cracks running from the lip down the face (`mats.rock_cracked`);
+- no crack network on the face (B0), no gravel or loose stones on the walk top;
+- the edge cracked and broken: bites taken out of the lip, rubble at the broken corner;
+- weathering overlays and shadows (stains, moss, dust, darker crevices), huge rocks behind the ledge;
+- crystal mites crawling on the face again, roots under the lip;
+- rocks and crystal shards in front of the walk line, some overlapping the edge (comp fades them over
+  characters, Art Bible rule 5).
+Kept from the first craft pass: the truss catwalk, the chunky pylon, the Lantern hull plates, dim
+crystals with depth, and the burst event. The background is B1a's (kepler.scenery).
 
 Everything is seeded and deterministic (random.Random, no Python hash).
 """
@@ -26,13 +26,13 @@ from mathutils import Vector
 
 from studio import mats, shapes as S, stage
 
+import kepler
+
 ISLAND_TOP = -0.9
 CATWALK = {'x': (3.4, 7.6), 'z': 2.3}
 SHARD = (5.5, 0.0, 3.4)
 PYLON = (-11.6, 0.95)
-LIP_Y = -1.76     # front edge of the walkable slabs (camera side)
-FACE_Y = -1.55    # cliff face under the lip: recessed, so the lip casts a shadow line
-BACK_Y = 1.72
+LIP_Y = -1.76     # front edge of the ledge (camera side)
 TILT = 10.0       # gameplay camera pitch (style_test.TILT)
 
 
@@ -43,152 +43,17 @@ def screen_z(z_screen, y):
     return (z_screen - y * math.sin(t)) / math.cos(t)
 
 
-# Chiselled blocks --------------------------------------------------------------------------------
-
-def _unique(points, eps=1e-5):
-    seen, out = set(), []
-    for p in points:
-        key = (round(p[0] / eps), round(p[1] / eps), round(p[2] / eps))
-        if key not in seen:
-            seen.add(key)
-            out.append(Vector(p))
-    return out
-
-
-def hull(points):
-    """Convex hull of `points` as a bmesh, with coplanar triangles merged into flat n-gons."""
-    bm = bmesh.new()
-    verts = [bm.verts.new(p) for p in _unique(points)]
-    res = bmesh.ops.convex_hull(bm, input=verts)
-    junk = [g for g in res['geom_interior'] + res['geom_unused'] if isinstance(g, bmesh.types.BMVert)]
-    if junk:
-        bmesh.ops.delete(bm, geom=junk, context='VERTS')
-    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.5), verts=list(bm.verts), edges=list(bm.edges))
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    return bm
-
-
-def cut(points, normal, depth):
-    """One chisel blow: trims the convex shape spanned by `points` with a plane facing `normal`, `depth`
-    metres in from the shape's furthest point along it. Returns the new corner points."""
-    bm = hull(points)
-    n = Vector(normal).normalized()
-    pts = [v.co.copy() for v in bm.verts]
-    edges = [(e.verts[0].co.copy(), e.verts[1].co.copy()) for e in bm.edges]
-    bm.free()
-    ds = [n.dot(p) for p in pts]
-    d = max(ds) - depth
-    if d <= min(ds) + 0.05:
-        return pts  # the blow would take the whole block: skip it
-    out = [p for p, dd in zip(pts, ds) if dd <= d]
-    for a, b in edges:
-        da, db = n.dot(a) - d, n.dot(b) - d
-        if (da > 0) != (db > 0):
-            out.append(a.lerp(b, da / (da - db)))
-    return out
-
-
-def box_points(lo, hi):
-    return [Vector((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
-
-
-def prism_points(outline, z0, z1):
-    return [Vector((x, y, z)) for x, y in outline for z in (z0, z1)]
-
-
-def chips(rng, pts, count, depth, up=(-1.0, 1.0)):
-    """`count` chisel blows on the camera-facing (-y) corners and edges: corner, vertical-edge and
-    horizontal-edge cuts, so no two blocks share a silhouette."""
-    for _ in range(count):
-        kind = rng.random()
-        sx = rng.choice((-1.0, 1.0)) * rng.uniform(0.3, 1.0)
-        sz = rng.uniform(*up)
-        fy = -rng.uniform(0.5, 1.2)
-        if kind < 0.4:
-            n = (sx, fy, sz)
-        elif kind < 0.7:
-            n = (sx * 1.3, fy, sz * 0.15)
-        else:
-            n = (sx * 0.25, fy, sz)
-        pts = cut(pts, n, rng.uniform(*depth))
-    return pts
-
-
-class Blocks:
-    """Many convex blocks in one mesh (one object, one material). Each block keeps its own `tone`
-    (a face attribute the carved materials read), so neighbouring blocks never share a shade."""
-
-    def __init__(self):
-        self.bm = bmesh.new()
-        self.tone = self.bm.faces.layers.float.new('tone')
-
-    def add(self, points, tone):
-        hb = hull(points)
-        vmap = {v: self.bm.verts.new(v.co) for v in hb.verts}
-        for f in hb.faces:
-            nf = self.bm.faces.new([vmap[v] for v in f.verts])
-            nf[self.tone] = max(0.0, min(1.0, tone))
-        hb.free()
-
-    def build(self, name, mat, layer, bevel=0.03):
-        obj = S.obj_from_bmesh(name, self.bm, mat, layer, smooth=False)
-        if bevel:
-            mod = obj.modifiers.new('chamfer', 'BEVEL')
-            mod.width = bevel
-            mod.segments = 1
-            mod.limit_method = 'ANGLE'
-            mod.angle_limit = math.radians(30)
-            mod.use_clamp_overlap = True
-        return obj
-
-
-def chisel_rock(name, rng, loc, size, mat, layer, cuts=9, parts=2, flat_top=False, taper=0.0, bevel=0.0):
-    """A faceted boulder, spire or mesa: a main block plus smaller satellites, each trimmed by planes.
-    `flat_top` keeps the top level; `taper` > 0 narrows the top (spires), < 0 the bottom (islands)."""
-    b = Blocks()
-    c = Vector(loc)
-    for k in range(parts):
-        s = Vector(size) * (1.0 if k == 0 else rng.uniform(0.45, 0.7))
-        off = Vector((0, 0, 0)) if k == 0 else Vector((rng.uniform(-0.7, 0.7) * size[0],
-                                                         rng.uniform(-0.4, 0.4) * size[1],
-                                                         -rng.uniform(0.0, 0.4) * size[2]))
-        pts = box_points(c + off - s, c + off + s)
-        if taper:
-            zs = 1.0 if taper > 0 else -1.0
-            for sx in (-1, 1):
-                pts = cut(pts, (sx, 0, zs * 0.55), abs(taper) * s.x * rng.uniform(0.7, 1.3))
-            for sy in (-1, 1):
-                pts = cut(pts, (0, sy, zs * 0.55), abs(taper) * s.y * rng.uniform(0.7, 1.3))
-        for _ in range(cuts):
-            n = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.8, 0.15 if flat_top else 0.8)))
-            if n.length > 0.3:
-                pts = cut(pts, n, rng.uniform(0.1, 0.32) * min(s) * 2)
-        b.add(pts, rng.random())
-    return b.build(name, mat, layer, bevel=bevel)
-
-
 # Materials ---------------------------------------------------------------------------------------
 
-FACE = ('#262C31', '#363D42')  # carved faces: lifted from the look's rock (#14181B, #21272B), which is so dark
-                               # in linear light (under 1%) that the facets of a shadowed face all go black
-
-
-def rock_material(look, finish):
-    top = look['rock'][2]
-    if finish == 'inked':
-        return mats.inked('rock_ink', FACE[0], FACE[1], top)
-    return mats.carved('rock_carved', FACE[0], FACE[1], top, lichen=look.get('lichen'))
-
-
-def materials(look, finish='textured'):
-    """`finish`: 'textured' (sculpted and textured) or 'inked' (hand-inked; lines from Freestyle)."""
+def materials(look):
     a, b, top = look['rock']
     c = look['crystal']
     hull_light, hk = look['hull_light']
     emit = c['emit'] * 0.42  # owner: crystals dim; each one flickers at its own level (glow 0.35..1.45)
-    rock = rock_material(look, finish)
+    rock = mats.rock_cracked('rock_cracked', a, b, top, lichen=look.get('lichen'))
     return {
         'rock': rock,
+        'rock_plain': mats.rock('rock_plain', a, b, top),
         'rock_far': mats.rock('rock_far', a, b, top, top_amount=0.5, scale=0.06, bump=0.2),
         'crystal': mats.crystal_deep('crystal_d', c['base'], c['glow'], emit, c['edge']),
         'crystal_hang': mats.crystal_deep('crystal_hang_d', c['base'], c['glow'], emit, c['edge'], invert=True),
@@ -211,97 +76,6 @@ def materials(look, finish='textured'):
 
 
 # Gameplay plane ----------------------------------------------------------------------------------
-
-def platform(m, layer, seed=3):
-    """The cliff ledge, designed. Four walkable top slabs (flat at z = 0, a worn and undercut lip, thin
-    skewed joints) over five rows of stacked rock blocks that step back under the lip and step in
-    toward the broken end on the right (an overhang above the chasm). Returns the object."""
-    rng = random.Random(seed)
-    b = Blocks()
-    joints = [(-17.6, -17.6), (-13.12, -12.98), (-8.28, -8.44), (-3.56, -3.7)]
-    ends = joints[1:] + [(0.98, 1.42)]
-    g = 0.022
-    for k, ((a0, a1), (b0, b1)) in enumerate(zip(joints, ends)):
-        last = k == len(joints) - 1
-        outline = [(a0 + g, LIP_Y + rng.uniform(-0.03, 0.03)), (b0 - g, LIP_Y + rng.uniform(-0.03, 0.03))]
-        if last:
-            outline.append((1.74, -0.55))  # the broken end: an angled fracture
-        outline += [(b1 - g, BACK_Y), (a1 + g, BACK_Y)]
-        pts = prism_points(outline, -0.46 + rng.uniform(-0.04, 0.04), 0.0)
-        pts = cut(pts, (0, -1, 1), rng.uniform(0.04, 0.06))       # worn lip
-        pts = cut(pts, (0, -1, -1.1), rng.uniform(0.1, 0.16))     # undercut: the lip overhangs
-        for _ in range(2):                                         # tapered chips along the lip
-            sx = rng.choice((-1, 1))
-            pts = cut(pts, (sx * rng.uniform(0.5, 1.0), -1, rng.uniform(0.5, 1.0)), rng.uniform(0.06, 0.1))
-        for sx in (-1, 1):                                         # broken front corners at the joints
-            pts = cut(pts, (sx, -1, -0.2), rng.uniform(0.05, 0.12))
-        if last:
-            pts = cut(pts, (1, -0.3, 0.6), 0.16)
-            pts = cut(pts, (1, -0.2, -0.8), 0.22)
-        b.add(pts, 0.45 + rng.uniform(-0.12, 0.12))
-    rows = [  # strata: (z top, z bottom, front y, right end x, tone band)
-        (-0.46, -1.75, FACE_Y, 1.3, 0.3),
-        (-1.75, -3.25, FACE_Y - 0.16, 0.55, 0.58),
-        (-3.25, -5.05, FACE_Y - 0.06, -0.55, 0.22),
-        (-5.05, -7.6, FACE_Y - 0.26, -1.6, 0.45),
-    ]
-    for zt, zb, fy, xe, band in rows:
-        x = -17.6 - rng.uniform(0, 2.0)
-        while x < xe - 0.6:
-            x1 = min(x + rng.uniform(2.6, 5.0), xe)
-            if xe - x1 < 1.4:
-                x1 = xe
-            end = x1 >= xe
-            jut = rng.choice((0.0, 0.0, -0.18, 0.14))  # some masses stand forward, some sit back
-            lo = (x - 0.3, fy + jut + rng.uniform(-0.1, 0.1), zb - rng.uniform(0.0, 0.12))
-            hi = (x1 + (0.0 if end else 0.3), 1.4, zt - 0.02 - rng.uniform(0.0, 0.08))
-            pts = box_points(lo, hi)
-            pts = cut(pts, (0, -1, rng.uniform(-0.4, 0.4)), rng.uniform(0.05, 0.16))  # slanted face
-            for sx in (-1, 1):                                                   # angled ends: masses
-                if sx < 0 or not end:                                            # interlock, no gaps
-                    pts = cut(pts, (sx, -rng.uniform(0.5, 1.0), rng.uniform(-0.5, 0.5)), rng.uniform(0.3, 0.6))
-            for _ in range(rng.randint(1, 2)):  # planes that face the star (upper left) catch the key light
-                pts = cut(pts, (-rng.uniform(0.4, 0.9), -rng.uniform(0.5, 0.9), rng.uniform(0.3, 0.7)),
-                          rng.uniform(0.2, 0.45))
-            pts = chips(rng, pts, rng.randint(3, 5), (0.12, 0.42))
-            if end:
-                pts = cut(pts, (1, -0.5, rng.uniform(-0.6, 0.6)), rng.uniform(0.3, 0.55))  # broken end
-            b.add(pts, band + rng.uniform(-0.12, 0.12))
-            x = x1
-    return b.build('ledge', m['rock'], layer, bevel=0.03)
-
-
-def island(m, layer, seed=5):
-    """The floating island on the right (solid, walkable top at ISLAND_TOP): a top slab over rows of
-    blocks that narrow downward to a hanging point, crystal roots below."""
-    rng = random.Random(seed)
-    b = Blocks()
-    t = ISLAND_TOP
-    pts = prism_points([(9.55, -1.62), (22.2, -1.66), (22.4, 1.5), (9.8, 1.5)], t - 0.5, t)
-    pts = cut(pts, (0, -1, 1), 0.05)
-    pts = cut(pts, (0, -1, -1.1), 0.14)
-    pts = cut(pts, (-1, -0.4, 0.45), 0.22)
-    pts = cut(pts, (-1, -0.3, -0.7), 0.3)
-    b.add(pts, 0.45)
-    rows = [(t - 0.5, t - 1.4, 9.9, 21.8), (t - 1.4, t - 2.35, 10.8, 20.6), (t - 2.35, t - 3.35, 12.0, 19.2),
-            (t - 3.35, t - 4.45, 13.2, 17.9), (t - 4.45, t - 5.7, 14.4, 16.7)]
-    for r, (zt, zb, x0, x1) in enumerate(rows):
-        n = 3 if r < 2 else (2 if r < 4 else 1)
-        xs = [x0 + (x1 - x0) * i / n for i in range(n + 1)]
-        for i in range(n):
-            lo = (xs[i] + 0.03, -1.42 + 0.16 * r + rng.uniform(-0.08, 0.08), zb)
-            hi = (xs[i + 1] - 0.03, 1.3 - 0.15 * r, zt - 0.03)
-            pts = box_points(lo, hi)
-            for sx in (-1, 1):
-                pts = cut(pts, (sx, rng.uniform(-0.4, 0.4), -0.8), rng.uniform(0.25, 0.55))  # narrowing
-            pts = chips(rng, pts, 4, (0.1, 0.32))
-            b.add(pts, 0.25 + 0.3 * rng.random())
-    obj = b.build('island', m['rock'], layer, bevel=0.03)
-    for k, (x, h) in enumerate(((12.6, 1.4), (14.6, 2.4), (16.0, 1.9), (17.8, 1.2))):
-        S.crystal_cluster(f'island_hang{k}', rng, (x, 0.1, t - 3.6 - 0.35 * h + (0.9 if x > 17 else 0)), 4, h,
-                          0.17 * h, 0.4, 0.35, m['crystal_hang'], layer, down=True)
-    return obj
-
 
 def beam(name, a, b, w, mat, layer, parent=None, h=None):
     """A square-section beam from `a` to `b`."""
@@ -420,160 +194,130 @@ def roots(m, layer, rng, count=7):
             p, r = q, r * 0.75
 
 
-def behind_rocks(m, layer, seed=43):
-    """Big chiselled rocks behind the walk line: they rise from below behind the ledge and frame it."""
-    rng = random.Random(seed)
-    b = Blocks()
-    for x0, x1, y0, y1, ztop in ((-16.4, -13.7, 2.5, 4.2, 2.4), (-13.5, -12.3, 2.9, 4.4, 1.25),
-                                 (-1.2, 0.5, 2.4, 3.7, 1.8), (0.6, 1.7, 2.7, 3.9, 0.95), (19.2, 21.4, 2.3, 3.7, 0.9)):
-        pts = box_points((x0, y0, -7.0), (x1, y1, ztop))
-        for sx in (-1, 1):  # a peaked, broken top (never a flat 'tombstone')
-            pts = cut(pts, (sx * rng.uniform(0.6, 1.0), rng.uniform(-0.4, 0.2), 0.8), rng.uniform(0.35, 0.75))
-        pts = chips(rng, pts, 6, (0.15, 0.5))
-        b.add(pts, rng.uniform(0.15, 0.45))
-    return b.build('behind_rocks', m['rock'], layer, bevel=0.03)
+def ledge(m, layer, seed=1):
+    """The B0/B1a cliff ledge (swept profile: walkable top, rounded lip, stratified face), broken: gentle
+    relief on the top, a crumbling lip with bites taken out of it (the top drops and the lip recedes
+    there), the broken end. Cracks live in the material."""
+    rng = random.Random(seed + 40)
+    bites = [(rng.uniform(-16.5, 0.8), rng.uniform(0.25, 0.75), rng.uniform(0.12, 0.34)) for _ in range(10)]
+
+    def bite(x):
+        jag = 0.55 + 0.45 * abs(S.fbm((x * 2.6, 0, 0), seed + 9, 3, 1.0))
+        return jag * sum(d * math.exp(-((x - c) / w) ** 2) for c, w, d in bites)
+
+    profile = [(1.7 - k * 0.3, 0.0) for k in range(11)]
+    profile += [(-1.5, -0.04), (-1.6, -0.14), (-1.66, -0.32)]
+    profile += [(-1.7 - 0.03 * k, -0.5 - 0.3 * k) for k in range(32)]
+
+    def displace(x, y, z, j):
+        if z >= -0.001:
+            edge = max(0.0, (-1.0 - y) / 0.5)
+            relief = 0.02 * S.fbm((x * 0.7, y * 0.7, 0), seed, 4, 1.0)
+            crumble = edge * (0.09 * abs(S.fbm((x * 1.7, 0, 0), seed + 5, 3, 1.0)) + 0.8 * bite(x) * edge)
+            return Vector((0, 0, relief - crumble))
+        big = 0.7 * S.fbm((x * 0.11, z * 0.16, 0), seed + 1, 4, 1.0)
+        phase = z * 2.6 + 1.8 * S.fbm((x * 0.07, z * 0.2, 0), seed + 2, 2, 1.0)
+        strata = 0.16 * (phase - math.floor(phase)) ** 2
+        chip = 0.15 * S.fbm((x * 0.9, z * 1.4, 0), seed + 3, 4, 1.0)
+        lip = 1.0 if z > -0.6 else 0.0
+        out = Vector((0, -(big + strata + chip) * (1.0 - 0.7 * lip) - 0.05 * lip, 0.0))
+        if z > -0.75:  # the bites: the lip recedes and drops where a chunk broke away
+            k = bite(x) * (1.0 + z / 0.75)
+            out += Vector((0, 0.9 * k, -0.35 * k))
+        return out
+
+    def end(z):
+        corner = -0.35 * (1.0 - min(1.0, -z / 0.6)) ** 2
+        return (-0.22 * max(0.0, -z) ** 0.8 + 0.55 * S.fbm((0, 0, z * 1.3), seed + 4, 4, 1.0)
+                + 0.2 * S.fbm((0, 0, z * 4.0), seed + 6, 2, 1.0) + corner)
+
+    obj = S.sweep('ledge', profile, kepler.LEDGE_X[0], kepler.LEDGE_X[1], 380, m['rock'], layer, displace, end,
+                  smooth=True)
+    return obj, bites
 
 
-def sky_fill(layer, energy=1.4):
-    """A weak cool fill from the open sky in front and to the left, for the gameplay plane only: the
-    cliff face sits in the star's shadow, and without it every facet goes the same black (B0 read
-    better because its noise caught the ambient light). A sun lamp in the layer's own collection lights
-    only that layer's render."""
-    sun = bpy.data.lights.new(layer + '_sky_fill', 'SUN')
-    sun.energy = energy
-    sun.color = stage.lin('#4F7F90')
-    sun.angle = math.radians(40)
-    obj = bpy.data.objects.new(layer + '_sky_fill', sun)
-    stage.collection(layer).objects.link(obj)
-    obj.rotation_euler = Vector((0.45, 0.8, -0.4)).normalized().to_track_quat('-Z', 'Y').to_euler()
+def rubble(m, layer, rng, bites):
+    """The crumbling corner where the ledge breaks off, and broken chunks below the bites in the lip
+    (on the face's ledges, never on the walk top)."""
+    for k, (x, y, z, r) in enumerate(((1.25, -1.2, -0.12, 0.38), (1.55, -0.3, -0.2, 0.3), (0.85, -1.45, -0.05, 0.22),
+                                      (1.4, 0.7, -0.1, 0.26))):
+        S.rock(f'rubble{k}', rng, (x, y, z), (r * 1.3, r, r * 0.8), m['rock_plain'], layer, roughness=0.4, subdiv=3,
+               seed=80.0 + k, scale=0.5)
+    for k, (c, w, d) in enumerate(bites):
+        if d < 0.2:
+            continue
+        r = 0.12 + 0.35 * d
+        S.rock(f'chunk{k}', rng, (c + rng.uniform(-0.3, 0.3), -1.95, -0.75 - rng.uniform(0.0, 1.4)),
+               (r * 1.3, r, r * 0.8), m['rock_plain'], layer, roughness=0.4, subdiv=3, seed=90.0 + k, scale=0.5)
+
+
+def boulders(m, layer, rng):
+    """Huge rocks behind the walk line: they rise from beyond the ledge's back edge and frame it."""
+    for k, (x, y, z, sx, sy, sz) in enumerate(((-15.6, 2.9, 0.2, 2.3, 1.5, 2.2), (-12.9, 3.4, -0.4, 1.3, 1.1, 1.5),
+                                               (-0.7, 2.8, -0.2, 1.6, 1.2, 1.9), (1.2, 3.3, -0.6, 1.1, 0.9, 1.2),
+                                               (20.0, 2.6, -1.5, 1.8, 1.3, 1.6))):
+        S.rock(f'boulder{k}', rng, (x, y, z), (sx, sy, sz), m['rock_plain'], layer, roughness=0.34, subdiv=5,
+               seed=110.0 + k, scale=0.6)
+
+
+MITE_SPOTS = ((-6.6, -0.95), (-2.3, -1.7), (-10.1, -1.35), (-0.6, -2.4), (-13.2, -0.8), (-8.4, -2.9),
+              (-4.9, -3.4), (-15.1, -2.2), (-11.7, -3.8))
 
 
 def play_layer(m, layer, seed=11):
     rng = random.Random(seed)
-    sky_fill(layer)
-    ledge = platform(m, layer)
-    island(m, layer)
-    behind_rocks(m, layer)
+    obj, bites = ledge(m, layer)
+    rubble(m, layer, random.Random(seed + 2), bites)
     roots(m, layer, random.Random(seed + 3))
+    kepler.mites_on(m, layer, random.Random(seed + 4), obj, MITE_SPOTS)
+    kepler.island(m, layer, rng)
+    boulders(m, layer, random.Random(seed + 8))
     catwalk(m, layer, rng)
     pylon(m, layer)
     hull_plate('hull_plate0', random.Random(seed + 5), (-6.9, 1.25, -0.3), (2.2, 1.3), 14, -24, m['hull_plate'], layer)
     hull_plate('hull_plate1', random.Random(seed + 6), (-14.3, 1.35, -0.1), (1.0, 0.7), -22, -18, m['hull_plate'], layer)
-    hull_plate('hull_plate2', random.Random(seed + 7), (19.6, 1.2, ISLAND_TOP - 0.1), (0.9, 0.6), 8, -34, m['hull_plate'],
-               layer)
-    for k, (x, y, h) in enumerate(((-14.9, 1.15, 2.2), (-9.4, 1.35, 1.3), (0.2, 1.25, 2.0), (17.6, 0.9, 1.8))):
+    hull_plate('hull_plate2', random.Random(seed + 7), (19.6, 1.2, ISLAND_TOP - 0.1), (0.9, 0.6), 8, -34,
+               m['hull_plate'], layer)
+    for k, (x, y, h) in enumerate(((-14.6, 1.15, 2.4), (-9.2, 1.35, 1.4), (0.6, 1.3, 2.2), (17.6, 0.9, 2.0))):
         z = 0.0 if x < 5 else ISLAND_TOP
         S.crystal_cluster(f'ledge_cr{k}', rng, (x, y, z), 7, h, 0.12 * h, 0.5, 0.42, m['crystal'], layer, tip=0.22)
-    for k, (x, z, h) in enumerate(((-6.3, -2.42, 0.8), (-12.6, -3.55, 1.0))):
-        S.crystal_cluster(f'face_cr{k}', rng, (x, FACE_Y - 0.25, z), 3, h, 0.2 * h, 0.2, 0.3, m['crystal'], layer)
-    return ledge
+    for k, (x, z, w, h) in enumerate(((-14.2, -2.9, 1.5, 2.2), (-7.6, -4.4, 1.9, 2.4), (-2.6, -2.4, 1.2, 1.6))):
+        S.rock(f'buttress{k}', rng, (x, -2.05, z), (w, 0.9, h), m['rock'], layer, roughness=0.35, subdiv=4,
+               seed=60.0 + k, scale=0.6)
+    for k, (x, z, h) in enumerate(((-6.2, -2.7, 0.9), (0.4, -1.4, 0.7), (-12.8, -3.6, 1.1))):
+        S.crystal_cluster(f'face_cr{k}', rng, (x, -1.7, z), 3, h, 0.2 * h, 0.2, 0.3, m['crystal'], layer,
+                          outward=1.0)
+    smooth_rocks(layer)
+    return obj
+
+
+def smooth_rocks(layer):
+    """Smooth shading on the displaced rocks: flat facets read as low-poly game art, not real rock."""
+    for o in stage.collection(layer).objects:
+        if o.type == 'MESH' and o.name.startswith(('rubble', 'chunk', 'boulder', 'buttress', 'island', 'front_rock')):
+            for poly in o.data.polygons:
+                poly.use_smooth = True
 
 
 def front_layer(m, layer, seed=41):
-    """Rocks and crystal shards in front of the walk line (owner: "big rocks and shards in front of
-    Kes too"). Dark and sparse; below the walk line except the monolith at the left frame edge, so they
-    never hide Kes's path, a landing, a pickup or an enemy. Comp darkens them and fades them to about
-    50% where they overlap a character (Art Bible rule 5)."""
+    """Rocks and crystal shards in front of the walk line (owner: big rocks and shards in front of Kes,
+    overlapping for detail). Dark; most stay below the walk line, a few rise over the lip away from the
+    action, and comp fades all of them to about 50% where they cross a character (Art Bible rule 5), so
+    they never hide Kes, a landing, a pickup or an enemy."""
     rng = random.Random(seed)
-    b = Blocks()
-    pts = box_points((-17.3, -6.4, -9.0), (-14.6, -4.6, screen_z(0.65, -5.5)))
-    pts = cut(pts, (1, -0.25, 0.85), 0.95)
-    pts = cut(pts, (-0.6, -0.3, 1), 0.35)
-    pts = chips(rng, pts, 6, (0.15, 0.5))
-    b.add(pts, 0.3)
-    for x, w, top in ((-12.2, 2.4, -4.35), (-6.0, 3.0, -4.7), (1.6, 2.2, -4.45), (6.4, 3.2, -4.8), (12.6, 2.8, -4.3)):
-        pts = box_points((x - w / 2, -5.8, -10.0), (x + w / 2, -4.2, screen_z(top, -5.0)))
-        for sx in (-1, 1):
-            pts = cut(pts, (sx * rng.uniform(0.5, 1.0), -0.3, 0.9), rng.uniform(0.4, 0.9))
-        pts = chips(rng, pts, 6, (0.15, 0.5))
-        b.add(pts, rng.uniform(0.2, 0.5))
-    pts = box_points((2.4, -5.6, -9.0), (3.8, -4.4, screen_z(-2.5, -5.0)))
-    pts = cut(pts, (0.8, -0.3, 1), 0.75)
-    pts = cut(pts, (-1, -0.2, 0.55), 0.5)
-    b.add(chips(rng, pts, 5, (0.12, 0.35)), 0.35)
-    b.build('front_rocks', m['rock'], layer, bevel=0.035)
-    for name, x, top, h in (('front_cr0', -9.5, -1.9, 7.2), ('front_cr1', 9.8, -1.6, 8.0)):
+    rocks = ((-15.9, -5.5, 0.65, 1.5, 1.0, 'monolith'),   # (x, y, top on screen m, half-width, half-depth, tag)
+             (-12.6, -5.0, 0.25, 1.1, 0.8, 'over'), (1.1, -5.0, -0.05, 0.9, 0.7, 'over'),
+             (-9.0, -5.2, -3.9, 1.6, 1.0, ''), (-5.5, -5.0, -4.6, 1.8, 1.0, ''), (-1.6, -5.2, -4.2, 1.2, 0.9, ''),
+             (3.2, -5.0, -2.6, 0.8, 0.7, ''), (6.6, -5.2, -4.7, 1.9, 1.0, ''), (12.6, -5.0, -4.2, 1.6, 1.0, ''))
+    for k, (x, y, top, w, dpt, tag) in enumerate(rocks):
+        zt = screen_z(top, y)
+        h = (zt + 9.0) / 2
+        S.rock(f'front_rock{k}', rng, (x, y, zt - h), (w, dpt, h), m['rock_plain'], layer, roughness=0.32, subdiv=5,
+               seed=130.0 + k, scale=0.55)
+    for name, x, top, h in (('front_cr0', -9.5, -1.9, 7.2), ('front_cr1', 9.8, -1.6, 8.0), ('front_cr2', -3.2, -2.9, 5.0)):
         base_z = screen_z(top, -5.2) - h
         S.crystal_cluster(name, rng, (x, -5.2, base_z), 4, h, 0.09 * h, 0.5, 0.3, m['crystal_dark'], layer, tip=0.18)
-
-
-# Scenery (faceted, so the far world matches the designed foreground) -----------------------------
-
-def crystal_tree(name, rng, base, height, m, layer):
-    S.crystal_cluster(name, rng, base, rng.randint(6, 11), height, height * 0.05, height * 0.12, 0.42,
-                      m['crystal_big'], layer, tip=0.2)
-    chisel_rock(name + '_root', rng, (base[0], base[1], base[2] - height * 0.04),
-                (height * 0.16, height * 0.12, height * 0.08), m['rock_far'], layer, cuts=7, parts=1)
-
-
-def floating_island(name, rng, loc, size, m, layer):
-    chisel_rock(name, rng, loc, size, m['rock_far'], layer, cuts=8, parts=2, flat_top=True, taper=-0.6)
-    top_z = loc[2] + size[2]
-    for k in range(3):
-        x = loc[0] + rng.uniform(-0.6, 0.6) * size[0]
-        S.crystal_cluster(f'{name}_cr{k}', rng, (x, loc[1], top_z), 4, size[2] * rng.uniform(1.2, 2.2),
-                          size[2] * 0.18, size[0] * 0.2, 0.4, m['crystal_big'], layer)
-    S.crystal_cluster(f'{name}_hang', rng, (loc[0], loc[1], loc[2] - size[2] * 1.2), 4, size[2] * 1.4,
-                      size[2] * 0.2, size[0] * 0.25, 0.3, m['crystal_hang'], layer, down=True)
-
-
-def scenery(m, seed=21):
-    """The same composition as kepler.scenery, rebuilt with faceted rocks."""
-    import kepler
-    rng = random.Random(seed)
-    crystal_tree('near_tree0', rng, (-33, 32, -16), 26, m, 'near')
-    crystal_tree('near_tree1', rng, (-17, 40, -22), 22, m, 'near')
-    chisel_rock('near_pillar', rng, (31, 36, -12), (4.6, 4.4, 17), m['rock_far'], 'near', cuts=12, parts=3,
-                taper=0.25)
-    S.crystal_cluster('near_pillar_cr', rng, (30.5, 35.5, 4.0), 7, 8, 0.45, 2.0, 0.45, m['crystal_big'], 'near',
-                      tip=0.22)
-    for k in range(60):
-        x, y = rng.uniform(-150, 150), rng.uniform(70, 170)
-        if 2 < x < 60 and y < 178:
-            continue
-        h = rng.uniform(7, 22) * (1.0 + y / 400)
-        crystal_tree(f'mid_tree{k}', rng, (x, y, -30 + rng.uniform(-6, 6)), h, m, 'mid')
-    for k in range(14):
-        x, y = rng.uniform(-150, 150), rng.uniform(80, 180)
-        if 2 < x < 60 and y < 178:
-            continue
-        h = rng.uniform(22, 48)
-        r = h * rng.uniform(0.12, 0.2)
-        chisel_rock(f'mid_spire{k}', rng, (x, y, -34 + h * 0.5), (r, r * 0.8, h * 0.55), m['rock_far'], 'mid',
-                    cuts=8, parts=2, taper=0.5)
-        S.crystal_cluster(f'mid_spire_cr{k}', rng, (x, y - r * 0.3, -34 + h * 1.0), 5, h * 0.3, h * 0.025,
-                          r * 0.6, 0.45, m['crystal_big'], 'mid', tip=0.22)
-    chisel_rock('wreck_mound', rng, (kepler.WRECK[0] - 2, kepler.WRECK[1] + 1, -22.0), (30, 20, 6), m['rock_far'],
-                'mid', cuts=10, parts=3, flat_top=True)
-    kepler.lantern_wreck(m, 'mid', kepler.WRECK)
-    fire = bpy.data.lights.new('wreck_fire', 'POINT')
-    fire.energy = 9000
-    fire.color = stage.lin('#FF9A4A')
-    fire.shadow_soft_size = 1.5
-    fire_obj = bpy.data.objects.new('wreck_fire', fire)
-    stage.collection('mid').objects.link(fire_obj)
-    fire_obj.location = Vector(kepler.WRECK_BREAK) + Vector((0, -3.0, 1.5))
-    floating_island('mid_float0', rng, (-50, 150, 21), (10, 7, 3.6), m, 'mid')
-    floating_island('mid_float1', rng, (88, 170, 52), (8, 6, 3.2), m, 'mid')
-    for k, (x, y, w, h) in enumerate(((-420, 760, 230, 160), (-170, 820, 160, 110), (260, 780, 260, 190),
-                                      (520, 700, 160, 120), (40, 900, 200, 80))):
-        chisel_rock(f'mesa{k}', rng, (x, y, -60 + h * 0.15), (w, 60, h * 0.6), m['rock_far'], 'far', cuts=12,
-                    parts=3, flat_top=True)
-    for k, (x, y, h) in enumerate(((-300, 560, 210), (-215, 600, 150), (175, 620, 190), (330, 520, 130))):
-        S.crystal_cluster(f'spire{k}', rng, (x, y, -70), 6, h, h * 0.07, h * 0.12, 0.3, m['crystal_big'], 'far')
-    for k, (x, y, z, s) in enumerate(((60, 520, 130, 18), (190, 470, 175, 14), (330, 640, 105, 22))):
-        floating_island(f'far_float{k}', rng, (x, y, z), (s, s * 0.7, s * 0.4), m, 'far')
-    kepler.watcher(m, 'giant', kepler.WATCHER, s=1.4)
-
-
-def foreground(m, seed=31):
-    """Dark framing shapes close to the camera (blurred and darkened in comp), now faceted."""
-    rng = random.Random(seed)
-    chisel_rock('fg_rock', rng, (-5.6, -22.5, 0.0), (2.4, 1.2, 1.8), m['rock'], 'fore', cuts=9, parts=2)
-    S.crystal_cluster('fg_cr', rng, (-4.6, -22.2, 1.4), 4, 2.4, 0.3, 0.6, 0.5, m['crystal_dark'], 'fore')
-    S.crystal_cluster('fg_hang', rng, (6.2, -21.5, 8.6), 4, 2.6, 0.32, 0.6, 0.35, m['crystal_dark'], 'fore',
-                      down=True)
-    chisel_rock('fg_hang_rock', rng, (6.6, -21.5, 9.3), (1.9, 1.1, 0.9), m['rock'], 'fore', cuts=8, parts=1)
+    smooth_rocks(layer)
 
 
 # The burst event ---------------------------------------------------------------------------------
@@ -651,56 +395,3 @@ def fragments(m, layer, rng, origin, t, count=11):
         out.append(obj)
     return out
 
-
-def ink_collection(objects):
-    """A collection (not in the scene) holding the objects that get Freestyle ink lines."""
-    coll = bpy.data.collections.get('ink') or bpy.data.collections.new('ink')
-    for o in objects:
-        if o.name not in coll.objects:
-            coll.objects.link(o)
-    return coll
-
-
-def setup_ink(coll, thickness=3.0, color='#06080A'):
-    """Freestyle ink lines (hand-drawn finish): silhouettes, borders and corners sharper than 125
-    degrees, on `coll` only; tapered at both ends, slightly uneven, with a small hand wobble. CPU-only,
-    so it renders headless (Grease Pencil Line Art needs a GPU context this machine lacks)."""
-    scene = bpy.context.scene
-    scene.render.line_thickness_mode = 'ABSOLUTE'
-    fs = bpy.context.view_layer.freestyle_settings
-    fs.mode = 'EDITOR'
-    fs.crease_angle = math.radians(125)
-    ls = fs.linesets[0] if len(fs.linesets) else fs.linesets.new('ink')
-    ls.select_by_visibility = True
-    ls.select_by_edge_types = True
-    ls.select_by_collection = True
-    ls.collection = coll
-    ls.select_silhouette = True
-    ls.select_border = True
-    ls.select_crease = True
-    ls.select_external_contour = True
-    style = ls.linestyle or bpy.data.linestyles.new('ink')
-    ls.linestyle = style
-    style.color = stage.lin(color)
-    style.thickness = thickness
-    style.chaining = 'PLAIN'
-    taper = style.thickness_modifiers.new('taper', 'ALONG_STROKE')
-    taper.mapping = 'CURVE'
-    curve = taper.curve
-    pts = curve.curves[0].points
-    pts[0].location = (0.0, 0.35)
-    pts[-1].location = (1.0, 0.35)
-    pts.new(0.5, 1.0)
-    curve.update()
-    taper.blend = 'MULTIPLY'
-    noise = style.thickness_modifiers.new('uneven', 'NOISE')
-    noise.amplitude = thickness * 0.35
-    noise.period = 30
-    wobble = style.geometry_modifiers.new('hand', 'PERLIN_NOISE_1D')
-    wobble.frequency = 8.0
-    wobble.amplitude = 1.2
-    return ls
-
-
-def set_ink(on):
-    bpy.context.scene.render.use_freestyle = on

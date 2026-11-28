@@ -35,7 +35,7 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 ### Phase B: the look (Art & UI B)
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
-| 2 | ✅ **Craft pass** (images, in docs/art/craft-pass/; waiting for your picks): designed platform in 2 finishes, rocks and shards in front, male Kes in darker B0 colours, crystal flicker and burst, idle GIF, Gemini's fixes. **You pick.** | Max | No |
+| 2 | ✅ **Craft pass** (images, in docs/art/craft-pass/; v2 after your feedback: the B1a platform with road cracks, broken edge, weathering, mites; waiting for your Kes colour pick): first version had a designed platform in 2 finishes, rocks and shards in front, male Kes in darker B0 colours, crystal flicker and burst, idle GIF, Gemini's fixes. **You pick.** | Max | No |
 | 3 | **B1b engine proof:** the real game in the new look, with a video | Extra (Max if stuck) | No |
 | 4 | B2a characters: male Kes model and rig, smooth animations (idle 16, run 16, …), Crawler | Extra | **Yes** |
 | 5 | B2b environment kit (tile variants, rocks, crystals, wreck, pylon) and ambient life (mites, giant, smoke) | Extra | **Yes** |

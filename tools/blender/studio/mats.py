@@ -298,32 +298,7 @@ def holdout(name='holdout'):
     return mat
 
 
-# Craft pass (Step 2): materials for designed, chiselled geometry -----------------------------------
-
-def _up_mask(g, lo=0.7, hi=0.95):
-    """1 on up-facing (walkable) faces, 0 on walls."""
-    nz = g.node('ShaderNodeSeparateXYZ')
-    g.link(g.node('ShaderNodeNewGeometry').outputs['Normal'], nz.inputs[0])
-    up = g.node('ShaderNodeMapRange', clamp=True)
-    up.inputs['From Min'].default_value = lo
-    up.inputs['From Max'].default_value = hi
-    g.link(nz.outputs['Z'], up.inputs['Value'])
-    return up.outputs['Result']
-
-
-def _edge_mask(g, radius=0.025):
-    """1 on chamfers and sharp edges: where the Bevel node's rounded normal leaves the true normal."""
-    bev = g.node('ShaderNodeBevel', samples=8)
-    bev.inputs['Radius'].default_value = radius
-    dot = g.node('ShaderNodeVectorMath', operation='DOT_PRODUCT')
-    g.link(bev.outputs['Normal'], dot.inputs[0])
-    g.link(g.node('ShaderNodeNewGeometry').outputs['Normal'], dot.inputs[1])
-    edge = g.node('ShaderNodeMapRange', clamp=True)
-    edge.inputs['From Min'].default_value = 0.995
-    edge.inputs['From Max'].default_value = 0.94
-    g.link(dot.outputs['Value'], edge.inputs['Value'])
-    return edge.outputs['Result']
-
+# Craft pass (Step 2) ----------------------------------------------------------------------------
 
 def _sparse(g, co, scale, lo, hi):
     m = g.node('ShaderNodeMapRange', clamp=True)
@@ -333,66 +308,104 @@ def _sparse(g, co, scale, lo, hi):
     return m.outputs['Result']
 
 
-def _hairlines(g, co, up, width=0.012):
-    """Sparse hairline cracks on walkable tops only: thin wandering lines, most cell edges hidden, so
-    the top reads as one solid slab with a few fine fractures (never a crack network)."""
-    long_ = g.math('MULTIPLY', cracks(g, co, 0.45, width, warp=0.55), _sparse(g, co, 0.6, 0.5, 0.57))
-    fine = g.math('MULTIPLY', cracks(g, co, 1.5, width * 0.7, warp=0.4), _sparse(g, co, 1.1, 0.6, 0.66))
-    return g.math('MULTIPLY', g.math('MAXIMUM', long_, g.math('MULTIPLY', fine, 0.7)), up)
+def _range(g, value, lo, hi):
+    m = g.node('ShaderNodeMapRange', clamp=True)
+    m.inputs['From Min'].default_value = lo
+    m.inputs['From Max'].default_value = hi
+    g.link(value, m.inputs['Value'])
+    return m.outputs['Result']
 
 
-def carved(name, a, b, top, top_amount=0.85, edge='#58615D', hairline=True, lichen=None, grain=0.16):
-    """Designed rock for chiselled blocks ("sculpted and textured" finish). Per-block shade from the
-    `tone` face attribute (craft.Blocks), lit walkable tops, lighter worn chamfers, faint strata on
-    the faces, fine grain, and on tops only sparse hairline cracks."""
+def _stretch(g, co, sx, sy, sz):
+    v = g.node('ShaderNodeVectorMath', operation='MULTIPLY')
+    g.link(co, v.inputs[0])
+    v.inputs[1].default_value = (sx, sy, sz)
+    return v.outputs[0]
+
+
+def rock_cracked(name, a, b, top, lichen=None, moss='#17302B', top_amount=0.8, strata=0.25, scale=0.7):
+    """The B0/B1a rock (two tones, strata, lit walkable tops) with the owner's crack design (Step 2 v2):
+    - walkable tops: a road-crack network (big cells, branching smaller cracks in places, a few long
+      cracks along the walk), dark cores with lighter broken rims, the plates between cracks slightly
+      heaved;
+    - faces: no crack network (B0), only a few cracks running from the lip down the face;
+    - weathering overlays: mineral stains streaking down from the lip, moss in the face's hollows, dust
+      toward the edge, darker crevices."""
     mat, g, bsdf = new(name)
     co = obj_coord(g)
-    tone = g.node('ShaderNodeAttribute', attribute_type='GEOMETRY', attribute_name='tone').outputs['Fac']
-    col = g.mix(tone, a, b)
-    col = g.mix(1.0, col, g.gray(g.mad(g.noise(0.45, 3.0, 0.5, co), 0.36, 0.82)), 'MULTIPLY')
+    xyz = g.node('ShaderNodeSeparateXYZ')
+    g.link(co, xyz.inputs[0])
+    tone = g.ramp(g.noise(scale, 8.0, 0.62, co), [(0.3, a), (0.7, b)])
     wave = g.node('ShaderNodeTexWave', wave_type='BANDS', bands_direction='Z')
-    wave.inputs['Scale'].default_value = 2.2
-    wave.inputs['Distortion'].default_value = 1.5
-    wave.inputs['Detail'].default_value = 2.0
+    wave.inputs['Scale'].default_value = 1.6
+    wave.inputs['Distortion'].default_value = 6.0
+    wave.inputs['Detail'].default_value = 3.0
     g.link(co, wave.inputs['Vector'])
-    col = g.mix(1.0, col, g.gray(g.mad(wave.outputs['Fac'], 0.1, 0.92)), 'MULTIPLY')
-    up = _up_mask(g)
-    col = g.mix(g.math('MULTIPLY', up, top_amount), col, top)
+    color = g.mix(1.0, tone, g.gray(g.mad(wave.outputs['Fac'], strata, 1.0 - strata)), 'MULTIPLY')
+    nz = g.node('ShaderNodeSeparateXYZ')
+    g.link(g.node('ShaderNodeNewGeometry').outputs['Normal'], nz.inputs[0])
+    up = _range(g, nz.outputs['Z'], 0.55, 0.92)
+    face = g.math('SUBTRACT', 1.0, up)
+    patches = g.mad(g.noise(scale * 2.2, 4.0, 0.6, co), 1.4, -0.25)
+    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', up, top_amount), patches, clamp=True), color, top)
+    near_top = _range(g, xyz.outputs['Z'], -2.6, -0.25)    # the first ~2.5 m below the lip
+    upper_face = _range(g, xyz.outputs['Z'], -3.6, -0.3)
+    # Weathering overlays.
+    streak = _range(g, g.noise(1.0, 2.0, 0.5, _stretch(g, co, 3.0, 3.0, 0.3)), 0.6, 0.75)
+    color = g.mix(1.0, color, g.gray(g.mad(g.math('MULTIPLY', g.math('MULTIPLY', streak, upper_face), face),
+                                           -0.15, 1.0)), 'MULTIPLY')
     if lichen:
-        cover = g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 1.8, 0.58, 0.68), up), 0.6)
-        col = g.mix(cover, col, lichen)
-    col = g.mix(g.math('MULTIPLY', _edge_mask(g), 0.55), col, edge)
-    height = g.math('MULTIPLY', g.noise(14.0, 8.0, 0.65, co), grain)
-    if hairline:
-        crack = _hairlines(g, co, up)
-        col = g.mix(g.math('MULTIPLY', crack, 0.8), col, '#07090A')
-        height = g.mad(crack, -0.5, height)
-    g.link(col, bsdf.inputs['Base Color'])
-    g.link(g.mad(g.noise(3.0, 3.0, 0.5, co), 0.12, 0.8), bsdf.inputs['Roughness'])
+        color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 2.2, 0.56, 0.66), up), 0.6), color,
+                      lichen)
+    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 1.5, 0.6, 0.7), face), 0.65), color, moss)
+    dust = g.math('MULTIPLY', g.math('MULTIPLY', _range(g, xyz.outputs['Y'], -0.6, -1.5), up),
+                  _sparse(g, co, 3.0, 0.45, 0.65))
+    color = g.mix(g.math('MULTIPLY', dust, 0.3), color, '#66706B')
+    occ = g.node('ShaderNodeAmbientOcclusion', samples=8)
+    occ.inputs['Distance'].default_value = 0.3
+    color = g.mix(1.0, color, g.gray(g.mad(occ.outputs['AO'], 0.45, 0.55)), 'MULTIPLY')
+    # Road cracks on the walkable tops.
+    wn = g.node('ShaderNodeTexNoise')
+    wn.inputs['Scale'].default_value = 0.68
+    wn.inputs['Detail'].default_value = 3.0
+    g.link(co, wn.inputs['Vector'])
+    off = g.node('ShaderNodeVectorMath', operation='SCALE')
+    g.link(wn.outputs['Color'], off.inputs[0])
+    off.inputs['Scale'].default_value = 0.65
+    warped = g.node('ShaderNodeVectorMath', operation='ADD')
+    g.link(co, warped.inputs[0])
+    g.link(off.outputs[0], warped.inputs[1])
+    cells = g.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE')
+    cells.inputs['Scale'].default_value = 0.85
+    g.link(warped.outputs[0], cells.inputs['Vector'])
+    heave = g.node('ShaderNodeTexVoronoi', feature='F1')
+    heave.inputs['Scale'].default_value = 0.85
+    g.link(warped.outputs[0], heave.inputs['Vector'])
+    heave_v = g.node('ShaderNodeSeparateColor')
+    g.link(heave.outputs['Color'], heave_v.inputs[0])
+    d = cells.outputs['Distance']
+    primary = _range(g, d, 0.04, 0.0)
+    rim = g.math('SUBTRACT', _range(g, d, 0.09, 0.0), primary, clamp=True)
+    branch = g.math('MULTIPLY', cracks(g, co, 2.3, 0.03, warp=0.45), _sparse(g, co, 0.9, 0.36, 0.48))
+    long_ = g.math('MULTIPLY', cracks(g, _stretch(g, co, 0.22, 1.0, 1.0), 0.9, 0.03, warp=0.5),
+                   _sparse(g, co, 0.5, 0.45, 0.55))
+    road = g.math('MULTIPLY', g.math('MAXIMUM', primary, g.math('MAXIMUM', branch, long_)), up)
+    # A few cracks running from the lip down the face: tall, narrow cells, only in places, fading down.
+    down = g.math('MULTIPLY', cracks(g, _stretch(g, co, 1.3, 1.3, 0.2), 1.0, 0.065, warp=0.4),
+                  _sparse(g, _stretch(g, co, 1.0, 1.0, 0.0), 0.45, 0.55, 0.63))
+    down = g.math('MULTIPLY', g.math('MULTIPLY', down, near_top), face)
+    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', rim, up), 0.35), color, '#6E7773')
+    color = g.mix(g.math('MULTIPLY', g.math('MAXIMUM', road, down), 0.92), color, '#030405')
+    g.link(color, bsdf.inputs['Base Color'])
+    bsdf.inputs['Roughness'].default_value = 0.88
+    height = g.math('MULTIPLY', g.noise(scale * 7, 10.0, 0.7, co), 0.6)
+    height = g.mad(g.math('MULTIPLY', heave_v.outputs['Red'], up), 0.5, height)
+    height = g.mad(g.math('MAXIMUM', road, down), -2.2, height)
     bump = g.node('ShaderNodeBump')
-    bump.inputs['Strength'].default_value = 0.3
-    bump.inputs['Distance'].default_value = 0.01
+    bump.inputs['Strength'].default_value = 0.45
+    bump.inputs['Distance'].default_value = 0.06
     g.link(height, bump.inputs['Height'])
     g.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
-    return mat
-
-
-def inked(name, a, b, top, top_amount=0.9, edge='#6A746F', hairline=True):
-    """Hand-inked finish for the same geometry: flat painted tones per block (no grain, no bump), a
-    lit top, a painted highlight along the chamfers, inked hairlines on tops. The outlines are drawn
-    at render time by Freestyle (studio.ink)."""
-    mat, g, bsdf = new(name)
-    co = obj_coord(g)
-    tone = g.node('ShaderNodeAttribute', attribute_type='GEOMETRY', attribute_name='tone').outputs['Fac']
-    col = g.mix(tone, a, b)
-    col = g.mix(1.0, col, g.gray(g.mad(g.noise(0.22, 2.0, 0.4, co), 0.24, 0.88)), 'MULTIPLY')
-    up = _up_mask(g)
-    col = g.mix(g.math('MULTIPLY', up, top_amount), col, top)
-    col = g.mix(g.math('MULTIPLY', _edge_mask(g), 0.7), col, edge)
-    if hairline:
-        col = g.mix(g.math('MULTIPLY', _hairlines(g, co, up, 0.014), 0.95), col, '#050607')
-    g.link(col, bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = 0.95
     return mat
 
 
