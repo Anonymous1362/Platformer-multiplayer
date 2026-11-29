@@ -13,6 +13,8 @@ The authority is **docs/ART_BIBLE.md** (look B "Ember Dark", locked 2026-11-28; 
 - **Atmosphere:** aerial perspective (far layers fade toward the sky), ground fog, soft light shafts, sparse warm motes, bloom on emitters only, grain very fine or off.
 - **Target frame:** `docs/art/craft-pass/craft.jpg` (Step 2 v2); B1a's `docs/art/look-lock/look-B-v2.png` for everything the craft pass did not change. Check every asset against it.
 - **Rock is real and broken, never chiselled or flat-shaded** (the owner rejected that as "an animated film"): the B1a ledge (`tools/blender/lookdev/craft.py` `ledge`) in cold charcoal with `mats.rock_fractured`: a few deep fractures carved into the geometry (`FRACTURES`), with branches, running over the lip down the face; a crumbling lip with chunks missing, stains, moss; no gravel on walk tops, never a crack web.
+- **Never smooth clay:** rock is crisp strata, blocks, fracture creases and grit, flat shaded (`craft.ledge`, `craft.crag`); no smooth shading or soft noise blobs.
+- **Nine depth layers** (spec 9.3 asks 5+), each in its own fog and parallax speed (`craft_pass.DEPTH`).
 - **Darkness comes from fog between layers**, not a black vignette: far layers sink into cold slate haze (`craft_pass.DEPTH`), mist sheets between layers, a dim Heartstar glowing through.
 
 ## Palette (Art Bible §2)

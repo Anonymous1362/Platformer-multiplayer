@@ -306,11 +306,11 @@ POSES['ready'] = {
 # A man's relaxed stand (craft pass): chest up, arms hanging a little away from the body (lats),
 # feet a little wider than the hips, both soles flat (see `plant`). Base of the idle loop.
 POSES['stand'] = {
-    'yaw': -26, 'spine': (0, 2), 'chest': (0, -2), 'neck': (0, -4),
-    'sh_r': (-5, 8), 'el_r': (0, 14), 'wr_r': (0, -6),
-    'sh_l': (5, -10), 'el_l': (0, 16),
-    'hip_r': (-4, 17), 'kn_r': (0, -20),   # near leg forward
-    'hip_l': (4, -15), 'kn_l': (0, -6),    # far leg back: in profile the two legs never merge into one
+    'yaw': -26, 'spine': (0, 5), 'chest': (0, 0), 'neck': (0, -6),
+    'sh_r': (-5, 10), 'el_r': (0, 18), 'wr_r': (0, -6),
+    'sh_l': (5, -12), 'el_l': (0, 18),
+    'hip_r': (-5, 22), 'kn_r': (0, -30),   # near leg forward, knee bent: an athletic, ready stance
+    'hip_l': (5, -16), 'kn_l': (0, -14),   # far leg back: in profile the two legs never merge into one
     'plant': True,
 }
 

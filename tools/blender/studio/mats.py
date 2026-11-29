@@ -367,8 +367,13 @@ def rock_fractured(name, a, b, top, lichen=None, moss='#122421', rim='#3A4652', 
     g.link(color, bsdf.inputs['Base Color'])
     bsdf.inputs['Roughness'].default_value = 0.9
     height = g.math('MULTIPLY', g.noise(scale * 7, 10.0, 0.7, co), 0.6)
+    pits = g.node('ShaderNodeTexVoronoi', feature='F1')  # fine pitting and grit: stone, not clay
+    pits.inputs['Scale'].default_value = 26.0
+    g.link(co, pits.inputs['Vector'])
+    height = g.mad(_range(g, pits.outputs['Distance'], 0.0, 0.35), 0.5, height)
+    height = g.mad(g.noise(60.0, 2.0, 0.5, co), 0.35, height)
     bump = g.node('ShaderNodeBump')
-    bump.inputs['Strength'].default_value = 0.35
+    bump.inputs['Strength'].default_value = 0.5
     bump.inputs['Distance'].default_value = 0.06
     g.link(height, bump.inputs['Height'])
     g.link(bump.outputs['Normal'], bsdf.inputs['Normal'])

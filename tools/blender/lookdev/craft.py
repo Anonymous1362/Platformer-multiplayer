@@ -86,6 +86,7 @@ def materials(look):
         'lamp': mats.emissive('lamp', hull_light, hk),
         'grate': mats.surface('grate', look['grate'], rough=0.4, metal=0.75, variation=0.1, wear='#8A8F92', scale=8),
         'metal': mats.surface('metal', look['metal'], rough=0.45, metal=0.7, variation=0.1, scale=8),
+        'rust': mats.surface('rust', '#3B2A22', rough=0.85, metal=0.35, variation=0.2, scale=30),
         'metal_dark': mats.surface('metal_dark', '#1C2024', rough=0.55, metal=0.6, variation=0.1, scale=8),
         'beacon': mats.emissive('beacon', hull_light, hk * 0.35),
     }
@@ -246,20 +247,49 @@ def fracture(p, on_face):
     return mask, depth
 
 
+def _bands(rng, z0, z1, lo, hi):
+    """Random strata: [(z_top, z_bottom, protrusion, lean)] from z0 down to z1."""
+    out, z = [], z0
+    while z > z1:
+        t = rng.uniform(lo, hi)
+        out.append((z, z - t, rng.uniform(-0.2, 0.1), rng.uniform(0.0, 0.12)))
+        z -= t
+    return out
+
+
+def _segments(rng, x0, x1, lo, hi):
+    out, x = [], x0
+    while x < x1:
+        w = rng.uniform(lo, hi)
+        out.append((x, x + w, rng.uniform(-0.07, 0.07), rng.uniform(-0.05, 0.05)))
+        x += w
+    return out
+
+
+def ridged(p, seed, scale):
+    """Ridged noise in 0..1: sharp creases, not round lumps (rock fractures instead of clay)."""
+    return (1.0 - abs(S.fbm(p, seed, 3, scale))) ** 3
+
+
 def ledge(m, layer, seed=1):
-    """The B0/B1a cliff ledge (swept profile: walkable top, rounded lip, stratified face), broken: gentle
-    relief on the top, a crumbling lip with bites taken out of it (the top drops and the lip recedes
-    there), the broken end. Cracks live in the material."""
+    """The cliff ledge (owner: real and broken, like Inside, Little Nightmares, Limbo, Dread; never smooth
+    clay). A flat walk top ending in a crisp, chipped corner (bites broken out of it), over a face of
+    stacked strata: each band juts out or sits back with a sharp horizontal ledge, is split into blocks by
+    vertical joints, and carries ridged fracture detail and fine grit. Flat shading on a dense mesh, so
+    every crease stays crisp. Three deep fractures are carved in (FRACTURES)."""
     rng = random.Random(seed + 40)
     bites = [(rng.uniform(-16.5, 0.8), rng.uniform(0.25, 0.75), rng.uniform(0.12, 0.34)) for _ in range(10)]
+    bands = _bands(random.Random(seed + 41), -0.05, -10.0, 0.22, 0.75)
+    blocks = [_segments(random.Random(seed + 50 + k), kepler.LEDGE_X[0] - 1, kepler.LEDGE_X[1] + 1, 0.8, 3.0)
+              for k in range(len(bands))]
 
     def bite(x):
         jag = 0.55 + 0.45 * abs(S.fbm((x * 2.6, 0, 0), seed + 9, 3, 1.0))
         return jag * sum(d * math.exp(-((x - c) / w) ** 2) for c, w, d in bites)
 
-    profile = [(1.7 - k * 0.05, 0.0) for k in range(61)]  # dense across the top, for the carved fractures
-    profile += [(-1.5, -0.04), (-1.6, -0.14), (-1.66, -0.32)]
-    profile += [(-1.7 - 0.015 * k, -0.5 - 0.15 * k) for k in range(63)]
+    profile = [(1.7 - k * 0.05, 0.0) for k in range(67)]          # the walk top, to y = -1.6
+    profile += [(-1.66, -0.03)]                                    # a crisp corner, barely chamfered
+    profile += [(-1.68 - 0.005 * k, -0.06 - 0.05 * k) for k in range(199)]  # the face, a row every 5 cm
     masks = []
 
     def displace(x, y, z, j):
@@ -270,46 +300,76 @@ def ledge(m, layer, seed=1):
 
     def _displace(x, y, z):
         if z >= -0.001:
-            edge = max(0.0, (-1.0 - y) / 0.5)
-            relief = 0.02 * S.fbm((x * 0.7, y * 0.7, 0), seed, 4, 1.0)
-            crumble = edge * (0.09 * abs(S.fbm((x * 1.7, 0, 0), seed + 5, 3, 1.0)) + 0.8 * bite(x) * edge)
-            return Vector((0, 0, relief - crumble))
-        big = 0.7 * S.fbm((x * 0.11, z * 0.16, 0), seed + 1, 4, 1.0)
-        phase = z * 2.6 + 1.8 * S.fbm((x * 0.07, z * 0.2, 0), seed + 2, 2, 1.0)
-        strata = 0.16 * (phase - math.floor(phase)) ** 2
-        chip = 0.15 * S.fbm((x * 0.9, z * 1.4, 0), seed + 3, 4, 1.0)
-        lip = 1.0 if z > -0.6 else 0.0
-        out = Vector((0, -(big + strata + chip) * (1.0 - 0.7 * lip) - 0.05 * lip, 0.0))
-        if z > -0.75:  # the bites: the lip recedes and drops where a chunk broke away
-            k = bite(x) * (1.0 + z / 0.75)
-            out += Vector((0, 0.9 * k, -0.35 * k))
+            edge = max(0.0, (-1.05 - y) / 0.55)
+            relief = 0.012 * S.fbm((x * 0.7, y * 0.7, 0), seed, 3, 1.0) - 0.012 * ridged((x * 3, y * 3, 0), seed + 7, 1.0)
+            crumble = edge * (0.1 * ridged((x * 2.2, y, 0), seed + 5, 1.0) + 0.8 * bite(x) * edge)
+            return Vector((0, 0, relief - crumble - 0.004 * S.fbm((x * 25, y * 25, 0), seed + 8, 2, 1.0)))
+        for k, (zt, zb, jut, lean) in enumerate(bands):
+            if zb <= z <= zt + 1e-6:
+                break
+        f = (zt - z) / max(1e-6, zt - zb)  # 0 at the band's top, 1 at its bottom
+        seg = next((s_ for s_ in blocks[k] if s_[0] <= x < s_[1]), (0, 1, 0.0, 0.0))
+        u = (x - seg[0]) / max(1e-6, seg[1] - seg[0])
+        y_off = jut + lean * f + seg[2] + seg[3] * u                  # band and block: sharp ledges and joints
+        y_off -= 0.07 * ridged((x * 1.1, z * 1.6, 0), seed + 3, 1.0)  # fracture creases
+        y_off += 0.05 * S.fbm((x * 0.25, z * 0.3, 0), seed + 1, 3, 1.0)
+        y_off += 0.008 * S.fbm((x * 20, z * 20, 0), seed + 6, 2, 1.0)  # grit
+        out = Vector((0, -y_off, 0.0))
+        if z > -0.8:  # the bites: the lip recedes and drops where a chunk broke away
+            k2 = bite(x) * (1.0 + z / 0.8)
+            out += Vector((0, 0.9 * k2, -0.3 * k2))
         return out
 
     def end(z):
-        corner = -0.35 * (1.0 - min(1.0, -z / 0.6)) ** 2
-        return (-0.22 * max(0.0, -z) ** 0.8 + 0.55 * S.fbm((0, 0, z * 1.3), seed + 4, 4, 1.0)
-                + 0.2 * S.fbm((0, 0, z * 4.0), seed + 6, 2, 1.0) + corner)
+        return (-0.22 * max(0.0, -z) ** 0.8 + 0.5 * S.fbm((0, 0, z * 1.3), seed + 4, 4, 1.0)
+                + 0.25 * ridged((0, 0, z * 3.0), seed + 6, 1.0))
 
     obj = S.sweep('ledge', profile, kepler.LEDGE_X[0], kepler.LEDGE_X[1], 760, m['rock'], layer, displace, end,
-                  smooth=True)
+                  smooth=False)
     attr = obj.data.attributes.new('fracture', 'FLOAT', 'POINT')
     attr.data.foreach_set('value', masks)
     return obj, bites
 
 
+def crag(name, rng, loc, size, mat, layer, cuts=4, subdiv=5, seed=0.0, top=None, bottom_stretch=1.0):
+    """A real rock, not clay: a displaced icosphere with ridged creases, trimmed by a few flat fracture
+    planes (points beyond a plane are pressed onto it, so broken faces are flat with crisp edges), flat
+    shaded. `top` flattens a walkable top; `bottom_stretch` pulls the underside into a hanging point."""
+    planes = []
+    for _ in range(cuts):
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.7, 0.7)))
+        if d.length > 0.2:
+            planes.append((d.normalized(), rng.uniform(0.6, 0.85)))
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
+    for v in bm.verts:
+        p = v.co.copy()
+        p *= 1.0 + 0.22 * S.fbm(p, seed, 4, 0.9) + 0.1 * ridged(p * 2.0, seed + 3, 1.0) + 0.012 * S.fbm(p * 18, seed + 5,
+                                                                                                         2, 1.0)
+        for d, off in planes:
+            dist = p.dot(d) - off
+            if dist > 0:
+                p -= d * dist
+        if top is not None and p.z > top:
+            p.z = top + (p.z - top) * 0.04
+        if p.z < 0:
+            p.z *= bottom_stretch
+        v.co = Vector((p.x * size[0], p.y * size[1], p.z * size[2])) + Vector(loc)
+    return S.obj_from_bmesh(name, bm, mat, layer)
+
+
 def rubble(m, layer, rng, bites):
-    """The crumbling corner where the ledge breaks off, and broken chunks below the bites in the lip
-    (on the face's ledges, never on the walk top)."""
+    """The crumbling corner where the ledge breaks off, and broken chunks on the face's ledges below the
+    bites in the lip (never on the walk top)."""
     for k, (x, y, z, r) in enumerate(((1.25, -1.2, -0.12, 0.38), (1.55, -0.3, -0.2, 0.3), (0.85, -1.45, -0.05, 0.22),
                                       (1.4, 0.7, -0.1, 0.26))):
-        S.rock(f'rubble{k}', rng, (x, y, z), (r * 1.3, r, r * 0.8), m['rock_plain'], layer, roughness=0.4, subdiv=3,
-               seed=80.0 + k, scale=0.5)
+        crag(f'rubble{k}', rng, (x, y, z), (r * 1.3, r, r * 0.8), m['rock_plain'], layer, subdiv=4, seed=80.0 + k)
     for k, (c, w, d) in enumerate(bites):
         if d < 0.2:
             continue
         r = 0.12 + 0.35 * d
-        S.rock(f'chunk{k}', rng, (c + rng.uniform(-0.3, 0.3), -1.95, -0.75 - rng.uniform(0.0, 1.4)),
-               (r * 1.3, r, r * 0.8), m['rock_plain'], layer, roughness=0.4, subdiv=3, seed=90.0 + k, scale=0.5)
+        crag(f'chunk{k}', rng, (c + rng.uniform(-0.3, 0.3), -1.95, -0.8 - rng.uniform(0.0, 1.4)),
+             (r * 1.3, r, r * 0.8), m['rock_plain'], layer, subdiv=4, seed=90.0 + k)
 
 
 def boulders(m, layer, rng):
@@ -317,8 +377,29 @@ def boulders(m, layer, rng):
     for k, (x, y, z, sx, sy, sz) in enumerate(((-15.6, 2.9, 0.2, 2.3, 1.5, 2.2), (-12.9, 3.4, -0.4, 1.3, 1.1, 1.5),
                                                (-0.7, 2.8, -0.2, 1.6, 1.2, 1.9), (1.2, 3.3, -0.6, 1.1, 0.9, 1.2),
                                                (20.0, 2.6, -1.5, 1.8, 1.3, 1.6))):
-        S.rock(f'boulder{k}', rng, (x, y, z), (sx, sy, sz), m['rock_plain'], layer, roughness=0.34, subdiv=5,
-               seed=110.0 + k, scale=0.6)
+        crag(f'boulder{k}', rng, (x, y, z), (sx, sy, sz), m['rock_plain'], layer, cuts=5, seed=110.0 + k)
+
+
+def island(m, layer, rng):
+    """The floating island on the right (solid, walkable top at ISLAND_TOP), hanging crystal roots."""
+    crag('island', rng, (15.6, 0.0, ISLAND_TOP - 1.15), (6.4, 1.9, 1.45), m['rock'], layer, cuts=5, subdiv=6,
+         seed=5.0, top=0.79, bottom_stretch=2.3)
+    for k, (x, h) in enumerate(((11.2, 1.6), (13.6, 2.6), (16.4, 2.0), (19.0, 1.4))):
+        S.crystal_cluster(f'island_hang{k}', rng, (x, 0.2, ISLAND_TOP - 1.6 - 0.25 * h), 4, h, 0.18 * h, 0.5,
+                          0.35, m['crystal_hang'], layer, down=True)
+
+
+def embedded(m, layer, rng):
+    """Wreckage driven into the cliff by the crash: torn hull plates jutting from the face, and rusted
+    rods (the Lantern's frame) poking out of the strata."""
+    hull_plate('face_plate0', random.Random(71), (-9.9, -1.78, -1.95), (0.9, 0.6), 6, -78, m['hull'], layer)
+    hull_plate('face_plate1', random.Random(72), (-3.3, -1.86, -3.3), (0.75, 0.5), -10, -96, m['hull'], layer)
+    for k, (x, z, length, ang) in enumerate(((-10.6, -1.2, 0.7, 20), (-9.2, -2.6, 0.5, -15), (-5.4, -1.9, 0.6, 35),
+                                             (-2.7, -2.7, 0.45, -25), (-14.6, -1.6, 0.55, 10))):
+        a = math.radians(ang)
+        p = Vector((x, -1.65, z))
+        q = p + Vector((math.sin(a) * length * 0.4, -length, math.cos(a) * length * 0.25 - 0.1))
+        S.limb(f'rod{k}', p, q, 0.02, 0.016, m['rust'], layer, verts=6, subdiv=0)
 
 
 MITE_SPOTS = ((-6.6, -0.95), (-2.3, -1.7), (-10.1, -1.35), (-0.6, -2.4), (-13.2, -0.8), (-8.4, -2.9),
@@ -331,8 +412,9 @@ def play_layer(m, layer, seed=11):
     rubble(m, layer, random.Random(seed + 2), bites)
     roots(m, layer, random.Random(seed + 3))
     kepler.mites_on(m, layer, random.Random(seed + 4), obj, MITE_SPOTS)
-    kepler.island(m, layer, rng)
+    island(m, layer, rng)
     boulders(m, layer, random.Random(seed + 8))
+    embedded(m, layer, random.Random(seed + 9))
     catwalk(m, layer, rng)
     pylon(m, layer)
     hull_plate('hull_plate0', random.Random(seed + 5), (-6.9, 1.25, -0.3), (2.2, 1.3), 14, -24, m['hull_plate'], layer)
@@ -343,21 +425,23 @@ def play_layer(m, layer, seed=11):
         z = 0.0 if x < 5 else ISLAND_TOP
         S.crystal_cluster(f'ledge_cr{k}', rng, (x, y, z), 7, h, 0.12 * h, 0.5, 0.42, m['crystal'], layer, tip=0.22)
     for k, (x, z, w, h) in enumerate(((-14.2, -2.9, 1.5, 2.2), (-7.6, -4.4, 1.9, 2.4), (-2.6, -2.4, 1.2, 1.6))):
-        S.rock(f'buttress{k}', rng, (x, -2.05, z), (w, 0.9, h), m['rock'], layer, roughness=0.35, subdiv=4,
-               seed=60.0 + k, scale=0.6)
+        crag(f'buttress{k}', rng, (x, -2.05, z), (w, 0.9, h), m['rock'], layer, cuts=4, seed=60.0 + k)
     for k, (x, z, h) in enumerate(((-6.2, -2.7, 0.9), (0.4, -1.4, 0.7), (-12.8, -3.6, 1.1))):
         S.crystal_cluster(f'face_cr{k}', rng, (x, -1.7, z), 3, h, 0.2 * h, 0.2, 0.3, m['crystal'], layer,
                           outward=1.0)
-    smooth_rocks(layer)
     return obj
 
 
-def smooth_rocks(layer):
-    """Smooth shading on the displaced rocks: flat facets read as low-poly game art, not real rock."""
-    for o in stage.collection(layer).objects:
-        if o.type == 'MESH' and o.name.startswith(('rubble', 'chunk', 'boulder', 'buttress', 'island', 'front_rock')):
-            for poly in o.data.polygons:
-                poly.use_smooth = True
+def split_scenery():
+    """More, clearly separate depth layers (owner; spec 9.3): the far mountains get their own 'horizon'
+    layer and the crash site its own 'wreck' layer, so each moves at its own parallax speed and sits in its
+    own depth of fog."""
+    for src, dst, prefixes in (('far', 'horizon', ('mesa',)), ('mid', 'wreck', ('wreck',))):
+        target = stage.collection(dst)
+        for o in list(stage.collection(src).objects):
+            if o.name.startswith(prefixes):
+                stage.collection(src).objects.unlink(o)
+                target.objects.link(o)
 
 
 def front_layer(m, layer, seed=41):
@@ -373,12 +457,10 @@ def front_layer(m, layer, seed=41):
     for k, (x, y, top, w, dpt, tag) in enumerate(rocks):
         zt = screen_z(top, y)
         h = (zt + 9.0) / 2
-        S.rock(f'front_rock{k}', rng, (x, y, zt - h), (w, dpt, h), m['rock_plain'], layer, roughness=0.32, subdiv=5,
-               seed=130.0 + k, scale=0.55)
+        crag(f'front_rock{k}', rng, (x, y, zt - h), (w, dpt, h), m['rock_plain'], layer, cuts=5, seed=130.0 + k)
     for name, x, top, h in (('front_cr0', -9.5, -1.9, 7.2), ('front_cr1', 9.8, -1.6, 8.0), ('front_cr2', -3.2, -2.9, 5.0)):
         base_z = screen_z(top, -5.2) - h
         S.crystal_cluster(name, rng, (x, -5.2, base_z), 4, h, 0.09 * h, 0.5, 0.3, m['crystal_dark'], layer, tip=0.18)
-    smooth_rocks(layer)
 
 
 # The burst event ---------------------------------------------------------------------------------

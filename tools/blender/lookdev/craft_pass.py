@@ -64,13 +64,16 @@ MIST = 0.1
 # between the depth layers (as in the pale look A test), not a black vignette over everything. Each layer
 # sinks deeper into a cool slate haze the further away it is; the dim Heartstar glows through the fog.
 # Comp only: look B itself (and the engine palette) is unchanged until the owner OKs it.
-DEPTH = {  # layer: (haze colour, amount, parallax speed relative to the gameplay plane)
-    'far': ('#334155', 0.74, 0.05), 'giant': ('#334155', 0.88, 0.07), 'mid': ('#2A3747', 0.55, 0.15),
-    'near': ('#1E293B', 0.36, 0.35), 'play': ('#10161D', 0.08, 1.0), 'front': ('#06080B', 0.62, 1.3),
-    'fore': ('#06080B', 0.93, 1.7),
+DEPTH = {  # layer: (haze colour, amount, parallax speed relative to the gameplay plane); back to front
+    'horizon': ('#3A4858', 0.9, 0.06), 'far': ('#354353', 0.84, 0.12), 'giant': ('#334155', 0.9, 0.1),
+    'mid': ('#2C394A', 0.72, 0.22), 'wreck': ('#283546', 0.64, 0.28), 'near': ('#1E293B', 0.52, 0.45),
+    'play': ('#10161D', 0.08, 1.0), 'front': ('#06080B', 0.62, 1.15), 'fore': ('#06080B', 0.93, 1.5),
 }
+BACKGROUND = ('horizon', 'far', 'giant', 'mid', 'wreck', 'near')  # with the sky and the three front layers:
+                                                                  # nine depth layers in all (spec 9.3 asks 5+)
 COLD = (0.84, 0.93, 1.06)
-SKY = [(0.0, '#05080C'), (0.34, '#0B121A'), (0.5, '#16212C'), (0.62, '#253240'), (0.72, '#1F2B38'), (1.0, '#0D141B')]
+SKY = [(0.0, '#05080C'), (0.2, '#0B121A'), (0.3, '#1E2A36'), (0.38, '#33414F'), (0.6, '#36444F'), (0.76, '#2A3644'),
+       (1.0, '#141C24')]
 DARK = {'exposure': -0.12, 'vignette': 0.45, 'shafts': 0.45, 'star_glow': 0.55, 'star_haze': 0.4, 'rays': 0.03,
         'kes_rim': 0.72}
 B1A = os.path.join(ROOT, 'docs', 'art', 'look-lock', 'look-B-v2.png')
@@ -110,6 +113,7 @@ def render(tmp, scale, samples, only=None):
     craft.play_layer(m, 'play')
     craft.front_layer(m, 'front')
     kepler.scenery(m)
+    craft.split_scenery()
     kepler.foreground(m)
     J = kes.build(look, 'hero', 'dusk')
     kes.idle(J, 0.0)
@@ -136,8 +140,8 @@ def render(tmp, scale, samples, only=None):
         paths[name] = os.path.join(tmp, f'{name}.png')
         return False
 
-    for layer, cam, rig in (('far', bg_cam, 'rig_world'), ('giant', bg_cam, 'rig_world'), ('mid', bg_cam, 'rig_world'),
-                            ('near', bg_cam, 'rig_world'), ('play', play_cam2, 'rig_world'),
+    for layer, cam, rig in tuple((name, bg_cam, 'rig_world') for name in BACKGROUND) + (
+                            ('play', play_cam2, 'rig_world'),
                             ('front', play_cam2, 'rig_world'), ('fore', bg_cam, 'rig_world'),
                             ('crawler', crawler_cam, 'rig_sprite'), ('shard', shard_cam, 'rig_sprite')):
         if wanted(layer):
@@ -202,6 +206,11 @@ def heartstar(look, H, W):
     lk['star'] = dict(look['star'], glow_strength=look['star']['glow_strength'] * DARK['star_glow'],
                       haze=DARK['star_haze'], rays=DARK['rays'])
     img = ST.sky(lk, H, W, np.random.default_rng(5))
+    rng = np.random.default_rng(21)  # a faint, cold nebula in the upper sky (the deepest layer, spec 9.3)
+    neb = K.resize(K.blur(rng.random((H // 24 + 2, W // 24 + 2)).astype(np.float32), 1.6)[..., None], 24.0)
+    neb = np.pad(neb[:H, :W, 0], ((0, max(0, H - neb.shape[0])), (0, max(0, W - neb.shape[1]))), mode='edge')
+    neb = np.clip((neb - 0.5) * 3.0, 0.0, 1.0) * (1.0 - K.smoothstep(0.15, 0.55, K.vmap(H, W)[0]))
+    img[..., :3] += (neb * 0.05)[..., None] * K.hexrgb('#5A7088')
     s_ = lk['star']
     sx, sy = s_['pos'][0] * W, s_['pos'][1] * H
     core = s_['radius'] * W / 1920.0
@@ -236,19 +245,21 @@ def background(paths, anchors, scale, shift=0.0):
     look = LOOKS[LOOK]
     sc = scale
     H, W = int(stage.FRAME_H * sc), int(stage.FRAME_W * sc)
-    frame = heartstar(look, H, W)
+    frame = np.roll(heartstar(look, H, W), int(round(-shift * 0.03)), axis=1)  # the sky barely moves
     gf = ST.ground_fog(H, W, 0.55, 0.7)
     air = K.blur(frame[..., :3], 40 * sc)
-    sheets = {'far': ('#3A4859', 0.5, 0.28, 3), 'mid': ('#2A3747', 0.58, 0.32, 5), 'near': ('#1C2733', 0.72, 0.3, 9)}
-    for name in ('far', 'giant', 'mid', 'near'):
+    sheets = {'horizon': ('#42515F', 0.45, 0.3, 2), 'far': ('#3A4859', 0.5, 0.3, 3), 'mid': ('#2E3B4B', 0.56, 0.32, 5),
+              'wreck': ('#2A3747', 0.62, 0.3, 7), 'near': ('#1C2733', 0.72, 0.3, 9)}
+    for name in BACKGROUND:
         color, amount, speed = DEPTH[name]
         dx = -shift * speed
         layer = K.load(paths[name])
         fog = np.clip(amount + (1 - amount) * gf * 0.6, 0, 1)
-        mix = 0.75 if name == 'giant' else 0.3  # the giant stays a dark ghost: it takes the sky, not the haze
+        mix = {'giant': 0.75, 'horizon': 0.6}.get(name, 0.3)  # the giant stays a dark ghost; the horizon
+                                                              # dissolves into the sky's haze band
         K.fog(layer, air * mix + K.hexrgb(color) * (1 - mix), fog)
         K.over(frame, layer, dx, 0)
-        if name == 'mid':
+        if name == 'wreck':
             sx, sy = anchors['smoke']
             plume = K.smoke_plume(H, W, sx + dx, sy, 260 * sc, 30 * sc, '#7D8A90', alpha=0.36)
             K.fog(plume, air, 0.3)
@@ -368,12 +379,12 @@ def burst_frames(paths, anchors, scale):
 # Board and outputs --------------------------------------------------------------------------------
 
 CHANGES = [
-    'Darkness from cold fog between the layers (as in the pale look A test): far layers sink into slate haze.',
-    'A dim, hazy Heartstar glowing through the fog; no black vignette crushing the background.',
-    'Platform: cold charcoal stone; three deep fractures with a few branches, running over the lip down the face.',
-    'The B1a ledge kept: broken lip, rubble, stains and moss, mites on the face, huge rocks behind, rocks in front.',
-    'Kes: a wider stance (one foot forward) and his far side shaded darker, so both legs always read; dusk colours.',
-    'parallax.gif: a slow camera pan where every layer moves at its own speed, as in the game.',
+    'Nine depth layers: sky and nebula, far mountains, far spires, the giant, crystal forest, the crash, near cliffs,',
+    'the gameplay plane, rocks in front: each in its own depth of cold fog, each at its own parallax speed.',
+    'Platform: real rock, not clay: crisp strata with sharp ledges, broken blocks, fracture creases, fine grit.',
+    'A crisp, chipped top edge; three deep fractures; wreckage plates and rusted rods driven into the cliff.',
+    'Every rock has flat fracture faces (no smooth blobs). Background mountains and the crash sink into fog.',
+    'Kes: an athletic stance, wider, knees bent, far side darker, so both legs read; dusk colours.',
 ]
 
 
@@ -385,9 +396,9 @@ def title_bar(W, text, size=26):
 def board(frame, crops, keys, closeups, strip, gray, metrics, path):
     W = 1920
     head = K.solid(150 + 34 * len(CHANGES), W, K.hexrgb('#0B0D0F'))
-    K.text(head, (56, 64), 'COSMIC DRIFT  ·  ART & UI B  ·  STEP 2 CRAFT PASS v3  ·  LOOK B "EMBER DARK"', size=40,
+    K.text(head, (56, 64), 'COSMIC DRIFT  ·  ART & UI B  ·  STEP 2 CRAFT PASS v4  ·  LOOK B "EMBER DARK"', size=40,
            color='#F2F2EE', weight=600, tracking=2)
-    K.text(head, (56, 112), 'Your feedback on v2, applied (fog depth, few deep fractures, cold stone, two legs).',
+    K.text(head, (56, 112), 'Your feedback on v3, applied (real rock, not clay; 9 foggy depth layers; athletic stance).',
            size=24,
            color='#B9BDBA', weight=400)
     for i, line in enumerate(CHANGES):
@@ -488,7 +499,7 @@ def main(argv):
         K.save(gray, os.path.join(out, 'craft-gray.jpg'), quality=85)
         hx, hy = anchors['hero']
         box_ = (hx - 170 * scale, hy + 40 * scale, int(460 * scale), int(215 * scale))
-        crops = [(K.resize(LL.crop(clean, *box_), 2.0 / scale), 'Now: cold stone, three deep fractures, broken lip')]
+        crops = [(K.resize(LL.crop(clean, *box_), 2.0 / scale), 'Now: crisp strata, fractures, chipped edge')]
         if os.path.exists(B1A):
             old = K.load(B1A)
             if abs(old.shape[1] - clean.shape[1]) > 1:
