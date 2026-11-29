@@ -75,7 +75,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 | Material | Rules |
 | --- | --- |
-| Rock | Real and broken (B1a ledge, `mats.rock_cracked`). Two tones with strata on faces; walkable tops lighter (lit), with gentle relief. Tops carry road cracks: a network with branching and a few long cracks, dark cores, lighter broken rims, slightly heaved plates. A few cracks run from the lip down the face; no crack network on faces. The lip crumbles, with chunks broken out and rubble below. Weathering: mineral stains under the lip, moss in the face's hollows, dust toward the edge, darker crevices. No gravel or loose stones on walk tops. Never chiselled or flat-shaded (it reads as an animated film). Roughness 0.88. |
+| Rock | Real, broken and cold (B1a ledge, `mats.rock_fractured`). Cold charcoal with strata on faces; walkable tops a little lighter, with gentle relief. A few deep fractures per section (about three per screen), carved into the geometry, with a few branches, opening toward the lip and running down the face: never a crack web or pattern. The lip crumbles, with chunks broken out and rubble below. Weathering: faint stains under the lip, moss in the face's hollows, darker crevices. No gravel or loose stones on walk tops. Never chiselled or flat-shaded (it reads as an animated film). Roughness 0.9. |
 | Crystal | Dark glassy body, fresnel edge, depth inside (veins seen through the surface), a dim glow toward the tips. Each cluster has its own glow level and flicker timer; no two neighbours match. A rare burst event: cracks glow, the tip blows off, and the crystal stays broken and open. |
 | Hull, metal | Patchy panel tones (plates about 2 m), dirt, scorch near damage. Roughness 0.3–0.6. |
 | Suit | Matte fabric (roughness about 0.78) and worn armour (about 0.4) with lighter scuffed edges and darker crevices. |
@@ -162,7 +162,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 ## 12. Change log
 
-- **v1.2 (2026-11-28, Step 2 craft pass v2):** rock is the B1a ledge with road cracks on tops, a few cracks down the face, a broken lip and weathering, and no gravel (the designed, chiselled version was rejected); dim crystals with depth and the burst event; rocks and shards in front of and behind the walk line; mites on the face. Kes's colours (dusk recommended, night, B0) wait for the owner's pick (docs/art/craft-pass/).
+- **v1.2 (2026-11-28/29, Step 2 craft pass v2–v3):** rock is the B1a ledge in cold charcoal with three deep fractures per screen (no crack web), cracks down the face, a broken lip and weathering, and no gravel (the designed, chiselled version was rejected); darkness from cold fog between depth layers, with a dim Heartstar; dim crystals with depth and the burst event; rocks and shards in front of and behind the walk line; mites on the face. Kes's colours (dusk recommended, night, B0) wait for the owner's pick (docs/art/craft-pass/).
 - **v1.1 (2026-11-28, Step 1):** Kes is a man; visor rule; foreground occluders allowed; no visible repetition. Kes's suit colours and the platform's finish are set by the craft pass (Step 2), replacing the B1a colour keys.
 - **v1 (2026-11-28, B1a):** locked from the style test (look B), with the owner's feedback:
   - warm suit and no outline;

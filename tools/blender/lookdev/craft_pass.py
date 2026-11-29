@@ -56,13 +56,23 @@ OUT = os.path.join(ROOT, 'docs', 'art', 'craft-pass')
 LOOK = 'B'
 SCHEMES = ('dusk', 'night', 'bone')
 IDLE_FRAMES = 32
+PAN_FRAMES = 48
 BURST_AT = (200.0, 0.0, 0.0)  # the burst stage sits far from the level (its own collection and lights)
 MIST_A = '#A3B0AC'           # look A's fog colour (Gemini: blend 15-20% of look A's mist into the chasm)
-MIST = 0.07
-# Owner (Step 2 v2): as dark as the earlier frames (Inside, Limbo, Little Nightmares); a dim sun. Applied on
-# top of look B in comp only, so the look itself and the engine palette are unchanged until the owner OKs it.
-DARK = {'exposure': -0.38, 'vignette': 0.62, 'play': 0.78, 'shafts': 0.45, 'star_glow': 0.55, 'star_haze': 0.4,
-        'rays': 0.03}
+MIST = 0.1
+# Owner (v3): dark like Inside, Limbo, Little Nightmares and Dread, but the darkness comes from cold fog
+# between the depth layers (as in the pale look A test), not a black vignette over everything. Each layer
+# sinks deeper into a cool slate haze the further away it is; the dim Heartstar glows through the fog.
+# Comp only: look B itself (and the engine palette) is unchanged until the owner OKs it.
+DEPTH = {  # layer: (haze colour, amount, parallax speed relative to the gameplay plane)
+    'far': ('#334155', 0.74, 0.05), 'giant': ('#334155', 0.88, 0.07), 'mid': ('#2A3747', 0.55, 0.15),
+    'near': ('#1E293B', 0.36, 0.35), 'play': ('#10161D', 0.08, 1.0), 'front': ('#06080B', 0.62, 1.3),
+    'fore': ('#06080B', 0.93, 1.7),
+}
+COLD = (0.84, 0.93, 1.06)
+SKY = [(0.0, '#05080C'), (0.34, '#0B121A'), (0.5, '#16212C'), (0.62, '#253240'), (0.72, '#1F2B38'), (1.0, '#0D141B')]
+DARK = {'exposure': -0.12, 'vignette': 0.45, 'shafts': 0.45, 'star_glow': 0.55, 'star_haze': 0.4, 'rays': 0.03,
+        'kes_rim': 0.72}
 B1A = os.path.join(ROOT, 'docs', 'art', 'look-lock', 'look-B-v2.png')
 
 # The burst event, frame by frame: (crystal stage, glow, crack, fragment time s or None, flash W).
@@ -186,9 +196,9 @@ def render(tmp, scale, samples, only=None):
 # Compositing --------------------------------------------------------------------------------------
 
 def heartstar(look, H, W):
-    """B1a's sky (the owner preferred the previous background), with a soft corona ring around the
-    Heartstar (Gemini's note) and nothing else added."""
-    lk = dict(look)
+    """A cold, misty sky (a pale haze band at the horizon, so far layers dissolve into it) with a dim, hazy
+    Heartstar and a soft corona ring (Gemini's note)."""
+    lk = dict(look, sky=SKY)
     lk['star'] = dict(look['star'], glow_strength=look['star']['glow_strength'] * DARK['star_glow'],
                       haze=DARK['star_haze'], rays=DARK['rays'])
     img = ST.sky(lk, H, W, np.random.default_rng(5))
@@ -201,8 +211,8 @@ def heartstar(look, H, W):
     return img
 
 
-def mist(H, W, x0, x1, top, amount, seed=7):
-    """Soft mist in look A's colour: feathered at the sides and top, densest low, broken into wisps."""
+def mist(H, W, x0, x1, top, amount, seed=7, color=MIST_A):
+    """Soft mist: feathered at the sides and top, densest low, broken into wisps."""
     ys, xs = K.vmap(H, W)
     horiz = K.smoothstep(x0 - 0.07, x0 + 0.05, xs) * (1.0 - K.smoothstep(x1 - 0.05, x1 + 0.08, xs))
     vert = K.smoothstep(top, 1.0, ys)
@@ -213,47 +223,48 @@ def mist(H, W, x0, x1, top, amount, seed=7):
         n = np.pad(n, ((0, H - n.shape[0]), (0, W - n.shape[1])), mode='edge')
     wisps = np.clip((n - 0.5) * 4.0 + 0.6, 0.0, 1.0)
     a = horiz * vert * (0.5 + 0.5 * wisps) * amount
-    layer = K.solid(H, W, K.hexrgb(MIST_A))
+    layer = K.solid(H, W, K.hexrgb(color))
     layer *= a[..., None]
     return layer
 
 
-def background(paths, anchors, scale):
-    """B1a's background (sky, fogged scenery, the wreck's smoke, shafts, motes, low fog), a little of look
-    A's mist in the chasm, then the supersampled gameplay plane."""
+def background(paths, anchors, scale, shift=0.0):
+    """Sky, then each scenery layer sunk into its own depth of cold haze, with a mist sheet lying between
+    the layers, the wreck's smoke, shafts and motes, a little of look A's mist in the chasm, then the
+    supersampled gameplay plane. `shift` pans the camera (pixels at the gameplay plane; each layer moves
+    by its parallax speed)."""
     look = LOOKS[LOOK]
     sc = scale
     H, W = int(stage.FRAME_H * sc), int(stage.FRAME_W * sc)
-    f = look['fog']
     frame = heartstar(look, H, W)
-    gf = ST.ground_fog(H, W, f['ground_top'], f['ground'])
+    gf = ST.ground_fog(H, W, 0.55, 0.7)
     air = K.blur(frame[..., :3], 40 * sc)
-    for name, amount, ground, tint in (('far', f['far'], 1.0, 0.25), ('giant', LL.GIANT_FOG, 1.0, 0.2),
-                                       ('mid', f['mid'], 0.9, 0.45), ('near', f['near'], 0.65, 0.6)):
+    sheets = {'far': ('#3A4859', 0.5, 0.28, 3), 'mid': ('#2A3747', 0.58, 0.32, 5), 'near': ('#1C2733', 0.72, 0.3, 9)}
+    for name in ('far', 'giant', 'mid', 'near'):
+        color, amount, speed = DEPTH[name]
+        dx = -shift * speed
         layer = K.load(paths[name])
-        color = air * (1 - tint) + K.hexrgb(f['color']) * tint
-        fog = np.clip(amount + (1 - amount) * gf * ground, 0, 1)
-        K.fog(layer, color, fog)
-        K.over(frame, layer)
+        fog = np.clip(amount + (1 - amount) * gf * 0.6, 0, 1)
+        mix = 0.75 if name == 'giant' else 0.3  # the giant stays a dark ghost: it takes the sky, not the haze
+        K.fog(layer, air * mix + K.hexrgb(color) * (1 - mix), fog)
+        K.over(frame, layer, dx, 0)
         if name == 'mid':
             sx, sy = anchors['smoke']
-            plume = K.smoke_plume(H, W, sx, sy, 260 * sc, 30 * sc, '#8A9895', alpha=0.42)
+            plume = K.smoke_plume(H, W, sx + dx, sy, 260 * sc, 30 * sc, '#7D8A90', alpha=0.36)
             K.fog(plume, air, 0.3)
             K.over(frame, plume)
-            sheet = K.solid(H, W, K.hexrgb(f['ground_color']))
-            sheet *= (gf * 0.55)[..., None]
-            K.over(frame, sheet)
+        if name in sheets:  # a sheet of mist lying in front of this layer, before the next one
+            c, top, amt, seed = sheets[name]
+            K.over(frame, mist(H, W, -0.2, 1.2, top, amt, seed=seed, color=c), dx, 0)
     K.add(frame, ST.shafts(look, H, W, random.Random(9)) * DARK['shafts'])
     K.add(frame, ST.motes(look, H, W, np.random.default_rng(3), look['motes']['count'], 1, 0.8 * sc))
-    low = K.solid(H, W, K.hexrgb(f['ground_color']))
-    low *= (K.smoothstep(0.78, 1.0, K.vmap(H, W)[0]) * f['ground'] * 0.6)[..., None]
-    K.over(frame, low)
     x0, x1 = anchors['chasm']
-    K.over(frame, mist(H, W, x0, x1, 0.5, MIST))
+    K.over(frame, mist(H, W, x0, x1, 0.5, MIST), -shift * 0.6, 0)
     play = K.resize(K.load(paths['play']), 0.5)[:H, :W]
-    play[..., :3] *= DARK['play']
-    K.fog(play, f['color'], f['play'])
-    K.over(frame, play)
+    color, amount, _ = DEPTH['play']
+    play[..., :3] *= np.array(COLD, np.float32)  # cold stone under the warm star (owner: no warm brown)
+    K.fog(play, color, amount)
+    K.over(frame, play, -shift, 0)
     return frame
 
 
@@ -264,7 +275,7 @@ def char_mask(H, W, boxes, sc):
     return K.blur(mask, 6 * sc)
 
 
-def finish(base, paths, anchors, scale, scheme, hero=None):
+def finish(base, paths, anchors, scale, scheme, hero=None, shift=0.0):
     """Shadows, sprites, the front rocks, framing and the post chain over a copy of the background."""
     look = LOOKS[LOOK]
     sc = scale
@@ -272,29 +283,36 @@ def finish(base, paths, anchors, scale, scheme, hero=None):
     H, W = frame.shape[:2]
     star = (look['star']['pos'][0] * W, look['star']['pos'][1] * H)
     hx, hy = anchors['hero']
+    hx -= shift
     hy += 1.0 * sc
     hfx, hfy = anchors['hero_feet']
     ST.contact_shadow(frame, hx, hy + 1 * sc, 34 * sc, 6 * sc, 0.5)
     for (sx, sy) in anchors['hero_soles']:
         ST.contact_shadow(frame, hx + (sx - hfx) * 0.5, hy + 0.5 * sc, 9 * sc, 2.4 * sc, 0.75)
     cx, cy = anchors['crawler']
+    cx -= shift
     ST.contact_shadow(frame, cx, cy + 2 * sc, 50 * sc, 6 * sc, 0.6)
     shard = K.blank(H, W)
-    ST.place(shard, K.load(paths['shard']), anchors['shard'], anchors['shard_center'], 0.5)
+    ST.place(shard, K.load(paths['shard']), (anchors['shard'][0] - shift, anchors['shard'][1]),
+             anchors['shard_center'], 0.5)
     K.add(frame, K.blur(shard[..., :3], 9 * sc) * 1.6)
     K.over(frame, shard)
     crawler_box = LL.sprite(frame, K.load(paths['crawler']), (cx, cy), anchors['crawler_feet'], look,
                             (star[0] - cx, star[1] - (cy - 25 * sc)), flip=True)
     img = hero if hero is not None else K.load(paths['hero_' + scheme])
-    hero_box = LL.sprite(frame, img, (hx, hy), (hfx, hfy), look, (star[0] - hx, star[1] - (hy - 52 * sc)))
+    lit = dict(look, rim_engine=dict(look['rim_engine'], amount=DARK['kes_rim']))  # a touch more starlight
+    hero_box = LL.sprite(frame, img, (hx, hy), (hfx, hfy), lit, (star[0] - hx, star[1] - (hy - 52 * sc)))
     front = K.resize(K.load(paths['front']), 0.5)[:H, :W]
-    K.fog(front, look['foreground']['color'], 0.55)
+    K.fog(front, DEPTH['front'][0], DEPTH['front'][1])
     front = K.blur(front, 0.8 * sc)
-    front *= (1.0 - 0.5 * char_mask(H, W, (hero_box, crawler_box), sc))[..., None]
-    K.over(frame, front)
+    fx = -shift * DEPTH['front'][2]
+    mask = char_mask(H, W, ((hero_box[0] - fx,) + tuple(hero_box[1:]), (crawler_box[0] - fx,) + tuple(crawler_box[1:])),
+                     sc)
+    front *= (1.0 - 0.5 * mask)[..., None]
+    K.over(frame, front, fx, 0)
     fore = K.load(paths['fore'])
-    K.fog(fore, look['foreground']['color'], 0.93)
-    K.over(frame, K.blur(fore, look['foreground']['blur'] * sc))
+    K.fog(fore, DEPTH['fore'][0], DEPTH['fore'][1])
+    K.over(frame, K.blur(fore, look['foreground']['blur'] * sc), -shift * DEPTH['fore'][2], 0)
     near_motes = ST.motes(look, H, W, np.random.default_rng(4), 14, 3 * sc, 4 * sc) * 1.6
     near_motes *= (1.0 - char_mask(H, W, (hero_box, crawler_box), sc))[..., None]  # no halo on a character
     K.add(frame, near_motes)
@@ -307,7 +325,8 @@ def post(frame, look, sc):
     g = look['grade']
     frame[..., 3] = 1.0
     frame = K.bloom(frame, g['bloom_at'], 14 * sc, g['bloom'])
-    frame = K.grade(frame, g['exposure'] + DARK['exposure'], g['contrast'], 0.42, g['saturation'], g['lift'], g['gain'])
+    frame = K.grade(frame, g['exposure'] + DARK['exposure'], g['contrast'], 0.42, g['saturation'], g['lift'],
+                    g['gain'])
     frame = K.vignette(frame, DARK['vignette'])
     frame = K.grain(frame, g['grain'], seed=11)
     return np.clip(frame, 0, 1)
@@ -348,12 +367,12 @@ def burst_frames(paths, anchors, scale):
 # Board and outputs --------------------------------------------------------------------------------
 
 CHANGES = [
-    'Platform: the previous (B1a) ledge again, real and broken: road cracks on the top, a few cracks down the face.',
-    'The edge is broken (chunks missing, rubble below); stains, moss, dust, deeper shadows; no gravel on the top.',
-    'Crystal mites crawl on the face again; huge rocks behind the ledge; dark rocks and shards in front of it.',
-    'Kes: a man (broad shoulders, narrow hips, thick neck), B0 colours made darker, no glow or outline.',
-    'Crystals dim, each at its own level, with depth inside; one bursts (strip below, GIF in the folder).',
-    'Background layers and fog as before; truss catwalk, chunky pylon, hull plates, a soft corona on the star.',
+    'Darkness from cold fog between the layers (as in the pale look A test): far layers sink into slate haze.',
+    'A dim, hazy Heartstar glowing through the fog; no black vignette crushing the background.',
+    'Platform: cold charcoal stone; three deep fractures with a few branches, running over the lip down the face.',
+    'The B1a ledge kept: broken lip, rubble, stains and moss, mites on the face, huge rocks behind, rocks in front.',
+    'Kes: a wider stance (one foot forward) and his far side shaded darker, so both legs always read; dusk colours.',
+    'parallax.gif: a slow camera pan where every layer moves at its own speed, as in the game.',
 ]
 
 
@@ -365,9 +384,10 @@ def title_bar(W, text, size=26):
 def board(frame, crops, keys, closeups, strip, gray, metrics, path):
     W = 1920
     head = K.solid(150 + 34 * len(CHANGES), W, K.hexrgb('#0B0D0F'))
-    K.text(head, (56, 64), 'COSMIC DRIFT  ·  ART & UI B  ·  STEP 2 CRAFT PASS v2  ·  LOOK B "EMBER DARK"', size=40,
+    K.text(head, (56, 64), 'COSMIC DRIFT  ·  ART & UI B  ·  STEP 2 CRAFT PASS v3  ·  LOOK B "EMBER DARK"', size=40,
            color='#F2F2EE', weight=600, tracking=2)
-    K.text(head, (56, 112), 'Your feedback on the first craft pass, applied. Pick Kes\'s colours.', size=24,
+    K.text(head, (56, 112), 'Your feedback on v2, applied (fog depth, few deep fractures, cold stone, two legs).',
+           size=24,
            color='#B9BDBA', weight=400)
     for i, line in enumerate(CHANGES):
         K.text(head, (76, 158 + 34 * i), '·  ' + line, size=22, color='#D6D9D5', weight=400)
@@ -394,7 +414,7 @@ def board(frame, crops, keys, closeups, strip, gray, metrics, path):
     note = [f'Readability (brightness): Kes {hm[0]:.2f} vs background {hm[1]:.2f}; Crawler {cm[0]:.2f} vs {cm[1]:.2f}.',
             'Kes reads warm on cool and by value, without any outline; the Crawler by its red eye.',
             'Front rocks fade to half where they cross a character; none hides a landing or a pickup.',
-            'In the folder: kes-idle.gif (idle loop at game size) and crystal-burst.gif.',
+            'In the folder: parallax.gif, kes-idle.gif (idle at game size), crystal-burst.gif.',
             'In the game it is all live, never a loop: mites crawl in bursts, crystals flicker on their',
             'own timers, the giant drifts by rarely, smoke rises (engine proof, Step 3).']
     for i, line in enumerate(note):
@@ -467,7 +487,7 @@ def main(argv):
         K.save(gray, os.path.join(out, 'craft-gray.jpg'), quality=85)
         hx, hy = anchors['hero']
         box_ = (hx - 170 * scale, hy + 40 * scale, int(460 * scale), int(215 * scale))
-        crops = [(K.resize(LL.crop(clean, *box_), 2.0 / scale), 'Now: the B1a ledge, real and broken')]
+        crops = [(K.resize(LL.crop(clean, *box_), 2.0 / scale), 'Now: cold stone, three deep fractures, broken lip')]
         if os.path.exists(B1A):
             old = K.load(B1A)
             if abs(old.shape[1] - clean.shape[1]) > 1:
@@ -481,6 +501,18 @@ def main(argv):
             f, _, _ = finish(main_base, paths, anchors, scale, 'dusk', hero=K.load(paths[f'idle_{i:02d}']))
             idle.append(LL.crop(f, hx + 10 * scale, hy - 60 * scale, int(400 * scale), int(250 * scale)))
         save_gif(idle, os.path.join(out, 'kes-idle.gif'), [83] * IDLE_FRAMES, size=(720, 450), colors=128)
+        # A slow camera pan, back and forth: every layer moves at its own parallax speed (the engine's layers).
+        pan, amp = [], 90 * scale
+        W_ = int(stage.FRAME_W * scale)
+        cw = int(W_ - 2 * (amp * DEPTH['fore'][2] + 12 * scale))
+        ch = int(cw * 9 / 16)
+        for i in range(PAN_FRAMES):
+            sh = amp * math.sin(math.tau * i / PAN_FRAMES)
+            b = background(paths, anchors, scale, shift=sh)
+            f, _, _ = finish(b, paths, anchors, scale, 'dusk', shift=sh)
+            H_ = f.shape[0]
+            pan.append(f[(H_ - ch) // 2:(H_ - ch) // 2 + ch, (W_ - cw) // 2:(W_ - cw) // 2 + cw])
+        save_gif(pan, os.path.join(out, 'parallax.gif'), [66] * PAN_FRAMES, size=(800, 450), colors=128)
         bursts = burst_frames(paths, anchors, scale)
         durations = [400, 120, 160, 200, 120, 70, 70, 90, 1400]
         save_gif(bursts, os.path.join(out, 'crystal-burst.gif'), durations, size=(420, 420))

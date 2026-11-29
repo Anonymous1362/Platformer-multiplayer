@@ -44,19 +44,53 @@ METAL = '#6B7078'
 GLASS = '#0A0E10'
 
 
+def far_side(mat, amount=0.32):
+    """Darkens the side of Kes away from the camera (world +y; the sprite camera looks along +y), so the far
+    arm and leg read behind the near ones and his silhouette never collapses into one leg. Flip-safe: a
+    mirrored sprite keeps the darker limb behind, where the render drew it."""
+    nt = mat.node_tree
+    bsdf = nt.nodes['Principled BSDF']
+    sock = bsdf.inputs['Base Color']
+    if not sock.links:
+        return mat
+    src = sock.links[0].from_socket
+    pos = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(nt.nodes.new('ShaderNodeNewGeometry').outputs['Position'], pos.inputs[0])
+    ramp = nt.nodes.new('ShaderNodeMapRange')
+    ramp.clamp = True
+    ramp.inputs['From Min'].default_value = 0.0
+    ramp.inputs['From Max'].default_value = 0.14
+    ramp.inputs['To Min'].default_value = 1.0
+    ramp.inputs['To Max'].default_value = 1.0 - amount
+    nt.links.new(pos.outputs['Y'], ramp.inputs['Value'])
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.blend_type = 'MULTIPLY'
+    mix.inputs['Factor'].default_value = 1.0
+    ins = [x for x in mix.inputs if x.type == 'RGBA']
+    nt.links.new(src, ins[0])
+    shade = nt.nodes.new('ShaderNodeCombineColor')
+    for ch in ('Red', 'Green', 'Blue'):
+        nt.links.new(ramp.outputs['Result'], shade.inputs[ch])
+    nt.links.new(shade.outputs[0], ins[1])
+    nt.links.new([x for x in mix.outputs if x.type == 'RGBA'][0], sock)
+    return mat
+
+
 def materials(look, scheme='rust'):
     visor, visor_k = look['visor']
     c = SCHEMES[scheme]
     tag = f'kes_{scheme}'
     return {
-        'suit': mats.surface(f'{tag}_suit', c['suit'], rough=0.78, variation=0.08, ao=0.4, sheen=0.3, scale=16),
-        'plate': mats.surface(f'{tag}_plate', c['plate'], rough=0.4, coat=0.25, metal=0.15, variation=0.07,
-                              wear=c['wear'], ao=0.5, scale=9),
-        'dark': mats.surface(f'{tag}_dark', c['dark'], rough=0.5, metal=0.25, variation=0.08, wear='#4A5058',
-                             ao=0.45, scale=10),
+        'suit': far_side(mats.surface(f'{tag}_suit', c['suit'], rough=0.78, variation=0.08, ao=0.4, sheen=0.3,
+                                      scale=16)),
+        'plate': far_side(mats.surface(f'{tag}_plate', c['plate'], rough=0.4, coat=0.25, metal=0.15, variation=0.07,
+                                       wear=c['wear'], ao=0.5, scale=9)),
+        'dark': far_side(mats.surface(f'{tag}_dark', c['dark'], rough=0.5, metal=0.25, variation=0.08, wear='#4A5058',
+                                      ao=0.45, scale=10)),
         'metal': mats.surface(f'{tag}_metal', METAL, rough=0.3, metal=0.85, variation=0.06, scale=12),
-        'accent': mats.surface(f'{tag}_accent', c['accent'], rough=0.42, coat=0.25, variation=0.05, ao=0.3,
-                               scale=9),
+        'accent': far_side(mats.surface(f'{tag}_accent', c['accent'], rough=0.42, coat=0.25, variation=0.05,
+                                        ao=0.3, scale=9)),
         'glass': mats.glass(f'{tag}_visor', GLASS),
         'glow': mats.emissive(f'{tag}_glow', visor, visor_k * 0.5),  # the visor line only: thin, dim
         'port': mats.emissive(f'{tag}_port', visor, visor_k * 0.45),
@@ -272,11 +306,11 @@ POSES['ready'] = {
 # A man's relaxed stand (craft pass): chest up, arms hanging a little away from the body (lats),
 # feet a little wider than the hips, both soles flat (see `plant`). Base of the idle loop.
 POSES['stand'] = {
-    'yaw': -26, 'spine': (0, 1), 'chest': (0, -2), 'neck': (0, -4),
-    'sh_r': (-5, 6), 'el_r': (0, 14), 'wr_r': (0, -6),
-    'sh_l': (5, -4), 'el_l': (0, 16),
-    'hip_r': (-3, 8), 'kn_r': (0, -10),
-    'hip_l': (3, -7), 'kn_l': (0, -5),
+    'yaw': -26, 'spine': (0, 2), 'chest': (0, -2), 'neck': (0, -4),
+    'sh_r': (-5, 8), 'el_r': (0, 14), 'wr_r': (0, -6),
+    'sh_l': (5, -10), 'el_l': (0, 16),
+    'hip_r': (-4, 17), 'kn_r': (0, -20),   # near leg forward
+    'hip_l': (4, -15), 'kn_l': (0, -6),    # far leg back: in profile the two legs never merge into one
     'plant': True,
 }
 

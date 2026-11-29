@@ -323,14 +323,14 @@ def _stretch(g, co, sx, sy, sz):
     return v.outputs[0]
 
 
-def rock_cracked(name, a, b, top, lichen=None, moss='#17302B', top_amount=0.55, strata=0.25, scale=0.7):
-    """The B0/B1a rock (two tones, strata, lit walkable tops) with the owner's crack design (Step 2 v2):
-    - walkable tops: a road-crack network (big cells, branching smaller cracks in places, a few long
-      cracks along the walk), dark cores with lighter broken rims, the plates between cracks slightly
-      heaved;
-    - faces: no crack network (B0), only a few cracks running from the lip down the face;
-    - weathering overlays: mineral stains streaking down from the lip, moss in the face's hollows, dust
-      toward the edge, darker crevices."""
+def rock_fractured(name, a, b, top, lichen=None, moss='#122421', rim='#3A4652', top_amount=0.7, strata=0.22,
+                   scale=0.7):
+    """Cold, dark weathered rock for the gameplay plane (Step 2 v3; owner: Inside, Little Nightmares,
+    Limbo, Dread). Two cold charcoal tones with strata on the faces and a darker cool top. The only
+    cracks are a few deep fractures carved into the geometry (craft.ledge): the mesh carries a point
+    attribute `fracture` (1 in a crack, falling off at its edges) that this material reads to darken
+    the crack and give its broken rim a cool slate highlight. Weathering: faint stains under the lip,
+    moss in the face's hollows, darker crevices."""
     mat, g, bsdf = new(name)
     co = obj_coord(g)
     xyz = g.node('ShaderNodeSeparateXYZ')
@@ -348,61 +348,27 @@ def rock_cracked(name, a, b, top, lichen=None, moss='#17302B', top_amount=0.55, 
     face = g.math('SUBTRACT', 1.0, up)
     patches = g.mad(g.noise(scale * 2.2, 4.0, 0.6, co), 1.4, -0.25)
     color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', up, top_amount), patches, clamp=True), color, top)
-    near_top = _range(g, xyz.outputs['Z'], -2.6, -0.25)    # the first ~2.5 m below the lip
     upper_face = _range(g, xyz.outputs['Z'], -3.6, -0.3)
-    # Weathering overlays.
     streak = _range(g, g.noise(1.0, 2.0, 0.5, _stretch(g, co, 3.0, 3.0, 0.3)), 0.6, 0.75)
     color = g.mix(1.0, color, g.gray(g.mad(g.math('MULTIPLY', g.math('MULTIPLY', streak, upper_face), face),
                                            -0.15, 1.0)), 'MULTIPLY')
     if lichen:
-        color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 2.2, 0.56, 0.66), up), 0.6), color,
+        color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 2.2, 0.58, 0.68), up), 0.5), color,
                       lichen)
-    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 1.5, 0.6, 0.7), face), 0.65), color, moss)
-    dust = g.math('MULTIPLY', g.math('MULTIPLY', _range(g, xyz.outputs['Y'], -0.6, -1.5), up),
-                  _sparse(g, co, 3.0, 0.45, 0.65))
-    color = g.mix(g.math('MULTIPLY', dust, 0.12), color, '#4A524F')
+    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 1.5, 0.6, 0.7), face), 0.6), color, moss)
     occ = g.node('ShaderNodeAmbientOcclusion', samples=8)
     occ.inputs['Distance'].default_value = 0.3
-    color = g.mix(1.0, color, g.gray(g.mad(occ.outputs['AO'], 0.45, 0.55)), 'MULTIPLY')
-    # Road cracks on the walkable tops.
-    wn = g.node('ShaderNodeTexNoise')
-    wn.inputs['Scale'].default_value = 0.68
-    wn.inputs['Detail'].default_value = 3.0
-    g.link(co, wn.inputs['Vector'])
-    off = g.node('ShaderNodeVectorMath', operation='SCALE')
-    g.link(wn.outputs['Color'], off.inputs[0])
-    off.inputs['Scale'].default_value = 0.65
-    warped = g.node('ShaderNodeVectorMath', operation='ADD')
-    g.link(co, warped.inputs[0])
-    g.link(off.outputs[0], warped.inputs[1])
-    cells = g.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE')
-    cells.inputs['Scale'].default_value = 0.85
-    g.link(warped.outputs[0], cells.inputs['Vector'])
-    heave = g.node('ShaderNodeTexVoronoi', feature='F1')
-    heave.inputs['Scale'].default_value = 0.85
-    g.link(warped.outputs[0], heave.inputs['Vector'])
-    heave_v = g.node('ShaderNodeSeparateColor')
-    g.link(heave.outputs['Color'], heave_v.inputs[0])
-    d = cells.outputs['Distance']
-    primary = _range(g, d, 0.04, 0.0)
-    rim = g.math('SUBTRACT', _range(g, d, 0.09, 0.0), primary, clamp=True)
-    branch = g.math('MULTIPLY', cracks(g, co, 2.3, 0.03, warp=0.45), _sparse(g, co, 0.9, 0.36, 0.48))
-    long_ = g.math('MULTIPLY', cracks(g, _stretch(g, co, 0.22, 1.0, 1.0), 0.9, 0.03, warp=0.5),
-                   _sparse(g, co, 0.5, 0.45, 0.55))
-    road = g.math('MULTIPLY', g.math('MAXIMUM', primary, g.math('MAXIMUM', branch, long_)), up)
-    # A few cracks running from the lip down the face: tall, narrow cells, only in places, fading down.
-    down = g.math('MULTIPLY', cracks(g, _stretch(g, co, 1.3, 1.3, 0.2), 1.0, 0.065, warp=0.4),
-                  _sparse(g, _stretch(g, co, 1.0, 1.0, 0.0), 0.45, 0.55, 0.63))
-    down = g.math('MULTIPLY', g.math('MULTIPLY', down, near_top), face)
-    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', rim, up), 0.25), color, '#525B57')
-    color = g.mix(g.math('MULTIPLY', g.math('MAXIMUM', road, down), 0.92), color, '#030405')
+    color = g.mix(1.0, color, g.gray(g.mad(occ.outputs['AO'], 0.5, 0.5)), 'MULTIPLY')
+    frac = g.node('ShaderNodeAttribute', attribute_type='GEOMETRY', attribute_name='fracture').outputs['Fac']
+    core = _range(g, frac, 0.55, 0.9)
+    edge = g.math('SUBTRACT', _range(g, frac, 0.12, 0.4), core, clamp=True)
+    color = g.mix(g.math('MULTIPLY', edge, 0.45), color, rim)
+    color = g.mix(g.math('MULTIPLY', core, 0.95), color, '#020304')
     g.link(color, bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = 0.88
+    bsdf.inputs['Roughness'].default_value = 0.9
     height = g.math('MULTIPLY', g.noise(scale * 7, 10.0, 0.7, co), 0.6)
-    height = g.mad(g.math('MULTIPLY', heave_v.outputs['Red'], up), 0.5, height)
-    height = g.mad(g.math('MAXIMUM', road, down), -2.2, height)
     bump = g.node('ShaderNodeBump')
-    bump.inputs['Strength'].default_value = 0.45
+    bump.inputs['Strength'].default_value = 0.35
     bump.inputs['Distance'].default_value = 0.06
     g.link(height, bump.inputs['Height'])
     g.link(bump.outputs['Normal'], bsdf.inputs['Normal'])

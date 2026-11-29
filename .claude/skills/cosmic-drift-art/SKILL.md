@@ -12,7 +12,8 @@ The authority is **docs/ART_BIBLE.md** (look B "Ember Dark", locked 2026-11-28; 
 - **Light:** a warm star key from the upper left; cool teal crystal light; small warm human lamps.
 - **Atmosphere:** aerial perspective (far layers fade toward the sky), ground fog, soft light shafts, sparse warm motes, bloom on emitters only, grain very fine or off.
 - **Target frame:** `docs/art/craft-pass/craft.jpg` (Step 2 v2); B1a's `docs/art/look-lock/look-B-v2.png` for everything the craft pass did not change. Check every asset against it.
-- **Rock is real and broken, never chiselled or flat-shaded** (the owner rejected that as "an animated film"): the B1a ledge (`tools/blender/lookdev/craft.py` `ledge`) with `mats.rock_cracked`: road cracks on walk tops, a few cracks down the face from the lip, a crumbling lip with chunks missing, stains, moss, dust; no gravel on walk tops, no crack network on faces.
+- **Rock is real and broken, never chiselled or flat-shaded** (the owner rejected that as "an animated film"): the B1a ledge (`tools/blender/lookdev/craft.py` `ledge`) in cold charcoal with `mats.rock_fractured`: a few deep fractures carved into the geometry (`FRACTURES`), with branches, running over the lip down the face; a crumbling lip with chunks missing, stains, moss; no gravel on walk tops, never a crack web.
+- **Darkness comes from fog between layers**, not a black vignette: far layers sink into cold slate haze (`craft_pass.DEPTH`), mist sheets between layers, a dim Heartstar glowing through.
 
 ## Palette (Art Bible §2)
 - Sky `#04070B`→`#13303A`; fog `#0F2229`; rock `#14181B`/`#21272B`, lit tops `#4D5653`.

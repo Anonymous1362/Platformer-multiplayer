@@ -1,18 +1,17 @@
-"""Craft pass (Step 2 in docs/ROADMAP.md): the gameplay plane of Kepler-186f, made real and broken.
+"""Craft pass (Step 2 in docs/ROADMAP.md): the gameplay plane of Kepler-186f, real, broken and dark.
 
-Version 2 (owner, 2026-11-28, on the first craft pass): the chiselled, designed platform looked like an
-animated film, not the game; the previous (B0/B1a) platform was better. So the ledge is the B1a swept
-profile again (relief, strata, a crumbling lip), with what the owner actually asked for:
-- road cracks on the walkable top (a crack network with branching and long cracks, broken rims,
-  slightly heaved plates) and a few cracks running from the lip down the face (`mats.rock_cracked`);
-- no crack network on the face (B0), no gravel or loose stones on the walk top;
-- the edge cracked and broken: bites taken out of the lip, rubble at the broken corner;
-- weathering overlays and shadows (stains, moss, dust, darker crevices), huge rocks behind the ledge;
-- crystal mites crawling on the face again, roots under the lip;
-- rocks and crystal shards in front of the walk line, some overlapping the edge (comp fades them over
-  characters, Art Bible rule 5).
-Kept from the first craft pass: the truss catwalk, the chunky pylon, the Lantern hull plates, dim
-crystals with depth, and the burst event. The background is B1a's (kepler.scenery).
+The owner's notes, in order:
+- v2: the chiselled, designed platform looked like an animated film; the previous (B0/B1a) platform was
+  better. The ledge is the B1a swept profile again (relief, strata, a crumbling lip with bites out of it,
+  rubble below), with no gravel on the walk top and no crack network on the face; mites crawl on the
+  face, roots hang under the lip, huge rocks stand behind; rocks and shards stand in front, a few
+  overlapping the edge (comp fades them over characters, Art Bible rule 5).
+- v3: a crack web over the whole top reads as a pattern. Instead, three deep fractures carved into the
+  geometry, each with a few branches, opening toward the lip and running on down the face
+  (`FRACTURES`; the mesh carries a `fracture` attribute that `mats.rock_fractured` darkens). The stone
+  is cold charcoal (Inside, Little Nightmares, Limbo, Dread), not warm brown.
+Kept: the truss catwalk, the chunky pylon, the Lantern hull plates, dim crystals with depth, the burst.
+The background is B1a's (kepler.scenery); the fog between layers is in comp (craft_pass.py).
 
 Everything is seeded and deterministic (random.Random, no Python hash).
 """
@@ -34,6 +33,23 @@ SHARD = (5.5, 0.0, 3.4)
 PYLON = (-11.6, 0.95)
 LIP_Y = -1.76     # front edge of the ledge (camera side)
 TILT = 10.0       # gameplay camera pitch (style_test.TILT)
+ROCK = ('#0C1116', '#131A21', '#222B34')  # cold charcoal faces and a darker cool top (owner, v3)
+
+# Three deep fractures, hand-placed away from Kes's spot (x = -4). 'top': a polyline (x, y) from the back
+# of the walk top to the lip, opening as it goes; 'face': its continuation (x, z) down the cliff face;
+# 'branches': short side cracks on the top. The second one runs under a buried hull plate (the crash).
+FRACTURES = [
+    {'top': [(-13.6, 1.55), (-13.35, 0.9), (-13.05, 0.25), (-13.2, -0.55), (-12.85, -1.2), (-12.95, -1.7)],
+     'face': [(-12.95, 0.05), (-12.75, -0.6), (-13.1, -1.3), (-12.9, -2.1), (-13.25, -2.8)],
+     'branches': [[(-13.1, 0.3), (-12.5, -0.05), (-11.95, -0.2)], [(-13.2, -0.5), (-13.8, -0.95), (-14.2, -1.05)]]},
+    {'top': [(-7.7, 1.6), (-7.35, 0.85), (-7.5, 0.15), (-7.05, -0.6), (-6.85, -1.15), (-6.95, -1.7)],
+     'face': [(-6.95, 0.05), (-7.15, -0.7), (-6.8, -1.5), (-7.0, -2.4)],
+     'branches': [[(-7.45, 0.2), (-8.2, -0.25), (-8.6, -0.3)], [(-7.0, -0.65), (-6.3, -0.95)],
+                  [(-7.4, 1.0), (-6.9, 1.35)]]},
+    {'top': [(-1.9, 1.5), (-1.55, 0.7), (-1.7, -0.1), (-1.3, -0.85), (-1.4, -1.7)],
+     'face': [(-1.4, 0.05), (-1.2, -0.8), (-1.5, -1.6), (-1.3, -2.2)],
+     'branches': [[(-1.65, 0.0), (-0.9, 0.35), (-0.4, 0.4)]]},
+]
 
 
 def screen_z(z_screen, y):
@@ -50,10 +66,10 @@ def materials(look):
     c = look['crystal']
     hull_light, hk = look['hull_light']
     emit = c['emit'] * 0.42  # owner: crystals dim; each one flickers at its own level (glow 0.35..1.45)
-    rock = mats.rock_cracked('rock_cracked', a, b, top, lichen=look.get('lichen'))
+    rock = mats.rock_fractured('rock_fractured', *ROCK, lichen='#16262A')
     return {
         'rock': rock,
-        'rock_plain': mats.rock('rock_plain', a, b, top),
+        'rock_plain': mats.rock('rock_plain', *ROCK),
         'rock_far': mats.rock('rock_far', a, b, top, top_amount=0.5, scale=0.06, bump=0.2),
         'crystal': mats.crystal_deep('crystal_d', c['base'], c['glow'], emit, c['edge']),
         'crystal_hang': mats.crystal_deep('crystal_hang_d', c['base'], c['glow'], emit, c['edge'], invert=True),
@@ -194,6 +210,42 @@ def roots(m, layer, rng, count=7):
             p, r = q, r * 0.75
 
 
+def _polyline(p, pts):
+    """(distance from p to the polyline, position along it 0..1) in 2D."""
+    total = sum(math.dist(pts[k], pts[k + 1]) for k in range(len(pts) - 1))
+    best, at, run = 1e9, 0.0, 0.0
+    for k in range(len(pts) - 1):
+        (ax, ay), (bx, by) = pts[k], pts[k + 1]
+        dx, dy = bx - ax, by - ay
+        seg = math.hypot(dx, dy)
+        t = max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (seg * seg)))
+        d = math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy)
+        if d < best:
+            best, at = d, (run + t * seg) / total
+        run += seg
+    return best, at
+
+
+def fracture(p, on_face):
+    """(mask 0..1, depth in metres) of the deep fractures at 2D point p: (x, y) on the top, (x, z) on the
+    face. Main cracks open toward the lip (wider and deeper), branches taper to nothing."""
+    mask, depth = 0.0, 0.0
+    for f in FRACTURES:
+        lines = [(f['face'], 0.15, 0.05, 0.26, 0.08)] if on_face else (
+            [(f['top'], 0.05, 0.16, 0.06, 0.22)] + [(b, 0.07, 0.0, 0.09, 0.0) for b in f['branches']])
+        for pts, w0, w1, d0, d1 in lines:
+            if abs(p[0] - pts[0][0]) > 3.0:
+                continue
+            d, t = _polyline(p, pts)
+            w = w0 + (w1 - w0) * t
+            if w <= 0.004 or d >= w:
+                continue
+            k = (1.0 - d / w) ** 0.6
+            if k > mask:
+                mask, depth = k, (d0 + (d1 - d0) * t) * k
+    return mask, depth
+
+
 def ledge(m, layer, seed=1):
     """The B0/B1a cliff ledge (swept profile: walkable top, rounded lip, stratified face), broken: gentle
     relief on the top, a crumbling lip with bites taken out of it (the top drops and the lip recedes
@@ -205,11 +257,18 @@ def ledge(m, layer, seed=1):
         jag = 0.55 + 0.45 * abs(S.fbm((x * 2.6, 0, 0), seed + 9, 3, 1.0))
         return jag * sum(d * math.exp(-((x - c) / w) ** 2) for c, w, d in bites)
 
-    profile = [(1.7 - k * 0.3, 0.0) for k in range(11)]
+    profile = [(1.7 - k * 0.05, 0.0) for k in range(61)]  # dense across the top, for the carved fractures
     profile += [(-1.5, -0.04), (-1.6, -0.14), (-1.66, -0.32)]
-    profile += [(-1.7 - 0.03 * k, -0.5 - 0.3 * k) for k in range(32)]
+    profile += [(-1.7 - 0.015 * k, -0.5 - 0.15 * k) for k in range(63)]
+    masks = []
 
     def displace(x, y, z, j):
+        out = _displace(x, y, z)
+        k, dd = fracture((x, y) if z >= -0.001 else (x, z), z < -0.001)
+        masks.append(k)
+        return out + (Vector((0, 0, -dd)) if z >= -0.001 else Vector((0, dd, 0)))
+
+    def _displace(x, y, z):
         if z >= -0.001:
             edge = max(0.0, (-1.0 - y) / 0.5)
             relief = 0.02 * S.fbm((x * 0.7, y * 0.7, 0), seed, 4, 1.0)
@@ -231,8 +290,10 @@ def ledge(m, layer, seed=1):
         return (-0.22 * max(0.0, -z) ** 0.8 + 0.55 * S.fbm((0, 0, z * 1.3), seed + 4, 4, 1.0)
                 + 0.2 * S.fbm((0, 0, z * 4.0), seed + 6, 2, 1.0) + corner)
 
-    obj = S.sweep('ledge', profile, kepler.LEDGE_X[0], kepler.LEDGE_X[1], 380, m['rock'], layer, displace, end,
+    obj = S.sweep('ledge', profile, kepler.LEDGE_X[0], kepler.LEDGE_X[1], 760, m['rock'], layer, displace, end,
                   smooth=True)
+    attr = obj.data.attributes.new('fracture', 'FLOAT', 'POINT')
+    attr.data.foreach_set('value', masks)
     return obj, bites
 
 
