@@ -69,8 +69,12 @@ DEPTH = {  # layer: (haze colour, amount, parallax speed relative to the gamepla
     'mid': ('#2C394A', 0.72, 0.22), 'wreck': ('#283546', 0.64, 0.28), 'near': ('#1E293B', 0.52, 0.45),
     'play': ('#10161D', 0.08, 1.0), 'front': ('#06080B', 0.62, 1.15), 'fore': ('#06080B', 0.93, 1.5),
 }
-BACKGROUND = ('horizon', 'far', 'giant', 'mid', 'wreck', 'near')  # with the sky and the three front layers:
-                                                                  # nine depth layers in all (spec 9.3 asks 5+)
+BACKGROUND = ('horizon', 'far', 'mid', 'wreck', 'near')  # with the sky and the three front layers: nine depth
+                                                         # layers in all (spec 9.3 asks 5+); the old walking giant
+                                                         # is replaced by the world moment's titan (owner)
+TITAN_POSES = 8
+LOOKS_AT = (('look_l1', -30, -8), ('look_l2', -62, -14), ('look_r1', 18, 5), ('look_r2', 34, 9))
+EYE = '#FFD45A'  # the eyes: a dim warm yellow (never the danger red; far, small and fogged, never a pickup)
 COLD = (0.84, 0.93, 1.06)
 SKY = [(0.0, '#05080C'), (0.2, '#0B121A'), (0.3, '#1E2A36'), (0.38, '#33414F'), (0.6, '#36444F'), (0.76, '#2A3644'),
        (1.0, '#141C24')]
@@ -175,6 +179,20 @@ def render(tmp, scale, samples, only=None):
         if wanted(name):
             kes.pose(J, 'stand', yaw)
             paths[name] = stage.render_layer('hero', big, os.path.join(tmp, f'{name}.png'), 'rig_sprite')
+    for name, neck, chest in LOOKS_AT:  # the world moment: Kes looks back over his shoulder, then ahead
+        if wanted(name):
+            kes.idle(J, 0.0)
+            J['neck'].rotation_euler.z = math.radians(neck)
+            J['chest'].rotation_euler.z = math.radians(chest)
+            bpy.context.view_layer.update()
+            paths[name] = stage.render_layer('hero', hero_cam, os.path.join(tmp, f'{name}.png'), 'rig_sprite')
+    T = craft.titan(m, 'titan')  # the world moment's monster: stride poses, rendered far out in the fog
+    anchors['titan_eyes'] = []
+    for i in range(TITAN_POSES):
+        craft.titan_pose(T, i / TITAN_POSES)
+        anchors['titan_eyes'].append([list(stage.to_px(bg_cam, e)) for e in craft.titan_eyes(T)])
+        if wanted(f'titan_{i}'):
+            paths[f'titan_{i}'] = stage.render_layer('titan', bg_cam, os.path.join(tmp, f'titan_{i}.png'))
     # The burst event, frame by frame.
     flash = burst_stage(look, m)
     bx, by, bz = BURST_AT
@@ -237,7 +255,7 @@ def mist(H, W, x0, x1, top, amount, seed=7, color=MIST_A):
     return layer
 
 
-def background(paths, anchors, scale, shift=0.0):
+def background(paths, anchors, scale, shift=0.0, insert=None):
     """Sky, then each scenery layer sunk into its own depth of cold haze, with a mist sheet lying between
     the layers, the wreck's smoke, shafts and motes, a little of look A's mist in the chasm, then the
     supersampled gameplay plane. `shift` pans the camera (pixels at the gameplay plane; each layer moves
@@ -259,6 +277,8 @@ def background(paths, anchors, scale, shift=0.0):
                                                               # dissolves into the sky's haze band
         K.fog(layer, air * mix + K.hexrgb(color) * (1 - mix), fog)
         K.over(frame, layer, dx, 0)
+        if insert:
+            insert(frame, name)
         if name == 'wreck':
             sx, sy = anchors['smoke']
             plume = K.smoke_plume(H, W, sx + dx, sy, 260 * sc, 30 * sc, '#7D8A90', alpha=0.36)
@@ -376,15 +396,198 @@ def burst_frames(paths, anchors, scale):
     return out
 
 
+# The world moment ---------------------------------------------------------------------------------
+
+FPS = 12
+MOMENT_FRAMES = 150
+SAY = '...What was that?'
+
+
+def ease(a, b, t):
+    x = min(1.0, max(0.0, (t - a) / (b - a)))
+    return x * x * (3 - 2 * x)
+
+
+def glow_dot(frame, x, y, r, strength, color=EYE):
+    """A small light seen through fog: a tight core and a wide soft halo (additive)."""
+    H, W = frame.shape[:2]
+    d = K.radial(H, W, x, y, 1.0)
+    g = np.exp(-(d / r) ** 2) * strength + np.exp(-(d / (r * 6)) ** 2) * strength * 0.22
+    K.add(frame, g[..., None] * K.hexrgb(color))
+
+
+def firefly(t, k, base, sc):
+    """Where light k drifts at time t (s): slow wandering loops with a quick buzz on top, like insects."""
+    rng = np.random.default_rng(40 + k)
+    ph, fr = rng.uniform(0, math.tau, 7), rng.uniform(0.35, 1.0, 5)
+    x = base[0] + sc * (70 * math.sin(fr[0] * t + ph[0]) + 26 * math.sin(fr[1] * 2.4 * t + ph[1])
+                        + 5 * math.sin(8.0 * t + ph[2]))
+    y = base[1] + sc * (28 * math.sin(fr[2] * t + ph[3]) + 12 * math.sin(fr[3] * 2.2 * t + ph[4])
+                        + 4 * math.sin(9.5 * t + ph[5]))
+    return x, y, 0.55 + 0.45 * abs(math.sin(2.6 * t + ph[6]))
+
+
+def lights_insert(anchors, sc, i=None, titan_img=None, dx=0.0, alpha=0.0, pose=0, shift=0.0):
+    """Draws, right after the 'mid' layer (so the crash site and the near cliffs stay in front, and the
+    mist sheets fog it): the titan's silhouette (heavily fogged, `alpha` of it) and the two lights.
+    Without `i` (the still frame and the pan) only the two lights, faint, drifting far away."""
+    eyes = anchors['titan_eyes'][pose]
+    rest = anchors['titan_eyes'][0]
+    centre = ((rest[0][0] + rest[1][0]) / 2, (rest[0][1] + rest[1][1]) / 2)
+
+    def draw(frame, name):
+        if name != 'mid':
+            return
+        ox = -shift * DEPTH['mid'][2]
+        if titan_img is not None and alpha > 0:
+            t_img = titan_img.copy()
+            K.fog(t_img, DEPTH['mid'][0], 0.28)  # a dark shape against the pale haze, nothing more
+            K.over(frame, t_img * alpha, dx + ox, 0)
+        if i is None:  # the still: two faint lights, far off (players who look may wonder)
+            for k in range(2):
+                x, y, b = firefly(3.0 + 1.7 * k, k, centre, sc)
+                glow_dot(frame, x + ox, y, 1.6 * sc, 0.55 * b)
+            return
+        t = i / FPS
+        lock = ease(34, 46, i)
+        for k in range(2):
+            fx, fy, b = firefly(t, k, centre, sc)
+            ex, ey = eyes[k][0] + dx, eyes[k][1]
+            x, y = fx + (ex - fx) * lock, fy + (ey - fy) * lock
+            strength = (0.7 * b) * (1 - lock) + lock * (1.0 + 0.6 * math.exp(-((i - 47) / 3.0) ** 2))
+            strength *= 1.0 - ease(72, 80, i)  # gone with it into the fog
+            glow_dot(frame, x + ox, y, 2.2 * sc, strength)
+    return draw
+
+
+def letterbox(frame, amount):
+    H = frame.shape[0]
+    h = int(round(0.12 * H * amount))
+    if h > 0:
+        frame[:h, :, :3] = 0.0
+        frame[H - h:, :, :3] = 0.0
+    return h
+
+
+def zoom(frame, z, cx, cy):
+    if z <= 1.0001:
+        return frame
+    H, W = frame.shape[:2]
+    w, h = W / z, H / z
+    x0 = min(max(0.0, cx - w / 2), W - w)
+    y0 = min(max(0.0, cy - h / 2), H - h)
+    crop = frame[int(y0):int(y0 + h), int(x0):int(x0 + w)]
+    img = Image.fromarray((np.clip(crop[..., :3], 0, 1) * 255 + 0.5).astype(np.uint8)).resize((W, H), Image.LANCZOS)
+    out = frame.copy()
+    out[..., :3] = np.asarray(img, np.float32) / 255.0
+    return out
+
+
+def dialogue(frame, text, alpha, sc, bottom):
+    """Kes's thought box: a dark panel low in the frame, a small name tag, the line typed in."""
+    if alpha <= 0:
+        return
+    H, W = frame.shape[:2]
+    w, h = int(0.34 * W), int(0.085 * H)
+    x, y = (W - w) // 2, H - bottom - h - int(0.03 * H)
+    K.rect(frame, x, y, w, h, '#0A0E12', 0.84 * alpha, radius=int(10 * sc))
+    K.rect(frame, x, y, w, max(1, int(2 * sc)), '#4FF0D8', 0.5 * alpha)
+    K.text(frame, (x + int(22 * sc), y + int(30 * sc)), 'KES', size=int(18 * sc), color='#8FA3A8', alpha=alpha, weight=600,
+           tracking=2)
+    K.text(frame, (x + int(22 * sc), y + int(70 * sc)), text, size=int(32 * sc), color='#EDEFEA', alpha=alpha, weight=500)
+
+
+def kes_frame(paths, i):
+    """Which Kes sprite plays at frame i: idle breathing, then the look back and ahead, then idle."""
+    looks = ((86, 89, 'look_l1'), (89, 99, 'look_l2'), (99, 102, 'look_l1'), (104, 107, 'look_r1'),
+             (107, 115, 'look_r2'), (115, 118, 'look_r1'))
+    for a, b, name in looks:
+        if a <= i < b:
+            return K.load(paths[name])
+    return K.load(paths[f'idle_{i % IDLE_FRAMES:02d}'])
+
+
+def world_moment(paths, anchors, scale):
+    """The world moment, frame by frame: two lights drift in the distant fog; they glide together and lock
+    as eyes; letterbox in, HUD out; a dark silhouette shows faintly around them, then strides fast through
+    the fog while the world shakes, and is gone; the camera eases in on Kes, he looks back over his
+    shoulder and then ahead; '...What was that?' types in; the camera eases back, the bars and the HUD
+    return, play resumes. Same layers as the still, so it is what the engine will show (Step 12 wires it)."""
+    look = LOOKS[LOOK]
+    sc = scale
+    W, H = int(stage.FRAME_W * sc), int(stage.FRAME_H * sc)
+    titans = [K.load(paths[f'titan_{k}']) for k in range(TITAN_POSES)]
+    rng = np.random.default_rng(77)
+    hx, hy = anchors['hero']
+    frames = []
+    for i in range(MOMENT_FRAMES):
+        move = ease(54, 80, i)
+        dx = (move ** 2) * 0.55 * W
+        alpha = 0.88 * ease(46, 56, i) * (1.0 - ease(72, 80, i))
+        pose = (i // 2) % TITAN_POSES if i >= 54 else 0
+        timg = titans[pose]
+        if 54 <= i < 80:  # motion blur: the thing moves fast
+            timg = (titans[pose] + titans[(pose + 1) % TITAN_POSES]) * 0.5
+        base = background(paths, anchors, sc, insert=lights_insert(anchors, sc, i, timg, dx, alpha, pose))
+        f, _, _ = finish(base, paths, anchors, sc, 'dusk', hero=kes_frame(paths, i), grain=False)
+        quake = 7.0 * sc * ease(54, 60, i) * (1.0 - ease(70, 84, i))
+        if quake > 0.2:
+            f = np.roll(f, (int(rng.normal(0, quake)), int(rng.normal(0, quake))), axis=(0, 1))
+        z = 1.0 + 0.14 * ease(82, 94, i) * (1.0 - ease(128, 140, i))
+        f = zoom(f, z, hx, hy - 60 * sc)
+        hud = 1.0 - ease(34, 40, i) + ease(132, 140, i)
+        if hud > 0:
+            g = f.copy()
+            ST.hud(g, look, sc)
+            f = f * (1 - hud) + g * hud
+        bottom = letterbox(f, ease(34, 44, i) * (1.0 - ease(128, 138, i)))
+        typed = SAY[:int(len(SAY) * ease(103, 117, i) + 0.5)] if i >= 103 else ''
+        dialogue(f, typed, ease(100, 103, i) * (1.0 - ease(126, 130, i)), sc, bottom)
+        frames.append(np.clip(f, 0, 1))
+    return frames
+
+
+def save_video(frames, path, size):
+    """An MP4 preview (smaller and smoother than a GIF), if ffmpeg is installed; returns the path or None."""
+    import shutil
+    import subprocess
+    if not shutil.which('ffmpeg'):
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        for k, f in enumerate(frames):
+            Image.fromarray((np.clip(f[..., :3], 0, 1) * 255 + 0.5).astype(np.uint8)).resize(size, Image.LANCZOS).save(
+                os.path.join(d, f'{k:04d}.png'))
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', os.path.join(d, '%04d.png'),
+                        '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '20', '-preset', 'slow', '-movflags',
+                        '+faststart', path], check=True)
+    return path
+
+
+MOMENT_KEYS = ((20, 'two lights drift in the fog'), (44, 'they lock: eyes'), (62, 'it moves; the world shakes'),
+               (76, 'gone into the fog'), (110, '"...What was that?"'), (146, 'control returns'))
+
+
+def moment_strip(frames, W=1920):
+    n = len(MOMENT_KEYS)
+    cell = (W - 20) // n
+    ch = int(cell * 9 / 16)
+    row = K.solid(ch + 64, W, K.hexrgb('#0B0D0F'))
+    for k, (i, label) in enumerate(MOMENT_KEYS):
+        im = K.resize(frames[i], cell / frames[i].shape[1])
+        K.over(row, im, 10 + k * cell, 10)
+        K.text(row, (14 + k * cell, ch + 46), label, size=18, color='#C9CDC9', weight=400)
+    return row
+
+
 # Board and outputs --------------------------------------------------------------------------------
 
 CHANGES = [
-    'Nine depth layers: sky and nebula, far mountains, far spires, the giant, crystal forest, the crash, near cliffs,',
-    'the gameplay plane, rocks in front: each in its own depth of cold fog, each at its own parallax speed.',
-    'Platform: real rock, not clay: crisp strata with sharp ledges, broken blocks, fracture creases, fine grit.',
-    'A crisp, chipped top edge; three deep fractures; wreckage plates and rusted rods driven into the cliff.',
-    'Every rock has flat fracture faces (no smooth blobs). Background mountains and the crash sink into fog.',
-    'Kes: an athletic stance, wider, knees bent, far side darker, so both legs read; dusk colours.',
+    'The walking giant is gone. Two faint yellow lights drift far off in the fog (the still shows only those).',
+    'World moment: the lights lock together as eyes; a dark shape strides fast through the fog, the world shakes;',
+    'it is gone. The camera eases in, Kes looks back, then ahead: "...What was that?" Then play resumes.',
+    'The monster is a new Blender model: a hunched titan about 60 m tall, only ever a silhouette in the fog.',
+    'Kept from v4: real rock, nine foggy depth layers, the athletic dusk Kes, the crystal burst, the parallax pan.',
+    'In the game (Step 12): letterbox in, HUD out, controls off, then everything comes back as it was.',
 ]
 
 
@@ -393,12 +596,12 @@ def title_bar(W, text, size=26):
                   tracking=1.5)
 
 
-def board(frame, crops, keys, closeups, strip, gray, metrics, path):
+def board(frame, crops, keys, closeups, strip, mstrip, gray, metrics, path):
     W = 1920
     head = K.solid(150 + 34 * len(CHANGES), W, K.hexrgb('#0B0D0F'))
-    K.text(head, (56, 64), 'COSMIC DRIFT  ·  ART & UI B  ·  STEP 2 CRAFT PASS v4  ·  LOOK B "EMBER DARK"', size=40,
+    K.text(head, (56, 64), 'COSMIC DRIFT  ·  ART & UI B  ·  STEP 2 CRAFT PASS v5  ·  LOOK B "EMBER DARK"', size=40,
            color='#F2F2EE', weight=600, tracking=2)
-    K.text(head, (56, 112), 'Your feedback on v3, applied (real rock, not clay; 9 foggy depth layers; athletic stance).',
+    K.text(head, (56, 112), 'v4 approved; the giant replaced by the world moment (eyes in the fog, then "...What was that?").',
            size=24,
            color='#B9BDBA', weight=400)
     for i, line in enumerate(CHANGES):
@@ -418,6 +621,8 @@ def board(frame, crops, keys, closeups, strip, gray, metrics, path):
     for i, (img, label) in enumerate(closeups):
         K.over(row, LL.panel(img, 620, 450, label, bg='#22262A'), 20 + i * 633, 10)
     blocks += [title_bar(W, 'KES · A MAN, CRISP ARMOUR, NO GLOW OR OUTLINE (only the visor line)'), row]
+    blocks += [title_bar(W, 'WORLD MOMENT  (world-moment.mp4 / .gif: the thing in the fog, then "...What was that?")'),
+               mstrip]
     blocks += [title_bar(W, 'CRYSTAL BURST  (dim flicker, cracks glow, the tip blows off, it stays broken)'), strip]
     row = K.solid(450, W, K.hexrgb('#0B0D0F'))
     K.over(row, K.resize(gray, 760 / gray.shape[1]), 20, 10)
@@ -483,7 +688,7 @@ def main(argv):
                                'anchors': {k: ([list(p) for p in v] if k == 'hero_soles' else list(v))
                                            for k, v in anchors.items()}}, fh, indent=1)
         keys, report = {}, {}
-        base = background(paths, anchors, scale)
+        base = background(paths, anchors, scale, insert=lights_insert(anchors, scale))
         frame, metrics, box = finish(base, paths, anchors, scale, 'dusk')
         clean = frame.copy()
         ST.hud(frame, LOOKS[LOOK], scale)
@@ -520,7 +725,7 @@ def main(argv):
         ch = int(cw * 9 / 16)
         for i in range(PAN_FRAMES):
             sh = amp * math.sin(math.tau * i / PAN_FRAMES)
-            b = background(paths, anchors, scale, shift=sh)
+            b = background(paths, anchors, scale, shift=sh, insert=lights_insert(anchors, scale, shift=sh))
             f, _, _ = finish(b, paths, anchors, scale, 'dusk', shift=sh, grain=False)  # grain defeats GIF compression
             H_ = f.shape[0]
             pan.append(f[(H_ - ch) // 2:(H_ - ch) // 2 + ch, (W_ - cw) // 2:(W_ - cw) // 2 + cw])
@@ -529,9 +734,14 @@ def main(argv):
         durations = [400, 120, 160, 200, 120, 70, 70, 90, 1400]
         save_gif(bursts, os.path.join(out, 'crystal-burst.gif'), durations, size=(420, 420))
         strip = burst_strip(bursts)
+        moment = world_moment(paths, anchors, scale)
+        save_gif(moment, os.path.join(out, 'world-moment.gif'), [1000 // FPS] * len(moment), size=(480, 270),
+                 colors=128)
+        save_video(moment, os.path.join(out, 'world-moment.mp4'), (1280, 720))
+        mstrip = moment_strip(moment)
         closeups = [(K.load(paths['kes_front']), 'Kes · front ¾ (shoulders)'),
                     (K.load(paths['kes_side']), 'Kes · game angle'), (K.load(paths['kes_back']), 'Kes · back ¾')]
-        board(frame if not quick else K.resize(frame, 2.0), crops, keys, closeups, strip, gray, main_metrics,
+        board(frame if not quick else K.resize(frame, 2.0), crops, keys, closeups, strip, mstrip, gray, main_metrics,
               os.path.join(out, 'board.jpg'))
         if quick:
             import shutil

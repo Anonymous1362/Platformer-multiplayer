@@ -56,7 +56,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 - **Layer order, back to front, with fog amounts:**
   - sky and star;
   - far (0.72, plus ground fog);
-  - giant (0.88: a ghost in the haze, never a focal point);
+  - the titan (a dark silhouette, fogged, only in its world moment) and its eyes (glowing through the fog);
   - mid (0.50);
   - near (0.27);
   - play plane (0.03);
@@ -110,7 +110,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 | Crystal mites | 15–25 cm dark beetles with two dim teal spots, on cliff faces and undersides only. They crawl in short irregular bursts, freeze, turn, and scatter when Kes comes close. Faint clicks with a cave echo; no collision. | Still |
 | Roots | Hang under lips and sway slightly in the wind. | Still |
 | Lantern wreck | Slow smoke stream, an irregular fire glow, emergency lamps that sometimes stutter. | Smoke still |
-| The giant | A colossal Custodian far off in the haze, seen against the star's glow. It drifts across the far layer rarely (at most once every few minutes, chosen levels only). Silent, never an entity, never lit, never red. | Absent |
+| The thing in the fog | A hunched titan about 60 m tall (`craft.titan`), only ever a dark silhouette deep in the fog, with two dim yellow eyes (#FFD45A, never the danger red). Ambient: at most two faint yellow lights drifting far off, like insects. World moment (spec §7.7): the lights glide together and lock as its eyes, it strides fast through the fog with a light screen shake and is gone; then Kes reacts (`world-moment.mp4`). Never an entity, never lit, never fought here. | Absent; the world moment keeps the camera still and drops the shake |
 | Ambience | A sparse bed (wind, a distant low hum, cave room tone), echoing details (mite clicks, drips) and crisp foreground sound effects. | n/a |
 
 ## 9. Animation targets (B2a)

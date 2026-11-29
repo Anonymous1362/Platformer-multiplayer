@@ -86,6 +86,7 @@ def materials(look):
         'lamp': mats.emissive('lamp', hull_light, hk),
         'grate': mats.surface('grate', look['grate'], rough=0.4, metal=0.75, variation=0.1, wear='#8A8F92', scale=8),
         'metal': mats.surface('metal', look['metal'], rough=0.45, metal=0.7, variation=0.1, scale=8),
+        'titan': mats.surface('titan', '#0B0D10', rough=0.9, variation=0.15, scale=0.2),
         'rust': mats.surface('rust', '#3B2A22', rough=0.85, metal=0.35, variation=0.2, scale=30),
         'metal_dark': mats.surface('metal_dark', '#1C2024', rough=0.55, metal=0.6, variation=0.1, scale=8),
         'beacon': mats.emissive('beacon', hull_light, hk * 0.35),
@@ -538,3 +539,86 @@ def fragments(m, layer, rng, origin, t, count=11):
         out.append(obj)
     return out
 
+
+
+# The world moment's monster -----------------------------------------------------------------------
+
+TITAN_AT = (0.0, 200.0, -32.0)  # rendered centred far out in the fog, head and shoulders above the haze band;
+                                # comp moves it across the frame
+
+
+def titan(m, layer):
+    """The thing in the fog (owner: a dark silhouette, never clearly seen, two yellow eyes): a colossal
+    hunched walker about 60 m tall, long arms almost dragging, a heavy humped back with spines, the head
+    low and forward. One continuous skin body on FK joints (studio.figure), so each stride pose stays on
+    model. The eyes are not modelled: comp draws them, so they can glow through the fog. Returns joints."""
+    from studio import figure as F
+    J = {}
+
+    def joint(name, loc, parent):
+        J[name] = S.empty(name, Vector(loc) + Vector(TITAN_AT), parent, layer)
+        return J[name]
+    root = joint('t_root', (0, 0, 30), None)
+    spine = joint('t_spine', (1, 0, 36), root)
+    chest = joint('t_chest', (3, 0, 44), spine)
+    joint('t_neck', (8, 0, 51), chest)
+    for side, s in (('r', -1), ('l', 1)):
+        sh = joint('t_sh_' + side, (4, s * 8, 47), chest)
+        el = joint('t_el_' + side, (8, s * 10, 33), sh)
+        joint('t_wr_' + side, (13, s * 9.5, 12), el)
+        hip = joint('t_hip_' + side, (0, s * 4.5, 29), root)
+        kn = joint('t_kn_' + side, (3, s * 5, 15), hip)
+        joint('t_an_' + side, (-1, s * 5, 2), kn)
+    bpy.context.view_layer.update()
+    nodes = [((0, 0, 30), (5, 6), 't_root'), ((1, 0, 36), (5.5, 6.5), 't_spine'), ((4, 0, 44), (7, 8.5), 't_chest'),
+             ((2, 0, 50), (6.5, 8), 't_chest'), ((9, 0, 52), (3, 3), 't_neck'), ((14, 0, 50), (4, 3.6), 't_neck'),
+             ((17, 0, 48.5), (2.5, 2.6), 't_neck')]
+    edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)]
+    for side, s in (('r', -1), ('l', 1)):
+        b = len(nodes)
+        nodes += [((4, s * 8.5, 47), (3.4, 3.4), 't_sh_' + side), ((8, s * 10, 33), (2.4, 2.4), 't_el_' + side),
+                  ((11, s * 10, 22), (2.2, 2.2), 't_el_' + side), ((13, s * 9.5, 12), (1.6, 1.8), 't_wr_' + side),
+                  ((14, s * 9.5, 7), (2.2, 2.6), 't_wr_' + side)]
+        edges += [(3, b), (b, b + 1), (b + 1, b + 2), (b + 2, b + 3), (b + 3, b + 4)]
+        b = len(nodes)
+        nodes += [((0, s * 4.5, 29), (4, 4), 't_hip_' + side), ((3, s * 5, 15), (2.8, 2.8), 't_kn_' + side),
+                  ((1, s * 5, 8), (2, 2), 't_kn_' + side), ((-1, s * 5, 2), (1.6, 1.6), 't_an_' + side),
+                  ((2.5, s * 5, 0.6), (1.2, 2.2), 't_an_' + side)]
+        edges += [(0, b), (b, b + 1), (b + 1, b + 2), (b + 2, b + 3), (b + 3, b + 4)]
+    nodes = [(tuple(Vector(p) + Vector(TITAN_AT)), r, j) for p, r, j in nodes]
+    F.skin_body('titan_body', nodes, edges, J, m['titan'], layer)
+    rng = random.Random(61)
+    for k in range(7):  # spines along the hump break the silhouette (nothing human about it)
+        a = Vector((rng.uniform(-3, 5), rng.uniform(-4, 4), 0)) + Vector((0, 0, 51 + rng.uniform(-2, 1)))
+        tip = a + Vector((rng.uniform(-4, -1), rng.uniform(-1.5, 1.5), rng.uniform(5, 10)))
+        spike = S.limb(f'titan_spine{k}', a + Vector(TITAN_AT), tip + Vector(TITAN_AT), 1.1, 0.1, m['titan'], layer,
+                       verts=8, subdiv=0)
+        S.set_parent(spike, J['t_chest'])
+    return J
+
+
+TITAN_EYES = ((16.6, -1.25, 50.6), (16.6, 1.25, 50.6))  # in the model's space, before TITAN_AT
+
+
+def titan_pose(J, phase):
+    """A long, fast stride at `phase` (0..1): legs swing, knees bend on the passing leg, arms swing
+    opposite, the body bobs and pitches."""
+    w = math.tau * phase
+    for side, sgn in (('r', 1), ('l', -1)):
+        sw = math.sin(w) * sgn
+        J['t_hip_' + side].rotation_euler = (0.0, math.radians(-24 * sw), 0.0)
+        J['t_kn_' + side].rotation_euler = (0.0, math.radians(18 + 22 * max(0.0, math.cos(w) * sgn)), 0.0)
+        J['t_sh_' + side].rotation_euler = (0.0, math.radians(16 * sw), 0.0)
+        J['t_el_' + side].rotation_euler = (0.0, math.radians(-12 - 8 * sw), 0.0)
+    J['t_root'].location = Vector((0, 0, 30 + 1.2 * abs(math.cos(w)))) + Vector(TITAN_AT)
+    J['t_root'].rotation_euler = (0.0, 0.0, math.radians(-50))  # striding across, turned toward us
+    J['t_chest'].rotation_euler = (0.0, math.radians(4 * math.sin(2 * w)), 0.0)
+    J['t_neck'].rotation_euler = (0.0, math.radians(-8), math.radians(-38))  # and looking straight at Kes
+    bpy.context.view_layer.update()
+
+
+def titan_eyes(J):
+    """World positions of the two eyes in the current pose (they ride on the neck joint)."""
+    bpy.context.view_layer.update()
+    rest = Vector((8, 0, 51)) + Vector(TITAN_AT)
+    return [J['t_neck'].matrix_world @ (Vector(e) + Vector(TITAN_AT) - rest) for e in TITAN_EYES]
