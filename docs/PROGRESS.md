@@ -30,7 +30,7 @@
 - Outputs in docs/art/craft-pass/: `board.jpg` (with a before/after crop of the ledge and a world-moment strip), `craft.jpg`, `craft-gray.jpg`, `parallax.gif`, `world-moment.gif`, `kes-idle.gif`, `crystal-burst.gif`, `metrics.json`.
 - Readability (brightness of the sprite vs its surroundings, v4): Kes 0.16 vs 0.13 (dusk; he also separates by warm hue), Crawler 0.09 vs 0.08 (and its red eye).
 - No shipped art or game code changed.
-- `npm run verify` passes locally; CI run 46229656639 green on PR #11 for v5 (verify and android jobs).
+- `npm run verify` passes locally; CI run 46229656639 green on PR #11 for v5, and run 46241766530 green after the dialogue style and fonts (verify and android jobs).
 
 ## Step 1 · owner decisions and skills (2026-11-28)
 
