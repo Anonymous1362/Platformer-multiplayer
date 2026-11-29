@@ -40,7 +40,8 @@ BOX_W, BOX_H = 1300, 300  # px at 2x (the box is about 34% of a 1920 frame wide)
 
 def font(name, size):
     path = {'thin': 'lineal/Lineal-Thin.ttf', 'light': 'lineal/Lineal-Light.ttf',
-            'regular': 'lineal/Lineal-Regular.ttf', 'title': 'ouroboros/Ouroboros-Regular.otf'}[name]
+            'regular': 'lineal/Lineal-Regular.ttf', 'title': 'ouroboros/Ouroboros-Regular.otf',
+            'say': 'compagnon/Compagnon-Light.otf'}[name]
     return ImageFont.truetype(os.path.join(FONTS, path), size)
 
 
@@ -208,7 +209,7 @@ def place_text(img, kind, scale):
                'E': ((132, 222, 208), (226, 240, 238)), 'F': ((210, 176, 130), (236, 232, 222))}
     who, say = colours[kind]
     f_who = font('thin' if kind in 'AE' else 'light', int(30 * scale))
-    f_say = font('light' if kind != 'D' else 'regular', int(58 * scale))
+    f_say = font('say', int(44 * scale))  # owner's pick: Compagnon Light, smaller than the first proposal
     spaced = '  '.join(WHO) if kind in 'ACE' else WHO
     if kind == 'A':
         d.text((W / 2, H * 0.31), spaced, font=f_who, fill=who, anchor='mm')
@@ -244,6 +245,7 @@ def main(argv):
         boxes = {k: box_2d(k, rng) for k in 'ABC'}
         for k in 'DEF':
             boxes[k] = K.load(paths[k])
+        to_image(boxes['E']).save(os.path.join(OUT, 'box-E.png'))  # the chosen box, bare (B2d makes it a 9-slice)
         frame = Image.open(os.path.join(ROOT, 'docs', 'art', 'craft-pass', 'craft.jpg')).convert('RGBA')
         cw, ch = 900, 506
         base = frame.resize((cw, ch), Image.LANCZOS)
@@ -256,9 +258,10 @@ def main(argv):
         W, row = 1920, 360
         board = Image.new('RGB', (W, 240 + 6 * row + 330), (11, 13, 15))
         d = ImageDraw.Draw(board)
-        d.text((56, 50), 'COSMIC DRIFT  ·  DIALOGUE BOX DESIGNS  (pick one)', font=font('regular', 40), fill=(242, 242, 238))
-        d.text((56, 112), 'Fonts (custom, free for commercial use, OFL): Lineal Thin / Light / Regular for text and names; '
-                          'Ouroboros for titles. Velvetyne Type Foundry.', font=font('light', 24), fill=(185, 189, 186))
+        d.text((56, 50), 'COSMIC DRIFT  ·  DIALOGUE BOX DESIGNS  (chosen: E, obsidian shard; Compagnon Light)',
+               font=font('regular', 40), fill=(242, 242, 238))
+        d.text((56, 112), 'Fonts (custom, free for commercial use, OFL; Velvetyne): Compagnon Light for Kes\'s lines, Lineal for '
+                          'names and ORRIN, Ouroboros for titles.', font=font('light', 24), fill=(185, 189, 186))
         d.text((56, 160), 'Left: the box up close. Right: in the scene. In the game the box is a texture and the engine '
                           'types the text in, letter by letter.', font=font('light', 24), fill=(185, 189, 186))
         for n, k in enumerate('ABCDEF'):

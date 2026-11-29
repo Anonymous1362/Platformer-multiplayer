@@ -483,18 +483,39 @@ def zoom(frame, z, cx, cy):
     return out
 
 
+DIALOGUE_BOX = os.path.join(ROOT, 'docs', 'art', 'dialogue', 'box-E.png')  # the owner's pick (dialogue.py)
+_BOX_CACHE = {}
+
+
+def _box(w):
+    if w not in _BOX_CACHE:
+        img = Image.open(DIALOGUE_BOX).convert('RGBA')
+        _BOX_CACHE[w] = img.resize((w, int(w * img.height / img.width)), Image.LANCZOS)
+    return _BOX_CACHE[w]
+
+
 def dialogue(frame, text, alpha, sc, bottom):
-    """Kes's thought box: a dark panel low in the frame, a small name tag, the line typed in."""
+    """Kes's thought box, the owner's pick: the obsidian shard (2.5D, design E) low in the frame, his name in
+    spaced Lineal Thin, the line typed in Compagnon Light (public/fonts)."""
     if alpha <= 0:
         return
+    from PIL import ImageDraw, ImageFont
     H, W = frame.shape[:2]
-    w, h = int(0.34 * W), int(0.085 * H)
-    x, y = (W - w) // 2, H - bottom - h - int(0.03 * H)
-    K.rect(frame, x, y, w, h, '#0A0E12', 0.84 * alpha, radius=int(10 * sc))
-    K.rect(frame, x, y, w, max(1, int(2 * sc)), '#4FF0D8', 0.5 * alpha)
-    K.text(frame, (x + int(22 * sc), y + int(30 * sc)), 'KES', size=int(18 * sc), color='#8FA3A8', alpha=alpha, weight=600,
-           tracking=2)
-    K.text(frame, (x + int(22 * sc), y + int(70 * sc)), text, size=int(32 * sc), color='#EDEFEA', alpha=alpha, weight=500)
+    w = int(0.4 * W)
+    box = _box(w).copy()
+    bw, bh = box.size
+    d = ImageDraw.Draw(box)
+    fonts = os.path.join(ROOT, 'public', 'fonts')
+    d.text((bw * 0.17, bh * 0.34), 'K  E  S', font=ImageFont.truetype(os.path.join(fonts, 'lineal', 'Lineal-Thin.ttf'),
+                                                                       max(8, int(bh * 0.093))),
+           fill=(132, 222, 208, 255), anchor='lm')
+    if text:
+        d.text((bw * 0.17, bh * 0.6), text, font=ImageFont.truetype(
+            os.path.join(fonts, 'compagnon', 'Compagnon-Light.otf'), max(10, int(bh * 0.147))),
+            fill=(226, 240, 238, 255), anchor='lm')
+    a = np.asarray(box, np.float32) / 255.0
+    a[..., :3] *= a[..., 3:4]
+    K.over(frame, a * alpha, (W - bw) // 2, H - bottom - bh - int(0.02 * H))
 
 
 def kes_frame(paths, i):
