@@ -296,3 +296,144 @@ def holdout(name='holdout'):
     hold = nt.nodes.new('ShaderNodeHoldout')
     nt.links.new(hold.outputs[0], out.inputs['Surface'])
     return mat
+
+
+# Craft pass (Step 2) ----------------------------------------------------------------------------
+
+def _sparse(g, co, scale, lo, hi):
+    m = g.node('ShaderNodeMapRange', clamp=True)
+    m.inputs['From Min'].default_value = lo
+    m.inputs['From Max'].default_value = hi
+    g.link(g.noise(scale, 2.0, 0.5, co), m.inputs['Value'])
+    return m.outputs['Result']
+
+
+def _range(g, value, lo, hi):
+    m = g.node('ShaderNodeMapRange', clamp=True)
+    m.inputs['From Min'].default_value = lo
+    m.inputs['From Max'].default_value = hi
+    g.link(value, m.inputs['Value'])
+    return m.outputs['Result']
+
+
+def _stretch(g, co, sx, sy, sz):
+    v = g.node('ShaderNodeVectorMath', operation='MULTIPLY')
+    g.link(co, v.inputs[0])
+    v.inputs[1].default_value = (sx, sy, sz)
+    return v.outputs[0]
+
+
+def rock_fractured(name, a, b, top, lichen=None, moss='#122421', rim='#3A4652', top_amount=0.7, strata=0.22,
+                   scale=0.7):
+    """Cold, dark weathered rock for the gameplay plane (Step 2 v3; owner: Inside, Little Nightmares,
+    Limbo, Dread). Two cold charcoal tones with strata on the faces and a darker cool top. The only
+    cracks are a few deep fractures carved into the geometry (craft.ledge): the mesh carries a point
+    attribute `fracture` (1 in a crack, falling off at its edges) that this material reads to darken
+    the crack and give its broken rim a cool slate highlight. Weathering: faint stains under the lip,
+    moss in the face's hollows, darker crevices."""
+    mat, g, bsdf = new(name)
+    co = obj_coord(g)
+    xyz = g.node('ShaderNodeSeparateXYZ')
+    g.link(co, xyz.inputs[0])
+    tone = g.ramp(g.noise(scale, 8.0, 0.62, co), [(0.3, a), (0.7, b)])
+    wave = g.node('ShaderNodeTexWave', wave_type='BANDS', bands_direction='Z')
+    wave.inputs['Scale'].default_value = 1.6
+    wave.inputs['Distortion'].default_value = 6.0
+    wave.inputs['Detail'].default_value = 3.0
+    g.link(co, wave.inputs['Vector'])
+    color = g.mix(1.0, tone, g.gray(g.mad(wave.outputs['Fac'], strata, 1.0 - strata)), 'MULTIPLY')
+    nz = g.node('ShaderNodeSeparateXYZ')
+    g.link(g.node('ShaderNodeNewGeometry').outputs['Normal'], nz.inputs[0])
+    up = _range(g, nz.outputs['Z'], 0.55, 0.92)
+    face = g.math('SUBTRACT', 1.0, up)
+    patches = g.mad(g.noise(scale * 2.2, 4.0, 0.6, co), 1.4, -0.25)
+    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', up, top_amount), patches, clamp=True), color, top)
+    upper_face = _range(g, xyz.outputs['Z'], -3.6, -0.3)
+    streak = _range(g, g.noise(1.0, 2.0, 0.5, _stretch(g, co, 3.0, 3.0, 0.3)), 0.6, 0.75)
+    color = g.mix(1.0, color, g.gray(g.mad(g.math('MULTIPLY', g.math('MULTIPLY', streak, upper_face), face),
+                                           -0.15, 1.0)), 'MULTIPLY')
+    if lichen:
+        color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 2.2, 0.58, 0.68), up), 0.5), color,
+                      lichen)
+    color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 1.5, 0.6, 0.7), face), 0.6), color, moss)
+    occ = g.node('ShaderNodeAmbientOcclusion', samples=8)
+    occ.inputs['Distance'].default_value = 0.3
+    color = g.mix(1.0, color, g.gray(g.mad(occ.outputs['AO'], 0.5, 0.5)), 'MULTIPLY')
+    frac = g.node('ShaderNodeAttribute', attribute_type='GEOMETRY', attribute_name='fracture').outputs['Fac']
+    core = _range(g, frac, 0.55, 0.9)
+    edge = g.math('SUBTRACT', _range(g, frac, 0.12, 0.4), core, clamp=True)
+    color = g.mix(g.math('MULTIPLY', edge, 0.45), color, rim)
+    color = g.mix(g.math('MULTIPLY', core, 0.95), color, '#020304')
+    g.link(color, bsdf.inputs['Base Color'])
+    bsdf.inputs['Roughness'].default_value = 0.9
+    height = g.math('MULTIPLY', g.noise(scale * 7, 10.0, 0.7, co), 0.6)
+    pits = g.node('ShaderNodeTexVoronoi', feature='F1')  # fine pitting and grit: stone, not clay
+    pits.inputs['Scale'].default_value = 26.0
+    g.link(co, pits.inputs['Vector'])
+    height = g.mad(_range(g, pits.outputs['Distance'], 0.0, 0.35), 0.5, height)
+    height = g.mad(g.noise(60.0, 2.0, 0.5, co), 0.35, height)
+    bump = g.node('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = 0.5
+    bump.inputs['Distance'].default_value = 0.06
+    g.link(height, bump.inputs['Height'])
+    g.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
+    return mat
+
+
+def crystal_deep(name, base, glow, emit, edge=None, invert=False, rough=0.08, depth=0.09):
+    """Crystal with internal depth (Gemini's note): veins sampled *behind* the surface along the view
+    ray, so they shift with the view like something inside the glass; a dark core, light at the edges,
+    glow toward the tips, a little transmission. Emission scales with two object properties: `glow`
+    (each crystal's own flicker level; shapes.crystal_cluster sets it) and `crack` (the burst event:
+    cracks light up, see craft.burst_crystal)."""
+    mat, g, bsdf = new(name)
+    bsdf.inputs['Base Color'].default_value = (*lin(base), 1.0)
+    bsdf.inputs['Roughness'].default_value = rough
+    bsdf.inputs['Coat Weight'].default_value = 0.8
+    bsdf.inputs['Coat Roughness'].default_value = 0.04
+    bsdf.inputs['Specular IOR Level'].default_value = 0.75
+    bsdf.inputs['Transmission Weight'].default_value = 0.25
+    bsdf.inputs['IOR'].default_value = 1.6
+    bsdf.inputs['Emission Color'].default_value = (*lin(glow), 1.0)
+    gen = g.node('ShaderNodeSeparateXYZ')
+    g.link(g.node('ShaderNodeTexCoord').outputs['Generated'], gen.inputs[0])
+    z = gen.outputs['Z']
+    if invert:
+        z = g.math('SUBTRACT', 1.0, z)
+    co = obj_coord(g)
+    fres = g.node('ShaderNodeLayerWeight')
+    fres.inputs['Blend'].default_value = 0.35
+    surface = g.math('MULTIPLY', g.math('MULTIPLY', g.math('POWER', z, 2.4), g.mad(fres.outputs['Facing'], 0.6, 0.4)),
+                     g.mad(g.noise(1.6, 6.0, 0.65, co), 1.6, -0.35))
+    inc = g.node('ShaderNodeVectorTransform', vector_type='VECTOR', convert_from='WORLD', convert_to='OBJECT')
+    g.link(g.node('ShaderNodeNewGeometry').outputs['Incoming'], inc.inputs[0])
+    back = g.node('ShaderNodeVectorMath', operation='SCALE')
+    g.link(inc.outputs[0], back.inputs[0])
+    back.inputs['Scale'].default_value = -depth
+    inner_co = g.node('ShaderNodeVectorMath', operation='ADD')
+    g.link(co, inner_co.inputs[0])
+    g.link(back.outputs[0], inner_co.inputs[1])
+    vor = g.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE')
+    vor.inputs['Scale'].default_value = 2.0
+    g.link(inner_co.outputs[0], vor.inputs['Vector'])
+    vein = g.node('ShaderNodeMapRange', clamp=True)
+    vein.inputs['From Min'].default_value = 0.0
+    vein.inputs['From Max'].default_value = 0.035
+    vein.inputs['To Min'].default_value = 1.0
+    vein.inputs['To Max'].default_value = 0.0
+    g.link(vor.outputs['Distance'], vein.inputs['Value'])
+    inner = g.math('MULTIPLY', vein.outputs['Result'], g.mad(z, 0.65, 0.35))
+    inner = g.math('MULTIPLY', inner, _sparse(g, inner_co.outputs[0], 1.4, 0.45, 0.62))
+    strength = g.math('MULTIPLY', g.mad(inner, 0.22, surface), emit)
+    glow_attr = g.node('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='glow')
+    strength = g.math('MULTIPLY', strength, glow_attr.outputs['Fac'])
+    crack_attr = g.node('ShaderNodeAttribute', attribute_type='OBJECT', attribute_name='crack')
+    strength = g.mad(cracks(g, co, 2.0, 0.018, warp=0.6), g.math('MULTIPLY', crack_attr.outputs['Fac'], 3.2),
+                     strength)
+    g.link(strength, bsdf.inputs['Emission Strength'])
+    body = g.mix(g.noise(0.9, 4.0, 0.6, co), base, g.mix(0.6, base, '#000000'))
+    body = g.mix(g.math('MULTIPLY', fres.outputs['Facing'], 0.5), g.mix(0.5, body, '#000000'), body)
+    if edge:
+        body = g.mix(g.math('MULTIPLY', fres.outputs['Facing'], 0.7), body, edge)
+    g.link(body, bsdf.inputs['Base Color'])
+    return mat

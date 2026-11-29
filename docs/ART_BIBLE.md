@@ -56,7 +56,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 - **Layer order, back to front, with fog amounts:**
   - sky and star;
   - far (0.72, plus ground fog);
-  - giant (0.88: a ghost in the haze, never a focal point);
+  - the titan (a dark silhouette, fogged, only in its world moment) and its eyes (glowing through the fog);
   - mid (0.50);
   - near (0.27);
   - play plane (0.03);
@@ -75,8 +75,8 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 | Material | Rules |
 | --- | --- |
-| Rock | Two-tone with strata on faces. Walkable tops are lighter (lit). Cracks at two scales, sparse dark lichen on tops, grit and loose stones on tops. Edges crumble. Roughness 0.88. |
-| Crystal | Dark glassy body, fresnel edge, glow toward the tips, veins. Each crystal cluster has its own glow level; no two neighbours match. |
+| Rock | Real, broken and cold (`craft.ledge`, `craft.crag`, `mats.rock_fractured`), never smooth clay: faces are stacked strata with sharp horizontal ledges, broken into blocks, with fracture creases, fine grit and pitting, flat shaded; rocks have flat fracture faces. Cold charcoal; walkable tops a little lighter, with a crisp, chipped edge. A few deep fractures per section (about three per screen), carved into the geometry, with a few branches, opening toward the lip and running down the face: never a crack web or pattern. The lip crumbles, with chunks broken out and rubble below. Weathering: faint stains under the lip, moss in the face's hollows, darker crevices. No gravel or loose stones on walk tops. Never chiselled or flat-shaded (it reads as an animated film). Roughness 0.9. |
+| Crystal | Dark glassy body, fresnel edge, depth inside (veins seen through the surface), a dim glow toward the tips. Each cluster has its own glow level and flicker timer; no two neighbours match. A rare burst event: cracks glow, the tip blows off, and the crystal stays broken and open. |
 | Hull, metal | Patchy panel tones (plates about 2 m), dirt, scorch near damage. Roughness 0.3–0.6. |
 | Suit | Matte fabric (roughness about 0.78) and worn armour (about 0.4) with lighter scuffed edges and darker crevices. |
 | Glass | Visors and canopies: dark, glossy (roughness 0.05), and a faint inner light at most. |
@@ -110,7 +110,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 | Crystal mites | 15–25 cm dark beetles with two dim teal spots, on cliff faces and undersides only. They crawl in short irregular bursts, freeze, turn, and scatter when Kes comes close. Faint clicks with a cave echo; no collision. | Still |
 | Roots | Hang under lips and sway slightly in the wind. | Still |
 | Lantern wreck | Slow smoke stream, an irregular fire glow, emergency lamps that sometimes stutter. | Smoke still |
-| The giant | A colossal Custodian far off in the haze, seen against the star's glow. It drifts across the far layer rarely (at most once every few minutes, chosen levels only). Silent, never an entity, never lit, never red. | Absent |
+| The thing in the fog | A hunched titan about 60 m tall (`craft.titan`), only ever a dark silhouette deep in the fog, with two dim yellow eyes (#FFD45A, never the danger red). Ambient: at most two faint yellow lights drifting far off, like insects. World moment (spec §7.7): the lights glide together and lock as its eyes, it strides fast through the fog with a light screen shake and is gone; then Kes reacts (`world-moment.mp4`). Never an entity, never lit, never fought here. | Absent; the world moment keeps the camera still and drops the shake |
 | Ambience | A sparse bed (wind, a distant low hum, cave room tone), echoing details (mite clicks, drips) and crisp foreground sound effects. | n/a |
 
 ## 9. Animation targets (B2a)
@@ -162,6 +162,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 ## 12. Change log
 
+- **v1.2 (2026-11-28/29, Step 2 craft pass v2–v3):** rock is the B1a ledge in cold charcoal with three deep fractures per screen (no crack web), cracks down the face, a broken lip and weathering, and no gravel (the designed, chiselled version was rejected); darkness from cold fog between depth layers, with a dim Heartstar; dim crystals with depth and the burst event; rocks and shards in front of and behind the walk line; mites on the face. Kes's colours (dusk recommended, night, B0) wait for the owner's pick (docs/art/craft-pass/).
 - **v1.1 (2026-11-28, Step 1):** Kes is a man; visor rule; foreground occluders allowed; no visible repetition. Kes's suit colours and the platform's finish are set by the craft pass (Step 2), replacing the B1a colour keys.
 - **v1 (2026-11-28, B1a):** locked from the style test (look B), with the owner's feedback:
   - warm suit and no outline;
