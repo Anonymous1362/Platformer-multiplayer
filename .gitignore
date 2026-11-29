@@ -14,3 +14,6 @@ test-results/
 # Third-party packs are fetched on demand (npm run assets:fetch); the list is tools/assets-fetch/packs.json.
 assets_src/third_party/*/
 __pycache__/
+
+# Lookdev video previews: *.mp4 goes to Git LFS, which the cloud agent cannot push to; sent to the owner directly.
+docs/art/**/*.mp4
