@@ -339,7 +339,7 @@ def crag(name, rng, loc, size, mat, layer, cuts=4, subdiv=5, seed=0.0, top=None,
     for _ in range(cuts):
         d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.7, 0.7)))
         if d.length > 0.2:
-            planes.append((d.normalized(), rng.uniform(0.6, 0.85)))
+            planes.append((d.normalized(), rng.uniform(0.74, 0.92)))
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
     for v in bm.verts:
@@ -348,8 +348,8 @@ def crag(name, rng, loc, size, mat, layer, cuts=4, subdiv=5, seed=0.0, top=None,
                                                                                                          2, 1.0)
         for d, off in planes:
             dist = p.dot(d) - off
-            if dist > 0:
-                p -= d * dist
+            if dist > 0:  # onto the fracture plane, with a little roughness left (a break, not a cut)
+                p -= d * (dist - 0.025 * abs(S.fbm(p * 6.0, seed + 7, 3, 1.0)))
         if top is not None and p.z > top:
             p.z = top + (p.z - top) * 0.04
         if p.z < 0:
