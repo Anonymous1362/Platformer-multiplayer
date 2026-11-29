@@ -275,7 +275,7 @@ def char_mask(H, W, boxes, sc):
     return K.blur(mask, 6 * sc)
 
 
-def finish(base, paths, anchors, scale, scheme, hero=None, shift=0.0):
+def finish(base, paths, anchors, scale, scheme, hero=None, shift=0.0, grain=True):
     """Shadows, sprites, the front rocks, framing and the post chain over a copy of the background."""
     look = LOOKS[LOOK]
     sc = scale
@@ -316,19 +316,20 @@ def finish(base, paths, anchors, scale, scheme, hero=None, shift=0.0):
     near_motes = ST.motes(look, H, W, np.random.default_rng(4), 14, 3 * sc, 4 * sc) * 1.6
     near_motes *= (1.0 - char_mask(H, W, (hero_box, crawler_box), sc))[..., None]  # no halo on a character
     K.add(frame, near_motes)
-    frame = post(frame, look, sc)
+    frame = post(frame, look, sc, grain)
     metrics = {'hero': ST.value_contrast(frame, hero_box), 'crawler': ST.value_contrast(frame, crawler_box)}
     return frame, metrics, hero_box
 
 
-def post(frame, look, sc):
+def post(frame, look, sc, grain=True):
     g = look['grade']
     frame[..., 3] = 1.0
     frame = K.bloom(frame, g['bloom_at'], 14 * sc, g['bloom'])
     frame = K.grade(frame, g['exposure'] + DARK['exposure'], g['contrast'], 0.42, g['saturation'], g['lift'],
                     g['gain'])
     frame = K.vignette(frame, DARK['vignette'])
-    frame = K.grain(frame, g['grain'], seed=11)
+    if grain:
+        frame = K.grain(frame, g['grain'], seed=11)
     return np.clip(frame, 0, 1)
 
 
@@ -509,10 +510,10 @@ def main(argv):
         for i in range(PAN_FRAMES):
             sh = amp * math.sin(math.tau * i / PAN_FRAMES)
             b = background(paths, anchors, scale, shift=sh)
-            f, _, _ = finish(b, paths, anchors, scale, 'dusk', shift=sh)
+            f, _, _ = finish(b, paths, anchors, scale, 'dusk', shift=sh, grain=False)  # grain defeats GIF compression
             H_ = f.shape[0]
             pan.append(f[(H_ - ch) // 2:(H_ - ch) // 2 + ch, (W_ - cw) // 2:(W_ - cw) // 2 + cw])
-        save_gif(pan, os.path.join(out, 'parallax.gif'), [66] * PAN_FRAMES, size=(800, 450), colors=128)
+        save_gif(pan, os.path.join(out, 'parallax.gif'), [66] * PAN_FRAMES, size=(720, 405), colors=128)
         bursts = burst_frames(paths, anchors, scale)
         durations = [400, 120, 160, 200, 120, 70, 70, 90, 1400]
         save_gif(bursts, os.path.join(out, 'crystal-burst.gif'), durations, size=(420, 420))

@@ -18,15 +18,16 @@
 | 2B-3 | DONE (CI green, run 46126279023; merged as #8). Colorblind palettes with the CVD test, sound captions, high-contrast HUD. |
 | 2B-4 | DONE (CI green, run 46126279023; merged as #8). Touch presets (Classic, Simple, Left-handed) and the layout editor; edits saved per device and orientation profile. |
 | 2B-5 | DONE (CI green, run 46126279023; merged as #8). Keyboard and controller rebinding with conflict flags and reset; full controller menu navigation. **Pass 2B complete.** |
-| Art & UI B | IN PROGRESS (owner-requested, out of order; plan in docs/ART_UI_B_PLAN.md). **B0 done** (CI green, run 46137320914; PR #9): the owner picked look B "Ember Dark". **B1a done (CI green, run 46150229638), waiting for the owner:** look B v2 with the owner's feedback (docs/art/look-lock/), Art Bible v1 (docs/ART_BIBLE.md), ADR, art skill rewritten. Owner: approve, pick Kes's colour key, say "go B1b" (engine proof). Then B2a–e (ultracode), B3 (polish, 0.0.6). **Step 1 (owner decisions + skills) done** (CI green, run 46166627809; PR #10), see docs/ROADMAP.md. **Step 2 (craft pass) v2 done, waiting for the owner's feedback and Kes colour pick**, docs/art/craft-pass/ (PR #11, CI green, run 46182888520). Next: B1b (Step 3). |
+| Art & UI B | IN PROGRESS (owner-requested, out of order; plan in docs/ART_UI_B_PLAN.md). **B0 done** (CI green, run 46137320914; PR #9): the owner picked look B "Ember Dark". **B1a done (CI green, run 46150229638), waiting for the owner:** look B v2 with the owner's feedback (docs/art/look-lock/), Art Bible v1 (docs/ART_BIBLE.md), ADR, art skill rewritten. Owner: approve, pick Kes's colour key, say "go B1b" (engine proof). Then B2a–e (ultracode), B3 (polish, 0.0.6). **Step 1 (owner decisions + skills) done** (CI green, run 46166627809; PR #10), see docs/ROADMAP.md. **Step 2 (craft pass) v3 done, waiting for the owner's feedback**, docs/art/craft-pass/ (PR #11). Kes: dusk colours. Next: B1b (Step 3). |
 
-## Step 2 · craft pass (2026-11-28)
+## Step 2 · craft pass (2026-11-28/29)
 
-- First version (PR #11, first commits): a designed, chiselled platform in two finishes. The owner rejected it ("plain, smooth, like an animated film; the previous platform and background were better") and asked for road cracks, cracks down the face, a broken edge, more detail and overlap, and the earlier darkness with a dim sun.
-- v2 (`npm run art:craft`, `tools/blender/lookdev/craft_pass.py`): full render 18.5 min on 4 cores (exit 0), then the gameplay plane re-rendered darker with `--cache DIR --only play` and everything re-composed (11.8 min, exit 0). Outputs in docs/art/craft-pass/: `board.jpg` (with a before/after crop of the ledge), `craft.jpg`, `craft-gray.jpg`, `kes-idle.gif` (32 frames, 12 fps), `crystal-burst.gif` (9 frames), `metrics.json`.
-- Readability after darkening (brightness of the sprite vs its surroundings): Kes 0.08 vs 0.06 (dusk key; he also separates by warm hue), Crawler 0.05 vs 0.04 (and its red eye). Low by value on purpose (the owner wants it dark); B1b checks it in the engine on a phone.
+- v1 (PR #11, first commits): a designed, chiselled platform in two finishes. Rejected by the owner ("like an animated film; the previous platform and background were better").
+- v2: the B1a ledge and background back, with a road-crack web, a broken lip, weathering, mites, rocks in front, darker. Owner: the crack web reads as a pattern; the platform is too warm; the darkness crushed the layers; Kes looked one-legged.
+- v3 (`npm run art:craft`, `tools/blender/lookdev/craft_pass.py`): darkness from cold fog between the depth layers, a dim Heartstar through the haze, three deep fractures carved into the ledge (with branches, running down the face), cold charcoal stone, Kes with one foot forward and his far side darker, `parallax.gif`. Render of the changed layers (gameplay plane, front, Kes, idle, burst) 17.7 min on 4 cores (exit 0), reusing the cached background layers; then re-composed with `--compose` (no grain on the pan frames, which keeps the GIF small).
+- Outputs in docs/art/craft-pass/: `board.jpg` (with a before/after crop of the ledge), `craft.jpg`, `craft-gray.jpg`, `parallax.gif`, `kes-idle.gif`, `crystal-burst.gif`, `metrics.json`.
+- Readability (brightness of the sprite vs its surroundings): Kes 0.13 vs 0.10 (dusk; he also separates by warm hue), Crawler 0.09 vs 0.06 (and its red eye).
 - No shipped art or game code changed.
-- `npm run verify` passes locally; CI run 46182888520 green on PR #11 (verify and android jobs).
 
 ## Step 1 · owner decisions and skills (2026-11-28)
 
