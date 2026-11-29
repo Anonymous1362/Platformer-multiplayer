@@ -147,6 +147,7 @@ def perspective_camera(name, location, fov_v_deg, res, tilt_deg=0.0, clip_end=30
 
 def to_px(cam, point):
     """Pixel position (x right, y down) of a world point in `cam`'s render."""
+    bpy.context.view_layer.update()  # a new camera's matrix_world is stale until the scene is evaluated
     scene = bpy.context.scene
     w, h = cam['res']
     scene.render.resolution_x, scene.render.resolution_y = w, h
