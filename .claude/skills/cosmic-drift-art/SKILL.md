@@ -15,6 +15,7 @@ The authority is **docs/ART_BIBLE.md** (look B "Ember Dark", locked 2026-11-28; 
 - **Rock is real and broken, never chiselled or flat-shaded** (the owner rejected that as "an animated film"): the B1a ledge (`tools/blender/lookdev/craft.py` `ledge`) in cold charcoal with `mats.rock_fractured`: a few deep fractures carved into the geometry (`FRACTURES`), with branches, running over the lip down the face; a crumbling lip with chunks missing, stains, moss; no gravel on walk tops, never a crack web.
 - **Never smooth clay:** rock is crisp strata, blocks, fracture creases and grit, flat shaded (`craft.ledge`, `craft.crag`); no smooth shading or soft noise blobs.
 - **Nine depth layers** (spec 9.3 asks 5+), each in its own fog and parallax speed (`craft_pass.DEPTH`).
+- **Sets are grounded** (owner, 2026-12-04): cliffs, rock spurs, far structures and fog; never floating islands in the sky (Art Bible §6).
 - **Darkness comes from fog between layers**, not a black vignette: far layers sink into cold slate haze (`craft_pass.DEPTH`), mist sheets between layers, a dim Heartstar glowing through.
 
 ## Palette (Art Bible §2)
@@ -22,7 +23,7 @@ The authority is **docs/ART_BIBLE.md** (look B "Ember Dark", locked 2026-11-28; 
 - Crystal glow `#3FE0C8`; human lamps `#FF9E3D`; star key `#FFD9A0`.
 - Friendly tech and ORRIN `#4FF0D8`; shards `#FFC24A`; cores `#A855F7`.
 - **Danger `#FF3B2E` is for threats only.**
-- Kes is a man. His suit returns to the B0 colours (graphite suit, bone armour), darker; the craft pass (docs/ROADMAP.md Step 2) sets the final values. His visor keeps a thin teal ORRIN line that flickers at story moments and is red only in scripted story scenes.
+- Kes is a man. His suit is the approved dusk key (`kes.py` `SCHEMES['dusk']`: graphite suit, warm grey plates, a rust accent), matte, with nothing white or gold (owner, 2026-12-04; Art Bible §6). His visor keeps a thin teal ORRIN line that flickers at story moments and is red only in scripted story scenes.
 - Every colour is in `src/theme/style-tokens.json` (the one style file; Blender's `looks.py` and the game's `ThemePalette.ts`/`tokens.css` read it). Never hard-code colours in game code: use the theme modules.
 
 ## Rules that are easy to break
@@ -62,6 +63,7 @@ The authority is **docs/ART_BIBLE.md** (look B "Ember Dark", locked 2026-11-28; 
 2. **CC0 packs** from `tools/assets-fetch/packs.json` (`npm run assets:fetch`): particles, smoke, UI sounds, impacts.
    - Recolour to the palette (greyscale source × tint, additive for glows).
    - Add a `LICENSES.csv` row.
+   - New CC0 props or textures (Poly Haven, ambientCG, Kenney) come a batch at a time, each with the owner's OK.
 3. **Procedural painters** (`src/assets/painters/NeoCelestial.ts`): the built-in fallback for every key. Keep them deterministic.
 4. **No AI-generated images** (Art Bible §11).
 
