@@ -30,6 +30,7 @@
 - `npm run verify` passes locally in 33 s: 484 unit, input, property, net and simulation tests in 49 files (438 before; new: `tests/sim/traversal.test.ts` for the moves, `tests/unit/camera-framing.test.ts`, the gym run), 7 golden replays, both levels lint (gym hash 88b9b6d2), build. Bundle 493 KB gzipped (budget 900 KB). `npm run perf:bench` (4 players on the gym): mean 0.011 ms per tick, p95 0.021 ms (budget 2 ms).
 - Golden replays re-recorded on the gym, because the moves and the map changed: `arena_two_players` (900 ticks, final hash b7758c06), `arena_four_players_hard` (1200, 3ffbb5ad), `arena_autopilot` (2700, e1727203). The autopilot reaches the exit at tick 2611 (43.5 s) with no deaths or hazard hits, using every move the gym is for; it also finishes on Hard, and the run repeats exactly.
 - The Kepler slice still plays through with the new moves (a scripted run reached its exit at tick 772 with no deaths). The video autopilot (`tools/look-proof/capture.mjs`) now hangs from the catwalk, shimmies, pulls up and jumps the Crawler; dry run in Chromium: 421 frames, 14.0 s, no errors.
+- `npm run test:e2e` on Chromium locally: 106 of 106 in 5.4 min, after updating five specs to the new controls and default level (the layout editor's "Roll size" and the rebinding conflict note say Roll; the Assists tab has 4 switches without Infinite fuel; the HUD test's title no longer names fuel; the look check boots the Kepler slice by name).
 
 ## Step 3b · gameplay redesign (2026-12-04)
 
