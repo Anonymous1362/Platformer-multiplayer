@@ -94,8 +94,8 @@ Rebinding, layouts and the layout editor (Pass 2B) stay; the four right-side but
 
 ### 3.3 Camera
 
-- Kes sits about 40% across the view from the side behind him, so about 60% of the view lies ahead of him (built this way in Step 4 and approved with it); the walk line sits low (about 70% down the screen) so sets and skies have room.
-- **Camera distance** (§14.1 item 2): Kes is about 10% of the screen height (104 u in a 1080 u view). Step 5 starts with a gym option that compares 1.0×, 1.3× and 1.6× on the owner's phone; the pick becomes the base zoom, and the clips are baked at that size. 2× would need the sets baked at twice the resolution (phone memory).
+- Kes sits about 40% across the view from the side behind him, so about 60% of the view lies ahead of him (built this way in Step 4; the owner approves it if it feels like Inside and Limbo on the phone, so Step 5's camera test compares it with 55% ahead and centred); the walk line sits low (about 70% down the screen) so sets and skies have room.
+- **Camera distance** (§14.1 item 2): Kes is about 10% of the screen height (104 u in a 1080 u view). Step 5 starts with gym options that compare 1.0×, 1.3× and 1.6×, and the framing above (60% ahead, 55%, centred), on the owner's phone; the pick becomes the base zoom, and the clips are baked at that size. 2× would need the sets baked at twice the resolution (phone memory).
 - **Camera zones** per section (level data): follow, locked framing, a slow rail along a vista, zoom-out for scale, chase framing that keeps the pursuer in shot, and takeovers for world moments.
 - Threat framing: a revealed enemy or trap pulls the frame a little toward it. Falls look ahead downward.
 - Shake is rare and earned (landings from height, explosions, the titan), capped by the Shake setting.
@@ -413,7 +413,7 @@ The owner sent screenshots of a design chat about the feel of Limbo, Inside and 
 | # | Decision | Where it lands |
 | --- | --- | --- |
 | 1 | **The engine stays** (Phaser 4 and the deterministic simulation, on the web and Android). No UPBGE: it builds desktop games only. Blender stays the art tool. | Part IV unchanged |
-| 2 | **Camera distance is tried, then locked.** Kes is about 10% of the screen height today. A gym option compares 1.0×, 1.3× and 1.6× on the owner's phone; the pick becomes the base zoom. 2× would need the sets baked at twice the resolution (phone memory). | §3.3; the start of Step 5, before any clip is baked |
+| 2 | **Camera distance is tried, then locked.** Kes is about 10% of the screen height today. A gym option compares 1.0×, 1.3× and 1.6× on the owner's phone, with the framing (60% of the view ahead of Kes, 55% or centred; the owner wants the feel of Inside and Limbo); the picks become the base zoom and framing. 2× would need the sets baked at twice the resolution (phone memory). | §3.3; the start of Step 5, before any clip is baked |
 | 3 | **Grounded sets:** no floating sky islands in any level or chapter; depth comes from cliffs, rock spurs, far structures and fog. The Kepler slice's floating island is replaced when Level 1 is built; Aether-V's floating stones and distant islands (spec §5.4) get grounded equivalents when Chapter 4 is designed. | §11; Art Bible §6, §11 |
 | 4 | **Kes's suit:** the approved dusk colours, matte, nothing white or gold. | Art Bible §6; Step 5 |
 | 5 | **Music:** mostly ambience and drones; a melody only at world moments and on the end card. | §9.2; Step 10 |
