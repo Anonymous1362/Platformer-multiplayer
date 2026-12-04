@@ -74,18 +74,33 @@ test('high-contrast HUD: opaque, outlined HUD and opaque menus; axe still passes
   expect(results.violations.map((v) => v.id)).toEqual([]);
 });
 
+const simTick = (page: Page): Promise<number> => page.evaluate(() => window.__CD_TEST__?.sim()?.tick ?? 0);
+
+/**
+ * Runs right until a caption shows. In the gym the first Crawler notices Kes after about 3.6 s of game
+ * time. CI's software renderer runs the game far below real time (a few frames per second, at most 4
+ * ticks each), so the wait is counted in game time, up to 10 s of it, under a generous real-time cap.
+ */
 async function walkUntilCaption(page: Page): Promise<string> {
-  await page.keyboard.down('KeyD');
   const caption = page.locator('[data-role="captions"] [data-caption]').first();
+  const start = await simTick(page);
+  await page.keyboard.down('KeyD');
   try {
-    await expect(caption).toBeVisible({ timeout: 20_000 });
+    await expect
+      .poll(async () => (await caption.count()) > 0 || (await simTick(page)) - start > 600, {
+        timeout: 90_000,
+        intervals: [250],
+      })
+      .toBe(true);
   } finally {
     await page.keyboard.up('KeyD');
   }
+  await expect(caption).toBeVisible();
   return (await caption.textContent()) ?? '';
 }
 
 test('captions show the Crawler alert, even with the game muted', async ({ page }) => {
+  test.setTimeout(120_000); // the run to the first Crawler is slow in CI (see walkUntilCaption)
   await boot(page, {}, { master: 0 });
   const text = await walkUntilCaption(page);
   expect(text).toMatch(/Crawler/);
@@ -93,6 +108,7 @@ test('captions show the Crawler alert, even with the game muted', async ({ page 
 });
 
 test('turning captions off hides a caption that is showing', async ({ page }) => {
+  test.setTimeout(120_000);
   await boot(page);
   await walkUntilCaption(page);
   await page.keyboard.press('Escape');
