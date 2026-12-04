@@ -20,6 +20,10 @@ export const SHEETS: Readonly<Record<string, SheetDef>> = {
   char_hero_accent: { frameWidth: 128, frameHeight: 208, count: 28, worldHeight: 104 },
   enemy_crawler: { frameWidth: 144, frameHeight: 104, count: 8, worldHeight: 52 },
   pickup_shard: { frameWidth: 64, frameHeight: 64, count: 24, worldHeight: 32 },
+  // Look B decor (tools/blender/kepler_b.py): four crystal clusters at 2x, four front occluders at 1x.
+  dec_crystal: { frameWidth: 320, frameHeight: 384, count: 4, worldHeight: 192 },
+  dec_crystal_glow: { frameWidth: 320, frameHeight: 384, count: 4, worldHeight: 192 },
+  fg_kepler: { frameWidth: 512, frameHeight: 512, count: 4, worldHeight: 512 },
 };
 
 export const HERO_COLUMNS = 8;

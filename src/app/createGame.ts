@@ -141,7 +141,7 @@ export function createGame(root: HTMLElement, options: GameOptions): CreatedGame
   gameRef = new Phaser.Game({
     type: Phaser.WEBGL,
     parent: root,
-    backgroundColor: cssHex(Palette.deepCosmos),
+    backgroundColor: cssHex(Palette.night),
     scale: { mode: Phaser.Scale.RESIZE, width: root.clientWidth, height: root.clientHeight },
     audio: { noAudio: true },
     disableContextMenu: true,

@@ -1,0 +1,135 @@
+{
+  "about": "Look B 'Ember Dark' style tokens (docs/ART_BIBLE.md). One file read by the game (src/theme/ThemePalette.ts, src/render/) and by Blender (tools/blender/studio/looks.py, tools/blender/lookdev/craft_pass.py). Colours are sRGB hex. 'dark' scales the base look the way the approved craft-pass frame does (docs/art/craft-pass/craft.jpg); 'depth' is its per-layer haze and parallax speed.",
+  "id": "B",
+  "name": "Ember Dark",
+  "sky": [
+    [0.0, "#05080C"],
+    [0.2, "#0B121A"],
+    [0.3, "#1E2A36"],
+    [0.38, "#33414F"],
+    [0.6, "#36444F"],
+    [0.76, "#2A3644"],
+    [1.0, "#141C24"]
+  ],
+  "skyB1a": [
+    [0.0, "#04070B"],
+    [0.38, "#0A131A"],
+    [0.56, "#13303A"],
+    [0.64, "#1C4048"],
+    [0.72, "#132A31"],
+    [1.0, "#091317"]
+  ],
+  "star": {
+    "pos": [0.2, 0.2],
+    "radius": 28,
+    "core": "#FFF7E4",
+    "glow": "#FFC877",
+    "key": "#FFD9A0",
+    "glowStrength": 1.05,
+    "glowRadius": 560,
+    "haze": 0.1,
+    "rays": 0.06
+  },
+  "stars": { "density": 0.0009, "brightness": 0.55 },
+  "dark": {
+    "exposure": -0.12,
+    "vignette": 0.45,
+    "shafts": 0.45,
+    "starGlow": 0.55,
+    "starHaze": 0.4,
+    "rays": 0.03,
+    "kesRim": 0.72
+  },
+  "depth": [
+    { "layer": "horizon", "haze": "#3A4858", "amount": 0.9, "factor": 0.06 },
+    { "layer": "far", "haze": "#354353", "amount": 0.84, "factor": 0.12 },
+    { "layer": "giant", "haze": "#334155", "amount": 0.9, "factor": 0.1 },
+    { "layer": "mid", "haze": "#2C394A", "amount": 0.72, "factor": 0.22 },
+    { "layer": "wreck", "haze": "#283546", "amount": 0.64, "factor": 0.28 },
+    { "layer": "near", "haze": "#1E293B", "amount": 0.52, "factor": 0.45 },
+    { "layer": "play", "haze": "#10161D", "amount": 0.08, "factor": 1.0 },
+    { "layer": "front", "haze": "#06080B", "amount": 0.62, "factor": 1.15 },
+    { "layer": "fore", "haze": "#06080B", "amount": 0.93, "factor": 1.5 }
+  ],
+  "mist": [
+    { "after": "horizon", "color": "#42515F", "top": 0.45, "amount": 0.3 },
+    { "after": "far", "color": "#3A4859", "top": 0.5, "amount": 0.3 },
+    { "after": "mid", "color": "#2E3B4B", "top": 0.56, "amount": 0.32 },
+    { "after": "wreck", "color": "#2A3747", "top": 0.62, "amount": 0.3 },
+    { "after": "near", "color": "#1C2733", "top": 0.72, "amount": 0.3 }
+  ],
+  "groundFog": { "top": 0.55, "strength": 0.7 },
+  "fog": {
+    "color": "#0F2229",
+    "far": 0.72,
+    "mid": 0.5,
+    "near": 0.27,
+    "play": 0.03,
+    "groundColor": "#18363F",
+    "ground": 0.62,
+    "groundTop": 0.6
+  },
+  "shafts": { "color": "#FFC97A", "intensity": 0.2, "count": 6 },
+  "motes": { "color": "#FFE3B0", "count": 70, "near": 14, "alpha": 0.5 },
+  "rim": { "color": "#FFD9A0", "amount": 0.5, "width": 2.0 },
+  "grade": {
+    "exposure": 0.0,
+    "contrast": 1.12,
+    "saturation": 0.85,
+    "lift": [0.0, 0.01, 0.015],
+    "gain": [1.02, 1.0, 0.98],
+    "vignette": 0.5,
+    "grain": 0.012,
+    "bloom": 0.55,
+    "bloomAt": 0.7
+  },
+  "foreground": { "color": "#030506", "blur": 7 },
+  "rock": {
+    "dark": "#14181B",
+    "mid": "#21272B",
+    "top": "#4D5653",
+    "lichen": "#1E3330",
+    "cold": ["#0C1116", "#131A21", "#222B34"],
+    "edge": "#3A4652",
+    "moss": "#122421"
+  },
+  "crystal": { "body": "#0C2F31", "glow": "#3FE0C8", "edge": "#2A7A73" },
+  "metal": { "hull": "#383D42", "dark": "#2F3439", "grate": "#3C4248" },
+  "light": { "lamp": "#FF9E3D", "fire": "#FF9A4A", "eye": "#FFD45A" },
+  "semantic": { "accent": "#4FF0D8", "danger": "#FF3B2E", "shard": "#FFC24A", "core": "#A855F7" },
+  "slots": ["#C08A62", "#62A8FF", "#ECE3D0", "#93D36A"],
+  "cvd": {
+    "protanopia": {
+      "accent": "#2EF3E9",
+      "danger": "#FF352B",
+      "currencyShard": "#FFC43D",
+      "currencyCore": "#A855F7"
+    },
+    "deuteranopia": {
+      "accent": "#4FF0D8",
+      "danger": "#CA4F45",
+      "currencyShard": "#FFE610",
+      "currencyCore": "#A855F7"
+    },
+    "tritanopia": {
+      "accent": "#4EF0D8",
+      "danger": "#FF3B2E",
+      "currencyShard": "#FFDD69",
+      "currencyCore": "#A454F8"
+    }
+  },
+  "ui": {
+    "bgDeep": "#05080C",
+    "bgPanel": "rgba(12, 19, 25, 0.8)",
+    "bgPanelOpaque": "#0C1319",
+    "bgRaised": "#16212A",
+    "backdrop": "rgba(5, 8, 12, 0.55)",
+    "stroke": "rgba(120, 146, 156, 0.32)",
+    "strokeHigh": "#9AABB0",
+    "textPrimary": "#EAF2F2",
+    "textSecondary": "#9AABB0",
+    "accentInk": "#05080C",
+    "warning": "#FF9E3D",
+    "success": "#7BD88F"
+  }
+}

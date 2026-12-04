@@ -18,7 +18,7 @@ function bar(width: number, height: number): { track: HTMLElement; fill: HTMLEle
     width: `${String(width)}px`,
     height: `${String(height)}px`,
     borderRadius: `${String(UiTokens.radius.pill)}px`,
-    background: 'rgba(8, 11, 26, 0.72)',
+    background: 'rgba(5, 8, 12, 0.72)',
     border: `1px solid ${UiTokens.stroke}`,
     overflow: 'hidden',
     boxSizing: 'border-box',
@@ -161,7 +161,7 @@ export class HudView {
     const hc = this.highContrast;
     this.root.dataset['contrast'] = hc ? 'high' : 'normal';
     for (const track of this.tracks) {
-      track.style.background = hc ? '#000000' : 'rgba(8, 11, 26, 0.72)';
+      track.style.background = hc ? '#000000' : 'rgba(5, 8, 12, 0.72)';
       track.style.border = hc ? `2px solid ${UiTokens.textPrimary}` : `1px solid ${UiTokens.stroke}`;
     }
     this.shieldFill.style.background = c.accent;

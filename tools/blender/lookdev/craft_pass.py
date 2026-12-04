@@ -42,7 +42,7 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from studio import comp as K, shapes as S, stage  # noqa: E402
-from studio.looks import LOOKS  # noqa: E402
+from studio.looks import LOOKS, TOKENS  # noqa: E402
 
 import craft  # noqa: E402
 import custodian  # noqa: E402
@@ -63,23 +63,21 @@ MIST = 0.1
 # Owner (v3): dark like Inside, Limbo, Little Nightmares and Dread, but the darkness comes from cold fog
 # between the depth layers (as in the pale look A test), not a black vignette over everything. Each layer
 # sinks deeper into a cool slate haze the further away it is; the dim Heartstar glows through the fog.
-# Comp only: look B itself (and the engine palette) is unchanged until the owner OKs it.
-DEPTH = {  # layer: (haze colour, amount, parallax speed relative to the gameplay plane); back to front
-    'horizon': ('#3A4858', 0.9, 0.06), 'far': ('#354353', 0.84, 0.12), 'giant': ('#334155', 0.9, 0.1),
-    'mid': ('#2C394A', 0.72, 0.22), 'wreck': ('#283546', 0.64, 0.28), 'near': ('#1E293B', 0.52, 0.45),
-    'play': ('#10161D', 0.08, 1.0), 'front': ('#06080B', 0.62, 1.15), 'fore': ('#06080B', 0.93, 1.5),
-}
+# Approved by the owner (Step 2); the engine draws the same layers with the same values (B1b).
+# The per-layer haze, sky, darkness and eye colour live in the shared style tokens (src/theme/style-tokens.json),
+# which the game reads too (B1b).
+DEPTH = {d['layer']: (d['haze'], d['amount'], d['factor']) for d in TOKENS['depth']}  # back to front
 BACKGROUND = ('horizon', 'far', 'mid', 'wreck', 'near')  # with the sky and the three front layers: nine depth
                                                          # layers in all (spec 9.3 asks 5+); the old walking giant
                                                          # is replaced by the world moment's titan (owner)
 TITAN_POSES = 8
 LOOKS_AT = (('look_l1', -30, -8), ('look_l2', -62, -14), ('look_r1', 18, 5), ('look_r2', 34, 9))
-EYE = '#FFD45A'  # the eyes: a dim warm yellow (never the danger red; far, small and fogged, never a pickup)
+EYE = TOKENS['light']['eye']  # the eyes: a dim warm yellow (never the danger red; far, small and fogged, never a pickup)
 COLD = (0.84, 0.93, 1.06)
-SKY = [(0.0, '#05080C'), (0.2, '#0B121A'), (0.3, '#1E2A36'), (0.38, '#33414F'), (0.6, '#36444F'), (0.76, '#2A3644'),
-       (1.0, '#141C24')]
-DARK = {'exposure': -0.12, 'vignette': 0.45, 'shafts': 0.45, 'star_glow': 0.55, 'star_haze': 0.4, 'rays': 0.03,
-        'kes_rim': 0.72}
+SKY = [tuple(stop) for stop in TOKENS['sky']]
+_D = TOKENS['dark']
+DARK = {'exposure': _D['exposure'], 'vignette': _D['vignette'], 'shafts': _D['shafts'], 'star_glow': _D['starGlow'],
+        'star_haze': _D['starHaze'], 'rays': _D['rays'], 'kes_rim': _D['kesRim']}
 B1A = os.path.join(ROOT, 'docs', 'art', 'look-lock', 'look-B-v2.png')
 
 # The burst event, frame by frame: (crystal stage, glow, crack, fragment time s or None, flash W).
@@ -264,10 +262,10 @@ def background(paths, anchors, scale, shift=0.0, insert=None):
     sc = scale
     H, W = int(stage.FRAME_H * sc), int(stage.FRAME_W * sc)
     frame = np.roll(heartstar(look, H, W), int(round(-shift * 0.03)), axis=1)  # the sky barely moves
-    gf = ST.ground_fog(H, W, 0.55, 0.7)
+    gf = ST.ground_fog(H, W, TOKENS['groundFog']['top'], TOKENS['groundFog']['strength'])
     air = K.blur(frame[..., :3], 40 * sc)
-    sheets = {'horizon': ('#42515F', 0.45, 0.3, 2), 'far': ('#3A4859', 0.5, 0.3, 3), 'mid': ('#2E3B4B', 0.56, 0.32, 5),
-              'wreck': ('#2A3747', 0.62, 0.3, 7), 'near': ('#1C2733', 0.72, 0.3, 9)}
+    seeds = {'horizon': 2, 'far': 3, 'mid': 5, 'wreck': 7, 'near': 9}
+    sheets = {s_['after']: (s_['color'], s_['top'], s_['amount'], seeds[s_['after']]) for s_ in TOKENS['mist']}
     for name in BACKGROUND:
         color, amount, speed = DEPTH[name]
         dx = -shift * speed

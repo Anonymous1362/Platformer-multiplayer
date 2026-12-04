@@ -1,4 +1,4 @@
-# Cosmic Drift: Roadmap (v2, 2026-11-28)
+# Cosmic Drift: Roadmap (v3, 2026-11-29)
 
 The owner's order of work after Pass 2B. The spec's owner amendments are in `docs/MASTER_SPEC.md` §0.8; status lives in `docs/PROGRESS.md`.
 
@@ -35,8 +35,8 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 ### Phase B: the look (Art & UI B)
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
-| 2 | ✅ **Craft pass** (images, in docs/art/craft-pass/; v5: you approved v4 (real rock, nine foggy parallax layers, dim sun, Kes in dusk, athletic stance); the far giant became the thing in the fog with its world moment preview (eyes in the fog, "...What was that?"), which Step 12 builds into the game; waiting for your OK): first version had a designed platform in 2 finishes, rocks and shards in front, male Kes in darker B0 colours, crystal flicker and burst, idle GIF, Gemini's fixes. **You pick.** | Max | No |
-| 3 | **B1b engine proof:** the real game in the new look, with a video | Extra (Max if stuck) | No |
+| 2 | ✅ **Craft pass** (images, in docs/art/craft-pass/; v5: you approved v4 (real rock, nine foggy parallax layers, dim sun, Kes in dusk, athletic stance); the far giant became the thing in the fog with its world moment preview (eyes in the fog, "...What was that?"), which Step 12 builds into the game; approved 2026-11-29): first version had a designed platform in 2 finishes, rocks and shards in front, male Kes in darker B0 colours, crystal flicker and burst, idle GIF, Gemini's fixes. | Max | No |
+| 3 | ▶ **B1b engine proof** (in progress): the real game in the new look, with a video | Extra (Max if stuck) | No |
 | 4 | B2a characters: male Kes model and rig, smooth animations (idle 16, run 16, …), Crawler | Extra | **Yes** |
 | 5 | B2b environment kit (tile variants, rocks, crystals, wreck, pylon) and ambient life (mites, giant, smoke) | Extra | **Yes** |
 | 6 | B2c effects and post: rim, fog, shafts, crystal system, shard flight, enemy debris | Extra | **Yes** |

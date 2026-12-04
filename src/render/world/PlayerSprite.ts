@@ -3,53 +3,73 @@ import { Ticks } from '../../core/GameConfig';
 import type { PlayerState } from '../../core/SimulationTypes';
 import { Palette, slotColor } from '../../theme/ThemePalette';
 import type { EntityFx } from '../fx/EntityFx';
+import { RimLightFilter } from '../fx/RimLight';
 import { Depth } from './Depth';
+import { RIM } from './LookB';
 import type { RenderPose } from './Poses';
 import { heroFrame, sheetScale } from './SpriteSheets';
 
 /**
- * One astronaut from the hero frame sheet: a rim-light layer tinted by the planet (spec 9.3), the body,
- * the slot-colored accent layer (shoulder pads, chest band, knees), and a jetpack flame. Hit flash, hit-stop freeze, landing squash, and recoil come from the
- * effects; invulnerability blinks, or shows a steady outline under reduced motion.
+ * One player from the hero frame sheet: the body and the slot-coloured layer (shoulder pads, chest band,
+ * knees) in one container, lit by the screen-space rim toward the star (Art Bible §3; no all-round outline),
+ * and a jetpack flame in human-lamp amber. Hit flash, hit-stop freeze, landing squash and recoil come from
+ * the effects; invulnerability blinks, or shows a steady outline under reduced motion (a status cue, not
+ * lighting).
  */
 export class PlayerSprite {
-  private readonly rim: Phaser.GameObjects.Image;
+  private readonly body: Phaser.GameObjects.Container;
+  private readonly outline: Phaser.GameObjects.Image;
   private readonly suit: Phaser.GameObjects.Image;
   private readonly detail: Phaser.GameObjects.Image;
   private readonly scale: number;
   private readonly flame: Phaser.GameObjects.Image;
   private readonly color: number;
-  private readonly rimColor: number;
   private readonly reducedMotion: boolean;
+  private readonly rim: RimLightFilter | null;
   private pose: RenderPose = { x: 0, y: 0 };
 
-  constructor(scene: Phaser.Scene, slot: number, rimColor: number, reducedMotion: boolean) {
+  constructor(scene: Phaser.Scene, slot: number, reducedMotion: boolean, rim: boolean) {
     this.color = slotColor(slot);
-    this.rimColor = rimColor;
     this.reducedMotion = reducedMotion;
     this.flame = scene.add
       .image(0, 0, 'fx_glow')
       .setDepth(Depth.Players - 0.2)
-      .setTint(Palette.starlightGold)
+      .setTint(Palette.lamp)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setVisible(false);
-    this.rim = scene.add
+    this.outline = scene.add
       .image(0, 0, 'char_hero', '0')
       .setOrigin(0.5, 1)
-      .setDepth(Depth.Players - 0.1);
-    this.suit = scene.add.image(0, 0, 'char_hero', '0').setOrigin(0.5, 1).setDepth(Depth.Players);
+      .setDepth(Depth.Players - 0.1)
+      .setTint(0xffffff)
+      .setTintMode(Phaser.TintModes.FILL)
+      .setVisible(false);
+    this.suit = scene.add.image(0, 0, 'char_hero', '0').setOrigin(0.5, 1);
+    this.detail = scene.add.image(0, 0, 'char_hero_accent', '0').setOrigin(0.5, 1);
+    this.body = scene.add.container(0, 0, [this.suit, this.detail]).setDepth(Depth.Players);
     this.scale = sheetScale(scene.textures, 'char_hero');
-    this.detail = scene.add
-      .image(0, 0, 'char_hero_accent', '0')
-      .setOrigin(0.5, 1)
-      .setDepth(Depth.Players + 0.1);
+    this.rim = rim ? PlayerSprite.attachRim(this.body, scene.cameras.main) : null;
+  }
+
+  /** Adds the rim filter to a game object, or returns null where filters are unavailable. */
+  static attachRim(
+    target: Phaser.GameObjects.Container | Phaser.GameObjects.Image,
+    camera: Phaser.Cameras.Scene2D.Camera,
+  ): RimLightFilter | null {
+    target.enableFilters();
+    const list = target.filters?.internal;
+    if (!list) return null;
+    const filter = new RimLightFilter(camera, RIM.color, RIM.amount, RIM.widthU * 2);
+    list.add(filter);
+    return filter;
   }
 
   get current(): RenderPose {
     return this.pose;
   }
 
-  update(pose: RenderPose, p: PlayerState, fx: EntityFx, timeMs: number): void {
+  /** `light` is the star's position in world space (the rim faces it). */
+  update(pose: RenderPose, p: PlayerState, fx: EntityFx, timeMs: number, light: RenderPose): void {
     if (!fx.frozen(p.id)) this.pose = pose; // hit-stop holds the last drawn pose
     const facingLeft = p.facing < 0;
     const x = this.pose.x - p.facing * fx.recoil(p.id);
@@ -68,13 +88,12 @@ export class PlayerSprite {
     const flip = p.mode === 'wallSlide' && p.wallSide !== 0 ? p.wallSide < 0 : facingLeft;
     const frame = heroFrame(p, timeMs);
     const k = this.scale;
-    for (const img of [this.suit, this.detail, this.rim]) img.setFrame(frame);
+    this.body.setPosition(x, this.pose.y).setAlpha(alpha);
     for (const img of [this.suit, this.detail]) {
       img
-        .setPosition(x, this.pose.y)
+        .setFrame(frame)
         .setScale(sx * k, sy * k)
-        .setFlipX(flip)
-        .setAlpha(alpha);
+        .setFlipX(flip);
     }
     if (flash) {
       this.suit.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
@@ -83,17 +102,19 @@ export class PlayerSprite {
       this.suit.clearTint();
       this.detail.setTint(this.color).setTintMode(Phaser.TintModes.MULTIPLY);
     }
+    this.rim?.aim(x, this.pose.y - 52, light.x, light.y);
 
-    // Rim light: a slightly larger silhouette behind the suit, nudged toward the back. Under reduced
-    // motion, invulnerability shows as a steady white outline instead of a blink.
+    // Under reduced motion, invulnerability shows as a steady white outline instead of a blink.
     const outline = invuln && this.reducedMotion;
-    this.rim
-      .setPosition(x + (flip ? 1.5 : -1.5), this.pose.y + 1)
-      .setScale(sx * k * (outline ? 1.1 : 1.05), sy * k * (outline ? 1.06 : 1.03))
-      .setFlipX(flip)
-      .setTint(outline ? 0xffffff : this.rimColor)
-      .setTintMode(Phaser.TintModes.FILL)
-      .setAlpha(alpha * (outline ? 0.95 : 0.55));
+    this.outline.setVisible(outline);
+    if (outline) {
+      this.outline
+        .setFrame(frame)
+        .setPosition(x, this.pose.y + 1)
+        .setScale(sx * k * 1.1, sy * k * 1.06)
+        .setFlipX(flip)
+        .setAlpha(alpha * 0.95);
+    }
 
     const flameOn = p.jetpacking && p.mode !== 'dead';
     this.flame.setVisible(flameOn);

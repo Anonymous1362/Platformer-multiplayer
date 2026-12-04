@@ -3,14 +3,18 @@ import { GameConfig } from '../../core/GameConfig';
 import { groundDistance } from '../../core/Ground';
 import type { Level } from '../../core/level/LevelTypes';
 import type { WorldState } from '../../core/SimulationTypes';
-import { Palette, PlanetRim, DEFAULT_WORLD_COLORS, type WorldColors } from '../../theme/ThemePalette';
+import { Palette, DEFAULT_WORLD_COLORS, type WorldColors } from '../../theme/ThemePalette';
 import type { EntityFx, SpriteSnapshot } from '../fx/EntityFx';
+import type { RimLightFilter } from '../fx/RimLight';
 import { Depth } from './Depth';
 import { PlayerSprite } from './PlayerSprite';
 import { lerpPose, type PrevPoses, type RenderPose } from './Poses';
 import { SpritePool } from './SpritePool';
 import { sheetScale } from './SpriteSheets';
 import { TerrainView } from './TerrainView';
+
+/** Per-foot contact shadows (Art Bible §3): feet sit this far either side of the centre line. */
+const FOOT_SPREAD_U = 9;
 
 const PK = GameConfig.pickups;
 const PLAYER = GameConfig.player.colliderU;
@@ -22,10 +26,16 @@ const CRAWLER_FRAMES = 8;
 /** Crawler walk cycle rate (frames per second) while it moves. */
 const CRAWLER_FPS = 12;
 
+function scaleColor(c: number, k: number): number {
+  const ch = (shift: number): number => Math.round(((c >> shift) & 0xff) * k) << shift;
+  return ch(16) | ch(8) | ch(0);
+}
+
 /**
- * Draws a level and its bodies in the Neo-Celestial style (spec 9). Static geometry is built once;
- * entities use pooled sprites keyed by entity ID; positions are interpolated with the render alpha,
- * which never touches the simulation (spec 13.7).
+ * Draws a level and its bodies in look B (Art Bible): the rock terrain, catwalk platforms, contact shadows
+ * (a soft pool plus a dark core under each foot), and pooled sprites keyed by entity ID, lit by the
+ * screen-space rim toward the star. Positions are interpolated with the render alpha, which never touches
+ * the simulation (spec 13.7).
  */
 export class LevelView {
   private readonly level: Level;
@@ -41,6 +51,7 @@ export class LevelView {
   private readonly reducedMotion: boolean;
   private readonly colors: WorldColors;
   private readonly crawlerScale: number;
+  private readonly enemyRims = new Map<Phaser.GameObjects.Image, RimLightFilter>();
   private readonly shardScale: number;
   private markerKey = '';
   private shadowId = 0;
@@ -51,22 +62,24 @@ export class LevelView {
     world: WorldState,
     reducedMotion: boolean,
     colors: WorldColors = DEFAULT_WORLD_COLORS,
+    rim = true,
   ) {
     this.colors = colors;
     this.level = level;
     this.reducedMotion = reducedMotion;
-    const rim = PlanetRim[level.planet];
     this.terrain = new TerrainView(scene, level, colors.danger);
     this.markers = scene.add.graphics().setDepth(Depth.Markers);
 
     level.platforms.forEach((def) => {
       const g = scene.add.graphics().setDepth(Depth.TerrainFront);
-      const r = Math.min(10, def.h / 2);
-      g.fillStyle(Palette.abyssalNavy, 0.9).fillRoundedRect(4, -10, def.w - 8, def.h, r); // back face
-      g.fillStyle(Palette.titaniumGunmetal, 1).fillRoundedRect(0, 0, def.w, def.h, r);
-      g.fillStyle(Palette.coolSteel, 0.9).fillRect(6, 3, def.w - 12, 3); // lit lip
-      g.fillStyle(def.oneWay ? rim : Palette.coolSteel, 0.95).fillRect(6, 0, def.w - 12, 3);
-      g.fillStyle(Palette.starlightGold, 0.8).fillCircle(def.w / 2, def.h / 2 + 2, 3); // drive light
+      if (def.oneWay) {
+        TerrainView.catwalk(g, 0, 0, def.w, false); // a hovering catwalk section (reads thin)
+      } else {
+        g.fillStyle(Palette.metalDark, 1).fillRect(0, 0, def.w, def.h);
+        g.fillStyle(Palette.hull, 1).fillRect(0, 2, def.w, Math.max(2, def.h - 6));
+        g.fillStyle(Palette.rockEdge, 1).fillRect(0, 0, def.w, 2); // lit top edge
+      }
+      g.fillStyle(Palette.lamp, 0.85).fillCircle(def.w / 2, Math.max(14, def.h) + 4, 2.5); // drive lamp
       this.platforms.push(g);
     });
 
@@ -74,14 +87,16 @@ export class LevelView {
     this.shardScale = sheetScale(scene.textures, 'pickup_shard');
     this.shadows = new SpritePool(scene, 'fx_shadow', 40, (img) => img.setDepth(Depth.Shadows));
     this.shards = new SpritePool(scene, 'pickup_shard', 24, (img) => img.setDepth(Depth.Pickups));
-    this.enemies = new SpritePool(scene, 'enemy_crawler', 4, (img) =>
-      img.setOrigin(0.5, 1).setDepth(Depth.Enemies),
-    );
+    this.enemies = new SpritePool(scene, 'enemy_crawler', 4, (img) => {
+      img.setOrigin(0.5, 1).setDepth(Depth.Enemies);
+      const filter = rim ? PlayerSprite.attachRim(img, scene.cameras.main) : null;
+      if (filter) this.enemyRims.set(img, filter);
+    });
     this.bolts = new SpritePool(scene, 'fx_bolt', 16, (img) =>
       img.setOrigin(1, 0.5).setDepth(Depth.Projectiles).setBlendMode(Phaser.BlendModes.ADD),
     );
     this.alerts = scene.add.graphics().setDepth(Depth.Fx);
-    for (const p of world.players) this.players.push(new PlayerSprite(scene, p.slot, rim, reducedMotion));
+    for (const p of world.players) this.players.push(new PlayerSprite(scene, p.slot, reducedMotion, rim));
   }
 
   /** Slab side faces follow the camera (spec 9.3). */
@@ -115,10 +130,10 @@ export class LevelView {
     const flagH = PK.checkpointU.height;
     this.level.checkpoints.forEach((cp, i) => {
       const on = world.run.checkpointsReached[i] === 1;
-      const lamp = on ? this.colors.accent : Palette.coolSteel;
-      g.fillStyle(Palette.slateHull, 1).fillRoundedRect(cp.x - 18, cp.y - 10, 36, 10, 4); // base
-      g.fillStyle(Palette.titaniumGunmetal, 1).fillRoundedRect(cp.x - 6, cp.y - flagH, 12, flagH - 8, 5);
-      g.fillStyle(Palette.coolSteel, 0.8).fillRect(cp.x - 6, cp.y - flagH + 6, 3, flagH - 20); // lit edge
+      const lamp = on ? this.colors.accent : Palette.rockTop;
+      g.fillStyle(Palette.rockMid, 1).fillRoundedRect(cp.x - 18, cp.y - 10, 36, 10, 4); // base
+      g.fillStyle(Palette.hull, 1).fillRoundedRect(cp.x - 6, cp.y - flagH, 12, flagH - 8, 5);
+      g.fillStyle(Palette.rockTop, 0.8).fillRect(cp.x - 6, cp.y - flagH + 6, 3, flagH - 20); // lit edge
       g.fillStyle(lamp, on ? 0.35 : 0.15).fillCircle(cp.x, cp.y - flagH + 6, 20);
       g.fillStyle(lamp, 1).fillCircle(cp.x, cp.y - flagH + 6, 9);
     });
@@ -133,15 +148,15 @@ export class LevelView {
         h,
         w / 2,
       );
-      g.lineStyle(10, Palette.abyssalNavy, 0.9).strokeRoundedRect(exit.x - w / 2, exit.y - h, w, h, w / 2);
+      g.lineStyle(10, Palette.rockDark, 0.9).strokeRoundedRect(exit.x - w / 2, exit.y - h, w, h, w / 2);
       g.lineStyle(5, done ? this.colors.shard : this.colors.core, 1);
       g.strokeRoundedRect(exit.x - w / 2, exit.y - h, w, h, w / 2);
     }
   }
 
-  private shadow(x: number, bottomY: number, halfWidth: number, size: number, world: WorldState): void {
+  private shadow(x: number, bottomY: number, halfWidth: number, size: number, world: WorldState): number {
     const d = groundDistance(this.level, world.platforms, x, bottomY, halfWidth, SHADOW_RANGE_U);
-    if (d === null) return;
+    if (d === null) return 0;
     const k = 1 - d / SHADOW_RANGE_U;
     this.shadowId += 1;
     const { image } = this.shadows.acquire(this.shadowId);
@@ -149,10 +164,34 @@ export class LevelView {
       .setPosition(x, bottomY + d - 2)
       .setScale(size * (0.55 + 0.45 * k), size * (0.55 + 0.45 * k))
       .setAlpha(0.75 * k);
+    return k;
+  }
+
+  /** A soft pool plus a tight dark core under each foot (Art Bible §3), fading with height. */
+  private feetShadow(x: number, bottomY: number, facing: number, world: WorldState): void {
+    const k = this.shadow(x, bottomY, PLAYER.width / 2 - 6, 0.9, world);
+    if (k < 0.6) return; // airborne: the pool alone
+    const d =
+      groundDistance(this.level, world.platforms, x, bottomY, PLAYER.width / 2 - 6, SHADOW_RANGE_U) ?? 0;
+    for (const side of [-1, 1]) {
+      this.shadowId += 1;
+      const { image } = this.shadows.acquire(this.shadowId);
+      image
+        .setPosition(x + side * FOOT_SPREAD_U + facing * 2, bottomY + d - 1)
+        .setScale(0.26 * k, 0.42 * k)
+        .setAlpha(0.85 * k);
+    }
   }
 
   /** Draws one frame; returns the first player's pose for the camera. */
-  update(world: WorldState, prev: PrevPoses, alpha: number, fx: EntityFx, timeMs: number): RenderPose | null {
+  update(
+    world: WorldState,
+    prev: PrevPoses,
+    alpha: number,
+    fx: EntityFx,
+    timeMs: number,
+    light: RenderPose,
+  ): RenderPose | null {
     this.drawMarkers(world);
     world.platforms.forEach((p, i) => {
       const pose = lerpPose(prev.platforms[i], p, alpha);
@@ -193,9 +232,10 @@ export class LevelView {
       if (fx.flashing(e.id)) {
         image.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       } else if (windup || e.mode === 'attack') {
-        // Readable wind-up (spec O7): an amber glow that pulses (steady under reduced motion).
+        // Readable wind-up (spec O7): the danger colour pulses in (steady under reduced motion); the shape
+        // changes too (squash), so it reads without colour.
         const pulse = this.reducedMotion || e.mode === 'attack' ? 1 : 0.55 + 0.45 * Math.sin(timeMs / 45);
-        const base = e.mode === 'attack' ? 0x90103c : 0x904010;
+        const base = scaleColor(this.colors.danger, e.mode === 'attack' ? 0.62 : 0.5);
         const r = Math.round(((base >> 16) & 0xff) * pulse);
         const gg = Math.round(((base >> 8) & 0xff) * pulse);
         const b = Math.round((base & 0xff) * pulse);
@@ -204,7 +244,7 @@ export class LevelView {
         image.clearTint();
       }
       if (e.mode === 'alert') {
-        g.fillStyle(Palette.starlightGold, 1).fillRoundedRect(
+        g.fillStyle(this.colors.danger, 1).fillRoundedRect(
           image.x - 4,
           image.y - CRAWLER.height - 52,
           8,
@@ -213,6 +253,7 @@ export class LevelView {
         );
         g.fillCircle(image.x, image.y - CRAWLER.height - 20, 5);
       }
+      this.enemyRims.get(image)?.aim(image.x, image.y - CRAWLER.height / 2, light.x, light.y);
       if (!e.asleep) this.shadow(image.x, image.y, CRAWLER.width / 2 - 8, 1, world);
     }
     this.enemies.end();
@@ -229,10 +270,9 @@ export class LevelView {
     this.players.forEach((sprite, i) => {
       const p = world.players[i];
       if (!p) return;
-      sprite.update(lerpPose(prev.entities.get(p.id), p, alpha), p, fx, timeMs);
+      sprite.update(lerpPose(prev.entities.get(p.id), p, alpha), p, fx, timeMs, light);
       if (i === 0) focus = sprite.current;
-      if (p.mode !== 'dead')
-        this.shadow(sprite.current.x, sprite.current.y, PLAYER.width / 2 - 6, 0.9, world);
+      if (p.mode !== 'dead') this.feetShadow(sprite.current.x, sprite.current.y, p.facing, world);
     });
     this.shadows.end();
     return focus;

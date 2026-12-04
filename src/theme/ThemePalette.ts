@@ -1,62 +1,90 @@
 import type { CvdMode } from './Cvd';
-/** Palette tokens (spec section 9.2). Phaser uses these numbers. */
-export const Palette = {
-  deepCosmos: 0x080b1a,
-  abyssalNavy: 0x0f172a,
-  slateHull: 0x1e293b,
-  titaniumGunmetal: 0x334155,
-  coolSteel: 0x64748b,
-  electricCyan: 0x00f5d4,
-  starlightGold: 0xffb703,
-  nebulaViolet: 0xa855f7,
-  neonCrimson: 0xff2a85,
-  magmaAmber: 0xfb923c,
-} as const;
+import tokens from './style-tokens.json';
 
-/** Planet rim tints (spec section 9.2). */
-export const PlanetRim = {
-  kepler: 0x00f5d4,
-  vulcanis: 0xf97316,
-  cryos: 0x7dd3fc,
-  aether: 0xc084fc,
-  obsidian: 0xff2a85,
-} as const;
+/**
+ * Look B "Ember Dark" (docs/ART_BIBLE.md §2; it replaced spec 9.2 by ADR). Every value comes from
+ * `style-tokens.json`, the one style file the game and Blender both read, so the engine and the lookdev
+ * frames can never drift apart. Never hard-code colours elsewhere: use these modules.
+ */
+export const StyleTokens = tokens;
 
-const SLOT_COLORS = [
-  Palette.electricCyan,
-  Palette.starlightGold,
-  Palette.nebulaViolet,
-  Palette.magmaAmber,
-] as const;
-
-/** The color that identifies a player slot (suit tint, effects). */
-export function slotColor(slot: number): number {
-  return SLOT_COLORS[slot % SLOT_COLORS.length] ?? Palette.electricCyan;
+/** `#RRGGBB` -> `0xRRGGBB`. */
+export function hexNumber(hex: string): number {
+  return Number.parseInt(hex.replace('#', ''), 16);
 }
 
-/** Semantic UI tokens (spec section 8.2). The DOM uses these strings. */
-export const UiTokens = {
-  bgDeep: '#080B1A',
-  bgPanel: 'rgba(15, 23, 42, 0.78)',
-  bgPanelOpaque: '#0F172A',
-  stroke: 'rgba(100, 116, 139, 0.35)',
-  textPrimary: '#E2E8F0',
-  textSecondary: '#94A3B8',
-  accent: '#00F5D4',
-  currencyShard: '#FFB703',
-  currencyCore: '#A855F7',
-  danger: '#FF2A85',
-  warning: '#FB923C',
-  radius: { xs: 6, sm: 10, md: 14, lg: 20, xl: 28, pill: 999 },
-  shadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
-} as const;
-
-/** `0x00f5d4` -> `#00F5D4`. */
+/** `0x4ff0d8` -> `#4FF0D8`. */
 export function cssHex(color: number): string {
   return `#${(color & 0xffffff).toString(16).padStart(6, '0').toUpperCase()}`;
 }
 
-/** The four semantic colors the colorblind palettes swap (spec 8.6, 9.2). */
+const zenith = tokens.sky[0]?.[1];
+
+/** World colours as Phaser numbers (Art Bible §2). Red is for threats only; gold is for pickups only. */
+export const Palette = {
+  /** The sky's zenith: the clear colour behind everything. */
+  night: hexNumber(typeof zenith === 'string' ? zenith : tokens.ui.bgDeep),
+  rockDark: hexNumber(tokens.rock.dark),
+  rockMid: hexNumber(tokens.rock.mid),
+  /** Lit walkable tops (lighter than faces, Art Bible §7.4). */
+  rockTop: hexNumber(tokens.rock.top),
+  /** The cool slate highlight on a broken edge. */
+  rockEdge: hexNumber(tokens.rock.edge),
+  lichen: hexNumber(tokens.rock.lichen),
+  crystalBody: hexNumber(tokens.crystal.body),
+  crystalGlow: hexNumber(tokens.crystal.glow),
+  crystalEdge: hexNumber(tokens.crystal.edge),
+  hull: hexNumber(tokens.metal.hull),
+  metalDark: hexNumber(tokens.metal.dark),
+  grate: hexNumber(tokens.metal.grate),
+  /** Human light: lamps, beacons, jetpack flame. */
+  lamp: hexNumber(tokens.light.lamp),
+  fire: hexNumber(tokens.light.fire),
+  starCore: hexNumber(tokens.star.core),
+  starGlow: hexNumber(tokens.star.glow),
+  /** The Heartstar's key light: rims and shafts. */
+  starKey: hexNumber(tokens.star.key),
+  /** Friendly tech: ORRIN, the visor line, the UI accent. */
+  tech: hexNumber(tokens.semantic.accent),
+  danger: hexNumber(tokens.semantic.danger),
+  shard: hexNumber(tokens.semantic.shard),
+  core: hexNumber(tokens.semantic.core),
+  fog: hexNumber(tokens.fog.color),
+  groundFog: hexNumber(tokens.fog.groundColor),
+  mote: hexNumber(tokens.motes.color),
+  shaft: hexNumber(tokens.shafts.color),
+} as const;
+
+const SLOT_COLORS: readonly number[] = tokens.slots.map(hexNumber);
+
+/** The colour that identifies a player slot (suit stripes, effects); never the danger red or the gold. */
+export function slotColor(slot: number): number {
+  return SLOT_COLORS[slot % SLOT_COLORS.length] ?? Palette.tech;
+}
+
+/** Semantic UI tokens (spec section 8.2). The DOM uses these strings; tokens.css mirrors them. */
+export const UiTokens = {
+  bgDeep: tokens.ui.bgDeep,
+  bgPanel: tokens.ui.bgPanel,
+  bgPanelOpaque: tokens.ui.bgPanelOpaque,
+  bgRaised: tokens.ui.bgRaised,
+  backdrop: tokens.ui.backdrop,
+  stroke: tokens.ui.stroke,
+  strokeHigh: tokens.ui.strokeHigh,
+  textPrimary: tokens.ui.textPrimary,
+  textSecondary: tokens.ui.textSecondary,
+  accent: tokens.semantic.accent,
+  accentInk: tokens.ui.accentInk,
+  currencyShard: tokens.semantic.shard,
+  currencyCore: tokens.semantic.core,
+  danger: tokens.semantic.danger,
+  warning: tokens.ui.warning,
+  success: tokens.ui.success,
+  radius: { xs: 6, sm: 10, md: 14, lg: 20, xl: 28, pill: 999 },
+  shadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
+} as const;
+
+/** The four semantic colors the colorblind palettes swap (spec 8.6, Art Bible §2). */
 export interface SemanticColors {
   readonly accent: string;
   readonly danger: string;
@@ -74,17 +102,13 @@ export const DEFAULT_SEMANTIC: SemanticColors = {
 };
 
 /**
- * Colorblind alternates (spec 9.2). Under the Machado 2009 simulation of each deficiency every pair
- * differs by CIEDE2000 ≥ 30 (the spec asks for ≥ 20; 30 leaves room for milder and stronger forms),
- * each color keeps ≥ 4.5:1 contrast on `bg.deep`, and the values stay close to the defaults. Chosen
- * by search; checked by tests/unit/cvd.test.ts. The default palette fails protanopia
- * (danger vs core ΔE 18.8).
+ * Colorblind alternates (Art Bible §2, re-derived for look B by `tools/palette/cvd-search.ts`). Under
+ * the Machado 2009 simulation of each deficiency every pair differs by CIEDE2000 ≥ 30 (the spec asks
+ * for ≥ 20; 30 leaves room for milder and stronger forms), each color keeps ≥ 4.5:1 contrast on
+ * `bg.deep`, and the values stay close to the defaults. Checked by tests/unit/cvd.test.ts. The default
+ * palette fails deuteranopia (danger vs shard).
  */
-export const CVD_PALETTES: Readonly<Record<CvdMode, SemanticColors>> = {
-  protanopia: { accent: '#66FFF0', danger: '#F25A78', currencyShard: '#FFB703', currencyCore: '#A855F7' },
-  deuteranopia: { accent: '#00FFE6', danger: '#DD3C6C', currencyShard: '#FFCC00', currencyCore: '#A855F7' },
-  tritanopia: { accent: '#00F5D4', danger: '#FF2A85', currencyShard: '#FFD633', currencyCore: '#975AF2' },
-};
+export const CVD_PALETTES: Readonly<Record<CvdMode, SemanticColors>> = tokens.cvd;
 
 export function semanticColors(mode: ColorblindMode): SemanticColors {
   return mode === 'off' ? DEFAULT_SEMANTIC : CVD_PALETTES[mode];
@@ -99,8 +123,12 @@ export interface WorldColors {
 }
 
 export function worldColors(s: SemanticColors): WorldColors {
-  const n = (hex: string): number => Number.parseInt(hex.replace('#', ''), 16);
-  return { accent: n(s.accent), danger: n(s.danger), shard: n(s.currencyShard), core: n(s.currencyCore) };
+  return {
+    accent: hexNumber(s.accent),
+    danger: hexNumber(s.danger),
+    shard: hexNumber(s.currencyShard),
+    core: hexNumber(s.currencyCore),
+  };
 }
 
 export const DEFAULT_WORLD_COLORS: WorldColors = worldColors(DEFAULT_SEMANTIC);

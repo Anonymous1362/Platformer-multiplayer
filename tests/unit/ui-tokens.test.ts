@@ -12,12 +12,15 @@ function token(name: string): string {
 
 const norm = (value: string): string => value.toLowerCase().replace(/\s+/g, '');
 
-describe('tokens.css matches ThemePalette (spec 8.2 contract)', () => {
+describe('tokens.css matches the look B style tokens (spec 8.2 contract)', () => {
   it('colors', () => {
     expect(token('bg-deep')).toBe(UiTokens.bgDeep.toLowerCase());
     expect(norm(token('bg-panel'))).toBe(norm(UiTokens.bgPanel));
     expect(token('bg-panel-opaque')).toBe(UiTokens.bgPanelOpaque.toLowerCase());
+    expect(token('bg-raised')).toBe(UiTokens.bgRaised.toLowerCase());
+    expect(norm(token('backdrop'))).toBe(norm(UiTokens.backdrop));
     expect(norm(token('stroke'))).toBe(norm(UiTokens.stroke));
+    expect(token('stroke-high')).toBe(UiTokens.strokeHigh.toLowerCase());
     expect(token('text-primary')).toBe(UiTokens.textPrimary.toLowerCase());
     expect(token('text-secondary')).toBe(UiTokens.textSecondary.toLowerCase());
     expect(token('accent')).toBe(UiTokens.accent.toLowerCase());
@@ -25,6 +28,8 @@ describe('tokens.css matches ThemePalette (spec 8.2 contract)', () => {
     expect(token('currency-core')).toBe(UiTokens.currencyCore.toLowerCase());
     expect(token('danger')).toBe(UiTokens.danger.toLowerCase());
     expect(token('warning')).toBe(UiTokens.warning.toLowerCase());
+    expect(token('success')).toBe(UiTokens.success.toLowerCase());
+    expect(token('accent-ink')).toBe(UiTokens.accentInk.toLowerCase());
     expect(token('focus')).toBe(UiTokens.accent.toLowerCase());
   });
 

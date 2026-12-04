@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import arenaJson from '../../content/levels/dev/test_arena.json?raw';
+import arenaDressing from '../../content/dressing/test_arena.json';
 import {
   BOOT_READY_EVENT,
   type GameServices,
@@ -32,7 +33,13 @@ import { fxPrefs, levelDifficulty } from '../settings/Derived';
 import { Particles } from '../render/fx/Particles';
 import { ScreenFx } from '../render/fx/ScreenFx';
 import { LevelView } from '../render/world/LevelView';
-import { ParallaxView } from '../render/world/ParallaxView';
+import { BackdropView } from '../render/world/BackdropView';
+import { CrystalField } from '../render/world/CrystalField';
+import { parseDressing } from '../render/world/Dressing';
+import { ForegroundView, type KeepClear } from '../render/world/ForegroundView';
+import { HEARTSTAR, lookFor } from '../render/world/LookB';
+import { PostChain } from '../render/fx/PostChain';
+import { registerRimLight } from '../render/fx/RimLight';
 import { capturePoses, type PrevPoses } from '../render/world/Poses';
 import { LEVEL_TEXTURES, PARALLAX_TEXTURES } from '../render/world/TextureKeys';
 import { Palette, UiTokens, semanticColors, worldColors } from '../theme/ThemePalette';
@@ -52,7 +59,11 @@ interface Run {
   readonly sim: WorldSimulation;
   readonly loop: FixedLoop;
   readonly view: LevelView;
-  readonly parallax: ParallaxView;
+  readonly backdrop: BackdropView;
+  readonly crystals: CrystalField;
+  readonly front: ForegroundView;
+  readonly post: PostChain;
+  readonly rim: boolean;
   readonly rig: CameraRig;
   readonly effects: Effects;
   readonly screen: ScreenFx;
@@ -174,13 +185,21 @@ export class LevelScene extends Phaser.Scene {
     const widthU = level.widthTiles * TILE;
     const heightU = level.heightTiles * TILE;
     const camera = this.cameras.main;
-    camera.setBackgroundColor(Palette.deepCosmos);
+    camera.setBackgroundColor(Palette.night);
     camera.setBounds(0, 0, widthU, heightU);
     this.layout();
 
-    const parallax = new ParallaxView(this, heightU, tier, {
+    // Look B (Art Bible): what this tier draws, and the level's render-only dressing.
+    const look = lookFor(tier, settings.graphics.postEffects);
+    const rim = look.rim && registerRimLight(this.game.renderer);
+    const dressing = parseDressing(arenaDressing);
+    if (dressing.error) this.services.log.warn('level', `dressing ignored: ${dressing.error}`);
+    const backdrop = new BackdropView(this, heightU, tier, {
       layers: settings.graphics.parallaxLayers,
       intensity: settings.graphics.backgroundIntensity / 100,
+      postEffects: settings.graphics.postEffects,
+      reducedMotion,
+      wreckAtX: dressing.dressing.wreck?.x ?? null,
     });
     let fx = fxPrefs(settings);
     // The colorblind palette recolors in-world effects from the next level start; the HUD, touch
@@ -196,15 +215,22 @@ export class LevelScene extends Phaser.Scene {
       applyHudStyle();
     });
     const readFx = (): FxPrefs => fx;
-    const view = new LevelView(this, level, world, reducedMotion, colors);
+    const view = new LevelView(this, level, world, reducedMotion, colors, rim);
     const rig = new CameraRig(camera, reducedMotion, readFx);
     const screen = new ScreenFx(this, reducedMotion, readFx, colors);
     const particleTier = particleTierFor(settings.graphics.particles, tier);
+    const particles = new Particles(this, PARTICLE_CAPS[particleTier]);
+    const crystals = new CrystalField(this, dressing.dressing.crystals, particles, {
+      reducedMotion,
+      sparks: look.crystalSparks,
+    });
+    const front = new ForegroundView(this, dressing.dressing.front);
+    const post = new PostChain(this, camera, look);
     const effects = new Effects(this, {
       prefs: readFx,
       colors,
       savedLabel: () => this.services.i18n.get().t('level.saved'),
-      particles: new Particles(this, PARTICLE_CAPS[particleTier]),
+      particles,
       camera: rig,
       screen,
       level,
@@ -249,7 +275,11 @@ export class LevelScene extends Phaser.Scene {
       sim,
       loop: new FixedLoop(),
       view,
-      parallax,
+      backdrop,
+      crystals,
+      front,
+      post,
+      rim,
       rig,
       effects,
       screen,
@@ -301,6 +331,7 @@ export class LevelScene extends Phaser.Scene {
       renderer.off(Phaser.Renderer.Events.LOSE_WEBGL, onLost);
       renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, onRestored);
       this.run?.audio.pause();
+      this.run?.post.destroy(camera);
       this.hidePause();
       this.recovery?.destroy();
       this.recovery = null;
@@ -557,6 +588,7 @@ export class LevelScene extends Phaser.Scene {
     // Spec 13.7 step 5: each tick's events are consumed exactly once.
     const landings = run.falls.onTick(events, run.world);
     run.effects.onTick(events, run.world, landings);
+    if (landings.size > 0) run.crystals.onLandings(landings, run.world, this.cameras.main.worldView);
     run.audio.onTick(events, run.world, landings);
     for (const e of events) if (e.type === 'levelComplete') this.showBanner(run);
   }
@@ -579,10 +611,24 @@ export class LevelScene extends Phaser.Scene {
   private draw(run: Run, alpha: number, dtMs: number): void {
     run.fxTimeMs += dtMs;
     const camera = this.cameras.main;
-    const focus = run.view.update(run.world, run.prev, alpha, run.effects, run.fxTimeMs);
+    // The star's position in world space: rims on characters face it (Art Bible §3).
+    const viewW = camera.width / camera.zoom;
+    const viewH = camera.height / camera.zoom;
+    const light = {
+      x: camera.scrollX + camera.width / 2 + (HEARTSTAR.x - 0.5) * viewW,
+      y: camera.scrollY + camera.height / 2 + (HEARTSTAR.y - 0.5) * viewH,
+    };
+    const focus = run.view.update(run.world, run.prev, alpha, run.effects, run.fxTimeMs, light);
     if (focus) run.rig.update(focus.x, focus.y - PLAYER_H / 2, dtMs);
     run.view.updateTerrain(run.rig.centerX);
-    run.parallax.update(camera);
+    run.backdrop.update(camera, dtMs);
+    const view = camera.worldView;
+    run.crystals.update(dtMs, view);
+    const keep: KeepClear[] = [];
+    for (const p of run.world.players) keep.push({ x: p.x, y: p.y, w: 48, h: PLAYER_H });
+    for (const e of run.world.enemies) keep.push({ x: e.x, y: e.y, w: 72, h: 52 });
+    run.front.update(camera, dtMs, keep);
+    run.post.update(camera);
     run.effects.update(dtMs);
     const state = hudState(run.world.players[0], run.world.run);
     run.screen.update(camera, dtMs, state.lowHp);
@@ -668,6 +714,16 @@ export class LevelScene extends Phaser.Scene {
       complete: (run?.world.run.completeTick ?? -1) >= 0,
       quality: run?.tier ?? '',
       safeMode: this.services.safeMode,
+      look: {
+        layers: run?.backdrop.stats.layers ?? 0,
+        mist: run?.backdrop.stats.mist ?? 0,
+        shafts: run?.backdrop.stats.shafts ?? 0,
+        crystals: run?.crystals.count ?? 0,
+        flaring: run?.crystals.flaring ?? 0,
+        occluders: run?.front.count ?? 0,
+        postPasses: run?.post.passes ?? 0,
+        rim: run?.rim ?? false,
+      },
       players: (run?.world.players ?? []).map((p) => ({
         x: p.x,
         y: p.y,

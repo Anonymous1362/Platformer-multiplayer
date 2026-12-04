@@ -32,6 +32,17 @@ export interface SimProbe {
   /** Render quality the level was built with (O6) and whether the game runs in Safe Mode. */
   readonly quality: string;
   readonly safeMode: boolean;
+  /** What look B draws at this tier (Art Bible §10): render-only, for the tier and setting checks. */
+  readonly look: {
+    readonly layers: number;
+    readonly mist: number;
+    readonly shafts: number;
+    readonly crystals: number;
+    readonly flaring: number;
+    readonly occluders: number;
+    readonly postPasses: number;
+    readonly rim: boolean;
+  };
   /** The run's difficulty and assist bits (from Settings at the level start, or the replay). */
   readonly difficulty: string;
   readonly assists: number;
