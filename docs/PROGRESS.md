@@ -27,6 +27,8 @@
 - Bakes: `npm run art:kit` 6 min 18 s on 4 cores (exit 0); `npm run art:slice` 33 min CPU (exit 0). Art under 0.8 MB of WebP (776 KB).
 - Evidence in docs/art/engine-proof/ (`npm run art:proof`): stills per tier, `board.jpg` (the craft frame next to the game), `engine-proof.gif`; the MP4 went to the owner.
 - No simulation change: golden replays unchanged.
+- `npm run verify` passes locally (438 unit tests, 7 golden replays, both levels lint, build). `npm run test:e2e` on Chromium locally: 106 of 106 after updating two expectations to look B (the protanopia alternates; the broken-manifest check now looks at `terrain_front`, which the level draws).
+- Video: 9.4 s at 30 fps, every frame two simulation ticks (283 frames, 271 of them exactly 2 ticks), the autopilot walking the slice without shooting.
 
 ## Step 2 · craft pass (2026-11-28/29)
 

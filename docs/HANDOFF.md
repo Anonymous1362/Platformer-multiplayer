@@ -1,6 +1,6 @@
 # Handoff
 
-State: Pass 2A and all of Pass 2B are merged (#4–#8); Art & UI B Steps 1–2 merged (#9–#11). **Step 3 (B1b engine proof) is done on branch `ccr-440d7fdd-voqip6`, waiting for the owner's OK.** During it the owner changed the game's direction (2026-12-04, spec **§0.9**): a cinematic 2.5D puzzle-adventure like Inside, Limbo and Little Nightmares, with real 2.5D set art, not a jump-and-wall-climb platformer. **Next: Step 3b, the gameplay redesign (Max), designed with the owner before any game-code change**; the B2 batches and Passes 2C–3 are re-planned from it (docs/ROADMAP.md v4). Manual mode. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check. Ask the owner before using any outside site.
+State: Pass 2A and all of Pass 2B are merged (#4–#8); Art & UI B Steps 1–2 merged (#9–#11). **Step 3 (B1b engine proof) is done in PR #12 (branch `ccr-440d7fdd-voqip6`), waiting for the owner's OK.** During it the owner changed the game's direction (2026-12-04, spec **§0.9**): a cinematic 2.5D puzzle-adventure like Inside, Limbo and Little Nightmares, with real 2.5D set art, not a jump-and-wall-climb platformer. **Next: Step 3b, the gameplay redesign (Max), designed with the owner before any game-code change**; the B2 batches and Passes 2C–3 are re-planned from it (docs/ROADMAP.md v4). Manual mode. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check. Ask the owner before using any outside site.
 
 What Step 3 added:
 

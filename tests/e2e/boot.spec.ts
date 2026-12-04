@@ -110,7 +110,8 @@ test('a broken manifest still boots with procedural textures', async ({ page }) 
   await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   const snap = await snapshot(page);
-  expect(snap['bg_starfield']?.reason).toBe('not-in-manifest');
+  // A texture the level draws, normally baked, falls back to its painter.
+  expect(snap['terrain_front']?.reason).toBe('not-in-manifest');
   expect(seen.errors).toEqual([]);
 });
 

@@ -2,7 +2,7 @@
 // to the approved lookdev frame, and a video of a scripted run.
 //
 //   npm run build && npx vite preview --port 4173 &     (the game must be served)
-//   node tools/look-proof/capture.mjs [--video path.mp4] [--frames N] [--stills-only]
+//   node tools/look-proof/capture.mjs [--video path.mp4] [--frames N] [--stills-only | --video-only | --dry]
 //
 // Headless Chrome renders with SwiftShader at a few frames per second, so the video is not recorded in real
 // time: Playwright's fake clock advances the game exactly 1/30 s per captured frame (the simulation is
@@ -30,6 +30,7 @@ const MAX_FRAMES = Number(arg('--frames', '600'));
 const STILLS_ONLY = args.includes('--stills-only');
 /** Run the autopilot only (no screenshots, no files), to check the route. */
 const DRY = args.includes('--dry');
+const VIDEO_ONLY = args.includes('--video-only');
 const ASSISTS = { invulnerable: true, infiniteFuel: true, hazardNoDamage: true };
 
 async function open(browser, { width, height, preset, assists = false }) {
@@ -49,7 +50,7 @@ async function open(browser, { width, height, preset, assists = false }) {
   // An installed fake clock still flows with real time; pause it, so only runFor moves the game (slow
   // screenshots would otherwise add game time).
   const now = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(now + 50);
+  await page.clock.pauseAt(now + 3000);
   return { page, errors };
 }
 
@@ -215,7 +216,7 @@ async function video(browser, file) {
     '-i',
     input,
     '-vf',
-    'fps=12,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=3',
+    'fps=10,scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=3',
     gif,
   ]);
   rmSync(dir, { recursive: true, force: true });
@@ -234,7 +235,7 @@ const browser = await chromium.launch({
 });
 mkdirSync(OUT, { recursive: true });
 const result = {};
-if (!DRY) {
+if (!DRY && !VIDEO_ONLY) {
   const shots = await stills(browser);
   await board(shots);
   result.stills = Object.fromEntries(
