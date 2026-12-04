@@ -1,0 +1,244 @@
+"""Step 3 (B1b) engine proof, after the owner's direction of 2026-12-04 (spec §0.9): a short Kepler slice built
+as a real 2.5D set, in the spirit of Inside and Limbo, instead of the tile test map.
+
+    python3 -I tools/blender/kepler_slice.py            # full quality (about 20 min on 4 cores)
+    python3 -I tools/blender/kepler_slice.py --quick    # 1x, few samples (iteration)
+    python3 -I tools/blender/kepler_slice.py --layout   # only rewrite the level and dressing files
+
+One layout drives everything, so art and collision cannot drift apart:
+- content/levels/kepler/kepler_slice.json: the invisible collision (64 u tiles) and the objects;
+- content/dressing/kepler_slice.json: the play-plane art chunks, crystals, foreground occluders, the wreck, and
+  where the backdrop sits as framed in the lookdev;
+- public/assets/global/play_kepler_slice_<n>.webp: the play plane, rendered in Blender with the gameplay camera
+  (orthographic, 10-degree tilt, 1 u = 1 px, supersampled x2) and the craft frame's cold haze.
+
+The first screen is the approved craft scene (tools/blender/lookdev/craft.py play_layer: the broken ledge, the
+pylon, the truss catwalk over the chasm, the floating island), its island, catwalk and shard nudged onto the
+collision grid. Then the set goes on: a second long ledge with its own fractures, wreckage driven into the face,
+boulders behind, a fallen hull plate and a second pylon, ending at a crumbling cliff over the fog. Its crystals are
+drawn by the engine (they flicker and flare), so the baked ones on the walk line are left out.
+"""
+
+import json
+import math
+import os
+import random
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, 'lookdev'))
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+LEVEL_PATH = os.path.join(ROOT, 'content', 'levels', 'kepler', 'kepler_slice.json')
+DRESSING_PATH = os.path.join(ROOT, 'content', 'dressing', 'kepler_slice.json')
+OUT = os.path.join(ROOT, 'public', 'assets', 'global')
+
+U_PER_M = 104 / 1.8  # stage.U_PER_M (kept here so --layout runs without Blender)
+TILE_U = 64
+TILE_M = TILE_U / U_PER_M
+TILT = 10.0
+COLS, ROWS = 72, 22
+OX = 16        # tile column of Blender x = 0 (the craft frame's centre)
+TOP_ROW = 17   # the ledge top, Blender z = 0
+ART_TOP_U = 560
+CHUNK_U = 1536
+CHUNKS = COLS * TILE_U // CHUNK_U
+
+
+def mx(col):
+    """Tile column -> Blender x (m)."""
+    return (col - OX) * TILE_M
+
+
+def ux(x_m):
+    """Blender x (m) -> level x (u)."""
+    return OX * TILE_U + x_m * U_PER_M
+
+
+def uy(z_m, y_m=0.0):
+    """Blender (z, depth y) -> level y (u) of where the point shows on screen (the 10-degree camera lifts points
+    that stand further back)."""
+    return TOP_ROW * TILE_U - (z_m + y_m * math.tan(math.radians(TILT))) * U_PER_M
+
+
+S2_DX = mx(36) + 17.5     # the second ledge is craft.ledge (local x from -17.5) moved here
+S2_END = mx(69) + 0.4     # its crumbling end, over the fog
+ISLAND_TOP = -TILE_M      # one row below the ledge
+CATWALK = {'x': (mx(19), mx(23)), 'z': 2 * TILE_M}
+SHARD_AT = (21, 13)
+
+# Collision (c0, c1, r0, r1), end-exclusive tile ranges.
+SOLID = ((0, 1, 0, ROWS), (0, 17, TOP_ROW, ROWS), (26, 35, TOP_ROW + 1, TOP_ROW + 3), (36, 69, TOP_ROW, ROWS))
+ONE_WAY = ((19, 23, TOP_ROW - 2),)
+OBJECTS = [
+    {'id': 'spawn', 'type': 'player_spawn', 'x': 12, 'y': TOP_ROW - 1},
+    {'id': 'catwalk_shard', 'type': 'shard', 'x': SHARD_AT[0], 'y': SHARD_AT[1]},
+    {'id': 'island_crawler', 'type': 'enemy', 'archetype': 'crawler', 'x': 31, 'y': TOP_ROW, 'patrol': [27, 33],
+     'facing': -1},
+    {'id': 'exit', 'type': 'exit', 'x': 66, 'y': TOP_ROW - 1},
+]
+
+# Crystals drawn by the engine: (x m, depth y m, z m, cluster height m, frame, glow). The first four replace the
+# craft frame's ledge clusters (left out of the render) at the same places.
+CRYSTALS = [(-14.6, 1.15, 0.0, 2.4, 0, 0.8), (-9.2, 1.35, 0.0, 1.4, 1, 0.5), (0.6, 1.3, 0.0, 2.2, 2, 1.15),
+            (17.6, 0.9, ISLAND_TOP, 2.0, 0, 0.65), (24.6, 1.2, 0.0, 1.8, 2, 0.9), (30.4, 1.0, 0.0, 1.2, 3, 1.3),
+            (39.8, 1.3, 0.0, 2.3, 0, 0.42), (46.6, 1.1, 0.0, 1.4, 1, 1.05), (55.2, 1.2, 0.0, 2.0, 2, 0.72)]
+CLUSTER_M = (2.5, 1.5, 1.9, 1.1)  # tools/blender/kepler_b.py CRYSTALS heights per frame
+# Foreground occluders (x m, top of the rock on screen in metres above the walk line, frame, scale, flip): the craft
+# frame's front layer, then more along the slice.
+FRONT = [(-15.9, 0.65, 0, 1.1, False), (-9.0, -3.9, 2, 1.0, False), (-5.0, -4.5, 1, 1.15, True),
+         (-1.4, -4.2, 0, 0.9, True), (6.6, -4.4, 1, 1.0, False), (9.8, -1.6, 3, 0.9, False),
+         (27.5, -4.0, 2, 1.0, True), (37.0, -1.9, 3, 0.85, True), (44.0, -4.3, 1, 1.1, False),
+         (52.5, -3.8, 0, 1.05, False)]
+FRONT_TOPS_U = (217, 137, 256, 392)  # content height of each fg_kepler cell above its base (u), from the bake
+
+
+def level():
+    grid = [['.'] * COLS for _ in range(ROWS)]
+    for c0, c1, r0, r1 in SOLID:
+        for r in range(r0, r1):
+            for c in range(c0, c1):
+                grid[r][c] = '#'
+    for c0, c1, r in ONE_WAY:
+        for c in range(c0, c1):
+            grid[r][c] = '='
+    return {'schemaVersion': 1, 'id': 'kepler_slice', 'planet': 'kepler', 'nameKey': 'level.kepler_slice.name',
+            'size': {'w': COLS, 'h': ROWS}, 'musicId': 'mus_kepler_explore', 'rows': [''.join(r) for r in grid],
+            'objects': OBJECTS, 'zones': [], 'decor': [], 'triggers': []}
+
+
+def dressing():
+    crystals = []
+    for x, y, z, h, kind, glow in CRYSTALS:
+        crystals.append({'x': round(ux(x)), 'y': round(uy(z, y)), 'kind': kind,
+                         'scale': round(h / CLUSTER_M[kind], 2), 'flip': kind % 2 == 1, 'glow': glow})
+    front = []
+    mid_y = ROWS * TILE_U - 540  # the camera rests on the level's bottom edge
+    for x, top_m, kind, scale, flip in FRONT:
+        top = TOP_ROW * TILE_U - top_m * U_PER_M
+        content = FRONT_TOPS_U[kind] * scale
+        base = (top + content + 0.15 * mid_y) / 1.15  # undo ForegroundView's projection at rest
+        front.append({'x': round(ux(x)), 'y': round(base), 'kind': kind, 'scale': scale, 'flip': flip})
+    play = [{'key': f'play_kepler_slice_{i}', 'x': i * CHUNK_U, 'y': ART_TOP_U} for i in range(CHUNKS)]
+    return {'schemaVersion': 1, 'level': 'kepler_slice', 'terrain': 'art', 'play': play,
+            'backdropAt': OX * TILE_U, 'crystals': crystals, 'front': front, 'wreck': {'x': OX * TILE_U}}
+
+
+def write_layout():
+    os.makedirs(os.path.dirname(LEVEL_PATH), exist_ok=True)
+    for path, data in ((LEVEL_PATH, level()), (DRESSING_PATH, dressing())):
+        with open(path, 'w') as f:
+            json.dump(data, f, indent=2)
+            f.write('\n')
+
+
+# The set ------------------------------------------------------------------------------------------------------
+
+def build(m):
+    import bpy
+    import craft
+    import kepler
+    from studio import shapes as S
+
+    craft.ISLAND_TOP = ISLAND_TOP
+    craft.CATWALK['x'], craft.CATWALK['z'] = CATWALK['x'], CATWALK['z']
+    craft.SHARD = (mx(SHARD_AT[0] + 0.5), 0.0, (TOP_ROW * TILE_U - (SHARD_AT[1] + 0.5) * TILE_U) / U_PER_M)
+    craft.play_layer(m, 'play')
+    hidden = stage_collection('hidden')
+    for o in list(bpy.data.objects):  # the walk-line crystals: the engine draws them (flicker, flares)
+        if o.name.startswith('ledge_cr'):
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            hidden.objects.link(o)
+
+    before = set(bpy.data.objects.keys())
+    kepler.LEDGE_X = (-17.5, S2_END - S2_DX)
+    ledge, _ = craft.ledge(m, 'play', seed=5)
+    craft.roots(m, 'play', random.Random(31))
+    kepler.mites_on(m, 'play', random.Random(32), ledge, craft.MITE_SPOTS)
+    craft.embedded(m, 'play', random.Random(33))
+    kepler.LEDGE_X = (-17.5, 1.6)
+    for o in bpy.data.objects:
+        if o.name not in before and o.parent is None:
+            o.location.x += S2_DX
+    rng = random.Random(51)
+    end = S2_END
+    # Broken end over the fog, the cut where the second ledge begins, boulders behind, wreckage, a pylon.
+    for k, (dx, y, z, r) in enumerate(((-0.35, -1.2, -0.12, 0.4), (-0.1, -0.3, -0.25, 0.32), (0.25, -1.5, -0.6, 0.26),
+                                       (0.5, -0.8, -1.4, 0.35), (0.2, -1.6, -2.6, 0.3))):
+        craft.crag(f's3_rubble{k}', rng, (end + dx, y, z), (r * 1.3, r, r * 0.8), m['rock_plain'], 'play', subdiv=4,
+                   seed=140.0 + k)
+    craft.crag('s2_cap', rng, (mx(36) + 0.15, -0.7, -1.7), (0.9, 1.4, 1.6), m['rock'], 'play', cuts=5, seed=150.0)
+    for k, (x, y, z, sx, sy, sz) in enumerate(((26.0, 3.0, 0.0, 2.0, 1.4, 2.0), (36.6, 3.3, -0.3, 1.4, 1.1, 1.6),
+                                               (43.0, 2.9, 0.1, 1.2, 1.0, 1.3), (52.2, 2.8, 0.2, 2.6, 1.6, 2.4),
+                                               (57.4, 3.4, -0.4, 1.5, 1.2, 1.7))):
+        craft.crag(f's2_boulder{k}', rng, (x, y, z), (sx, sy, sz), m['rock_plain'], 'play', cuts=5, seed=160.0 + k)
+    craft.hull_plate('s2_hull0', random.Random(61), (33.6, 1.9, -0.3), (3.3, 2.2), 12, -20, m['hull_plate'], 'play')
+    craft.hull_plate('s2_hull1', random.Random(62), (48.4, 1.5, -0.2), (1.5, 0.9), -16, -28, m['hull_plate'], 'play')
+    craft.PYLON = (44.6, 0.95)
+    craft.pylon(m, 'play')
+    for k, (x, z, h) in enumerate(((28.6, -2.6, 0.8), (41.5, -1.5, 0.7), (50.8, -3.1, 1.0))):
+        S.crystal_cluster(f's2_face_cr{k}', rng, (x, -1.7, z), 3, h, 0.2 * h, 0.2, 0.3, m['crystal'], 'play',
+                          outward=1.0)
+
+
+def stage_collection(name):
+    from studio import stage
+    return stage.collection(name)
+
+
+def render(tmp, quick):
+    import bpy  # noqa: F401
+    import craft
+    import craft_pass as CP
+    import numpy as np
+    from studio import comp as K, stage
+    from studio.looks import LOOKS
+    import kepler_b as KB
+
+    look = LOOKS['B']
+    stage.new_scene(look, 12 if quick else 32)
+    m = craft.materials(look)
+    build(m)
+    density = 1 if quick else 2
+    height_u = ROWS * TILE_U - ART_TOP_U
+    cos_t = math.cos(math.radians(TILT))
+    files = {}
+    for i in range(CHUNKS):
+        x0 = i * CHUNK_U
+        cx = (x0 + CHUNK_U / 2 - OX * TILE_U) / U_PER_M
+        cz = (TOP_ROW * TILE_U - (ART_TOP_U + height_u / 2)) / U_PER_M
+        res = (CHUNK_U * density, height_u * density)
+        cam = stage.ortho_camera(f'chunk{i}', (cx, 0.0, cz), height_u / U_PER_M * cos_t, res, TILT)
+        # Fit the width exactly (1 u = 1 px across), so neighbouring chunks meet without a seam; the height is
+        # then foreshortened by cos(10 degrees), about 1.5%, as the tilted camera sees it.
+        cam.data.sensor_fit = 'HORIZONTAL'
+        cam.data.ortho_scale = CHUNK_U / U_PER_M
+        img = K.load(stage.render_layer('play', cam, os.path.join(tmp, f'chunk{i}.png')))
+        if density != 1:
+            img = K.resize(img, 1 / density)[:height_u, :CHUNK_U]
+        img[..., :3] *= np.array(CP.COLD, np.float32)
+        haze, amount, _ = CP.DEPTH['play']
+        K.fog(img, haze, amount)
+        key = f'play_kepler_slice_{i}'
+        files[key] = KB.save_webp(img, os.path.join(OUT, f'{key}.webp'))
+    return files
+
+
+def main(argv):
+    write_layout()
+    if '--layout' in argv:
+        print(json.dumps({'level': LEVEL_PATH, 'dressing': DRESSING_PATH}))
+        return
+    import bpy  # noqa: F401  (bpy 5.3: bmesh and mathutils import only after bpy)
+    import bake
+    with tempfile.TemporaryDirectory() as tmp:
+        files = render(tmp, '--quick' in argv)
+    bake.refresh_manifest()
+    print(json.dumps({k: [v['width'], v['height']] for k, v in files.items()}))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

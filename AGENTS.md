@@ -1,6 +1,7 @@
 # Cosmic Drift — Agent Instructions
 
-The full specification is docs/MASTER_SPEC.md. It overrides anything you assume.
+The full specification is docs/MASTER_SPEC.md. It overrides anything you assume. The game design is
+docs/GAME_DESIGN.md (spec §0.9): once the owner approves it, it overrides the spec's Parts I–III where they disagree.
 
 ## Every session
 1. Read this file, docs/PROGRESS.md, and docs/HANDOFF.md.

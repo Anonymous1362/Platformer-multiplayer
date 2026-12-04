@@ -37,5 +37,17 @@ char_hero,tools/blender/hero.py,"Blender 5.3 (bpy), project-made",project-owned,
 char_hero_accent,tools/blender/hero.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-27,deterministic bake (npm run art:bake),"hero slot-accent mask, 28 frames"
 enemy_crawler,tools/blender/crawler.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-27,deterministic bake (npm run art:bake),"crawler walk cycle, 8 frames"
 pickup_shard,tools/blender/shard.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-27,deterministic bake (npm run art:bake),"shard spinner, 24 frames"
-terrain_front,tools/blender/terrain.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-27,deterministic bake (npm run art:bake),slab front panel tile
-bg_megastructure,tools/blender/backdrop.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-27,deterministic bake (npm run art:bake),skyline parallax layer
+terrain_front,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B rock face (craft ledge rock; periodic 512 u)
+terrain_top,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B walk top and chipped lip
+terrain_under,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B ragged underside
+terrain_side,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B slab side face
+bg_kepler_horizon,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B depth layer (craft-pass scene; seamless wrap)
+bg_kepler_far,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B depth layer (craft-pass scene; seamless wrap)
+bg_kepler_mid_0,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B depth layer (craft-pass scene; seamless wrap)
+bg_kepler_mid_1,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B depth layer (craft-pass scene; seamless wrap)
+bg_kepler_near_0,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B depth layer (craft-pass scene; seamless wrap)
+bg_kepler_near_1,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),look B depth layer (craft-pass scene; seamless wrap)
+bg_kepler_wreck,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),the Lantern wreck set piece
+dec_crystal,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),four crystal clusters (body)
+dec_crystal_glow,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),four crystal clusters (emission only; additive)
+fg_kepler,tools/blender/kepler_b.py,"Blender 5.3 (bpy), project-made",project-owned,2026-11-29,deterministic bake (python3 -I tools/blender/kepler_b.py),foreground occluders (three rocks and a shard)

@@ -69,12 +69,12 @@ export class TouchControlView {
     this.stickBase = circle(baseD);
     Object.assign(this.stickBase.style, {
       border: `2px solid ${UiTokens.stroke}`,
-      background: 'rgba(15, 23, 42, 0.28)',
+      background: 'rgba(12, 19, 25, 0.28)',
     });
     this.stickKnob = circle(knobD);
     Object.assign(this.stickKnob.style, {
-      background: 'rgba(226, 232, 240, 0.55)',
-      boxShadow: '0 0 14px rgba(0,245,212,0.35)',
+      background: 'rgba(234, 242, 242, 0.55)',
+      boxShadow: '0 0 14px rgba(79, 240, 216, 0.35)',
     });
     this.root.append(this.stickBase, this.stickKnob);
     parent.append(this.root);
@@ -129,7 +129,7 @@ export class TouchControlView {
         left: `${String(b.cx)}px`,
         top: `${String(b.cy)}px`,
         border: `2px solid ${UiTokens.stroke}`,
-        background: 'rgba(15, 23, 42, 0.42)',
+        background: 'rgba(12, 19, 25, 0.42)',
         color: UiTokens.textPrimary,
         fontSize: b.role === 'pause' ? '14px' : '11px',
         fontWeight: '700',
@@ -177,7 +177,7 @@ export class TouchControlView {
     if (this.ringKeys.get(role) === key) return;
     this.ringKeys.set(role, key);
     ring.style.display = pct > 0 ? 'block' : 'none';
-    ring.style.background = `conic-gradient(${color} ${String(pct)}%, rgba(15, 23, 42, 0.35) 0)`;
+    ring.style.background = `conic-gradient(${color} ${String(pct)}%, rgba(12, 19, 25, 0.35) 0)`;
   }
 
   /** Called once per rendered frame. */
@@ -190,7 +190,7 @@ export class TouchControlView {
       if (this.pressedState.get(role) === pressed) continue; // write styles only on change
       this.pressedState.set(role, pressed);
       el.style.transform = pressed ? 'scale(0.93)' : 'scale(1)';
-      el.style.background = pressed ? 'rgba(0, 245, 212, 0.30)' : 'rgba(15, 23, 42, 0.42)';
+      el.style.background = pressed ? 'rgba(79, 240, 216, 0.30)' : 'rgba(12, 19, 25, 0.42)';
       el.style.boxShadow = pressed ? `0 0 18px ${this.colors.accent}` : 'none';
     }
     const { heatPct, venting, dashPct } = this.ringValues;

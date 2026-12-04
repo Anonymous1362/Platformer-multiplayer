@@ -35,7 +35,7 @@ async function startFlow(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/?test=1&flow=1');
+  await page.goto('/?test=1&level=test_arena&flow=1');
   await page.waitForSelector('#game-root[data-ready="true"]');
   return errors;
 }
@@ -98,7 +98,7 @@ test('pause screen: axe, quit asks first, Cancel keeps the level, Quit returns t
 }) => {
   const errors = await startFlow(page);
   await markNoticeSeen(page);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await expect.poll(() => probeTick(page)).toBeGreaterThan(5);
   await page.keyboard.press('Escape');
@@ -263,7 +263,7 @@ test.describe('reduced motion', () => {
   test('the pause panel animates opacity only', async ({ page }) => {
     await startFlow(page);
     await markNoticeSeen(page);
-    await page.goto('/?test=1');
+    await page.goto('/?test=1&level=test_arena');
     await page.waitForSelector('#game-root[data-ready="true"]');
     await expect.poll(() => probeTick(page)).toBeGreaterThan(5);
     await page.keyboard.press('Escape');
@@ -298,7 +298,7 @@ test.describe('reduced motion', () => {
 
 test('phone size: the notice fits the screen and its button is at least 48 px tall', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('/?test=1&flow=1');
+  await page.goto('/?test=1&level=test_arena&flow=1');
   await page.waitForSelector('#game-root[data-ready="true"]');
   const notice = page.locator('[data-role="photosensitivity-notice"] [role="dialog"]');
   await expect(notice).toBeVisible();

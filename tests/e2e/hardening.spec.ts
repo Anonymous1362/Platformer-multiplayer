@@ -39,7 +39,7 @@ function watch(page: Page): { errors: string[]; foreign: string[] } {
 
 async function boot(page: Page, size = { width: 960, height: 540 }): Promise<void> {
   await page.setViewportSize(size);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await expect.poll(async () => (await probe(page)).tick, { timeout: 10_000 }).toBeGreaterThan(5);
 }
@@ -98,6 +98,12 @@ test('a live keyboard run exports a replay that re-simulates headlessly to the s
 test('50 restarts return every counter to its baseline (M8, O5)', async ({ page }) => {
   test.setTimeout(300_000);
   const seen = watch(page);
+  // Pin the quality tier: in a slow browser the governor may step it down between restarts, and look B's
+  // tiers differ by about 50 display objects (layers, mist, motes, shafts). This test is about leaks. High
+  // exercises the most (rim and post filters, bloom, every layer).
+  await page.addInitScript(() => {
+    localStorage.setItem('cd.settings', JSON.stringify({ graphics: { preset: 'high' } }));
+  });
   await boot(page, { width: 480, height: 270 });
   const restartOnce = async (): Promise<void> => {
     const before = (await probe(page)).run;
@@ -112,6 +118,7 @@ test('50 restarts return every counter to its baseline (M8, O5)', async ({ page 
   const baseline = await counters();
   for (let i = 0; i < 50; i += 1) await restartOnce();
   const after = await counters();
+  expect((await probe(page)).quality).toBe('high');
   expect(after?.listeners).toBe(baseline?.listeners);
   expect(after?.timers).toBe(baseline?.timers);
   expect(after?.domNodes).toBe(baseline?.domNodes);

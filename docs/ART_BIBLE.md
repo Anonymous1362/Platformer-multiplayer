@@ -31,7 +31,11 @@
 | Nebula Cores | `#A855F7` (kept from the spec; B1b re-checks it in the dark world) | The rare currency |
 | HUD | `#EAF2F2` text · `#4FF0D8` accent · `#FF3B2E` danger | Thin, quiet HUD |
 
-**Colour-blind modes:** B1b re-derives the per-mode alternates for accent, danger, shard and core under the existing CVD test (Machado 2009, ΔE2000 ≥ 20). Shape cues stay primary.
+**One style file:** every colour, the sky, the depth table, fog, mist, shafts, motes, rim and grade live in `src/theme/style-tokens.json`, read by the game and by Blender (B1b).
+
+**Colour-blind modes** (B1b): alternates for accent, danger, shard and core re-derived by `tools/palette/cvd-search.ts` (Machado 2009, ΔE2000 ≥ 31 under each mode, ≥ 4.5:1 on the UI background). The default palette fails deuteranopia (danger vs shard). Shape cues stay primary.
+
+**Slot colours** (B1b): copper `#C08A62`, blue `#62A8FF`, bone `#ECE3D0`, green `#93D36A`.
 
 **Kes's suit (colour keys on the board; the owner picks):**
 
@@ -148,6 +152,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
   - Each piece is off or simplified on the Battery tier, and safe under reduced motion.
 - **Budgets:** spec §9.5 still applies (atlases ≤ 2048 px a side, effect caps 300/600/1200).
 - **Tools:** the studio kit `tools/blender/studio/` and `qa.py` for checks. Lookdev is `npm run art:lookdev`.
+- **Scenes are real 2.5D sets** (owner, 2026-12-04, spec §0.9): each level's play plane is modelled, lit and rendered in Blender as set art (`tools/blender/kepler_slice.py`: one layout writes the collision, the dressing and the art), with crystals, occluders and the depth layers drawn by the engine. Tile rock (`kepler_b.py`) stays for test maps and as the fallback when a set chunk fails to load.
 
 ## 11. Never
 
@@ -161,6 +166,8 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 - Detail that fights the silhouette.
 
 ## 12. Change log
+
+- **v1.3 (2026-11-29 to 12-04, Step 3 B1b):** the engine draws look B: shared style tokens, slot colours and colour-blind alternates; the screen-space rim, wrapped depth layers with mist, shafts, motes, crystal flicker and flares, foreground occluders, per-foot shadows and the post chain per tier, all built. After the owner's direction (spec §0.9), scenes are real 2.5D sets rendered in Blender; the Kepler slice's first screen is the approved craft frame.
 
 - **v1.2 (2026-11-28/29, Step 2 craft pass v2–v3):** rock is the B1a ledge in cold charcoal with three deep fractures per screen (no crack web), cracks down the face, a broken lip and weathering, and no gravel (the designed, chiselled version was rejected); darkness from cold fog between depth layers, with a dim Heartstar; dim crystals with depth and the burst event; rocks and shards in front of and behind the walk line; mites on the face. Kes's colours (dusk recommended, night, B0) wait for the owner's pick (docs/art/craft-pass/).
 - **v1.1 (2026-11-28, Step 1):** Kes is a man; visor rule; foreground occluders allowed; no visible repetition. Kes's suit colours and the platform's finish are set by the craft pass (Step 2), replacing the B1a colour keys.

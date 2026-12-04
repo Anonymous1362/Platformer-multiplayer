@@ -17,6 +17,9 @@ Directions (travel vectors): x right, y away from the camera, z up. `rig_world` 
 straight behind), so a sprite mirrored with flipX still matches the scene.
 """
 
+import json
+import os
+
 LOOKS = {
     'A': {
         'name': 'Hush',
@@ -136,3 +139,51 @@ LOOKS = {
 }
 
 LOCKED = 'B'
+
+# Look B's colours, fog, grade and HUD come from the one style file the game also reads
+# (src/theme/style-tokens.json, Art & UI B step B1b). The light rigs stay here (Blender only).
+TOKENS_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))), 'src', 'theme', 'style-tokens.json')
+
+
+def _tokens():
+    with open(TOKENS_PATH) as f:
+        return json.load(f)
+
+
+TOKENS = _tokens()
+
+
+def _apply_tokens(look, t):
+    """Fills look B from the shared tokens (same values the dict above held before B1b)."""
+    star = t['star']
+    look['sky'] = [tuple(s) for s in t['skyB1a']]
+    look['star'].update({'pos': tuple(star['pos']), 'radius': star['radius'], 'core': star['core'],
+                         'glow': star['glow'], 'glow_strength': star['glowStrength'],
+                         'glow_radius': star['glowRadius'], 'haze': star['haze'], 'rays': star['rays']})
+    look['stars'] = dict(t['stars'])
+    fog = t['fog']
+    look['fog'] = {'color': fog['color'], 'far': fog['far'], 'mid': fog['mid'], 'near': fog['near'],
+                   'play': fog['play'], 'ground_color': fog['groundColor'], 'ground': fog['ground'],
+                   'ground_top': fog['groundTop']}
+    look['shafts'] = dict(t['shafts'])
+    look['rim_engine'] = dict(t['rim'])
+    look['lichen'] = t['rock']['lichen']
+    look['rock'] = (t['rock']['dark'], t['rock']['mid'], t['rock']['top'])
+    look['crystal'].update({'base': t['crystal']['body'], 'glow': t['crystal']['glow'], 'edge': t['crystal']['edge']})
+    look['hull'], look['metal'], look['grate'] = t['metal']['hull'], t['metal']['dark'], t['metal']['grate']
+    look['hull_light'] = (t['light']['lamp'], look['hull_light'][1])
+    sem = t['semantic']
+    look['danger'] = (sem['danger'], look['danger'][1])
+    look['visor'] = (sem['accent'], look['visor'][1])
+    look['shard'] = (sem['shard'], look['shard'][1])
+    look['foreground'] = dict(t['foreground'])
+    look['motes'] = {'color': t['motes']['color'], 'count': t['motes']['count'], 'alpha': t['motes']['alpha']}
+    g = t['grade']
+    look['grade'] = {'exposure': g['exposure'], 'contrast': g['contrast'], 'saturation': g['saturation'],
+                     'lift': tuple(g['lift']), 'gain': tuple(g['gain']), 'vignette': g['vignette'],
+                     'grain': g['grain'], 'bloom': g['bloom'], 'bloom_at': g['bloomAt']}
+    look['hud'] = {'color': t['ui']['textPrimary'], 'accent': sem['accent'], 'danger': sem['danger']}
+
+
+_apply_tokens(LOOKS['B'], TOKENS)

@@ -16,7 +16,7 @@ import {
   type SemanticColors,
 } from '../../src/theme/ThemePalette';
 
-/** Spec 9.2: colorblind palettes checked with the Machado 2009 simulation and CIEDE2000. */
+/** Art Bible §2 (was spec 9.2): colorblind palettes checked with the Machado 2009 simulation and CIEDE2000. */
 
 const MODES: CvdMode[] = ['protanopia', 'deuteranopia', 'tritanopia'];
 const ROLES: (keyof SemanticColors)[] = ['accent', 'danger', 'currencyShard', 'currencyCore'];
@@ -77,8 +77,8 @@ describe('colorblind palettes', () => {
     expect(minPairDelta(DEFAULT_SEMANTIC, null).min).toBeGreaterThanOrEqual(20);
   });
 
-  it('documents why the swaps exist: the default palette fails protanopia', () => {
-    expect(minPairDelta(DEFAULT_SEMANTIC, 'protanopia').min).toBeLessThan(20);
+  it('documents why the swaps exist: the default look B palette fails deuteranopia', () => {
+    expect(minPairDelta(DEFAULT_SEMANTIC, 'deuteranopia').min).toBeLessThan(20);
   });
 
   for (const mode of MODES) {

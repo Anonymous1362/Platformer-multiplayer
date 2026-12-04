@@ -83,6 +83,15 @@ The owner decided the following after Pass 2B and the Art & UI B style test. Whe
 10. **Settings stay, but simpler to read:** the first Settings page shows the essentials (volumes, difficulty, graphics quality, controls layout, shake and flashes, language, hints); everything else, including all accessibility options, moves under "More options". Built in Art & UI B (B2d).
 11. **Tension and feel additions:** helmet breathing and heartbeat with music drop-out in close encounters, layered foley, a parry glint cue before enemy attacks, enemy shell debris on death, stalker and searchlight set pieces, camera threat framing and fall look-ahead. Each lands in the milestone named in `docs/ROADMAP.md`.
 
+
+### 0.9 Owner direction (2026-12-04): a cinematic 2.5D game like Inside and Limbo — overrides §0.8 and everything below where they conflict
+
+The owner: "not a platformer like the test map where you jump on walls; real 2.5D assets; like Inside, Limbo, Little Nightmares; this is now the gameplay and the assets."
+
+1. **Genre:** a cinematic 2.5D action-adventure (traps, hands-on puzzles and tense fights), grounded, not a jump-and-wall-climb platformer. Feel references (nothing copied): Inside, Limbo, Little Nightmares; for the blaster, the classic cinematic platformers.
+2. **Art:** every scene is built as real 2.5D set pieces in Blender (modelled, lit, rendered as the play plane, the depth layers in front and behind, and placed props), not a tile grid with repeating textures. Collision stays simple, invisible level data under the art. Look B (docs/ART_BIBLE.md) is unchanged.
+3. **The owner's notes on Step 3 (2026-12-04, later):** "not always avoiding threats": fighting, with weapon shots; traps and things trying to kill you; moving and carrying things to progress; a custom animation rig; proper UI and UX with bars top left; proper VFX; real levels that take many minutes; the Step 3 test's shard pickup effect and "Level complete" banner were not liked.
+4. **The design is `docs/GAME_DESIGN.md` (Step 3b).** Once the owner approves it, it overrides Parts I–III wherever they disagree (moves, combat, enemies, traps, puzzles, progress, HUD, levels, Chapter 1); the story, world and cast (§2) stay, and Part IV stays unless that document names a change. Until then the current simulation is untouched (golden replays stay valid).
 ---
 
 # PART I — PRODUCT

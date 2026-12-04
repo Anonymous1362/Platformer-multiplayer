@@ -49,7 +49,7 @@ export class CaptionView {
         Object.assign(el.style, {
           padding: '4px 12px',
           borderRadius: `${String(UiTokens.radius.pill)}px`,
-          background: this.highContrast ? '#000000' : 'rgba(8, 11, 26, 0.78)',
+          background: this.highContrast ? '#000000' : 'rgba(5, 8, 12, 0.78)',
           border: this.highContrast ? `2px solid ${UiTokens.textPrimary}` : `1px solid ${UiTokens.stroke}`,
           color: UiTokens.textPrimary,
           font: '600 15px Inter, system-ui, sans-serif',

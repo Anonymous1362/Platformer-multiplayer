@@ -1,0 +1,281 @@
+import { hexNumber, StyleTokens } from '../../theme/ThemePalette';
+import type { QualityTier } from '../fx/FxMath';
+
+/**
+ * Look B "Ember Dark" for the engine (Art Bible §3–§4, §8, §10): the layer table, atmosphere, post chain
+ * and ambient-crystal maths, all derived from the shared style tokens the Blender lookdev reads too.
+ * Phaser-free, so it is unit-tested in Node.
+ */
+
+export type BackdropLayerName = 'horizon' | 'far' | 'mid' | 'wreck' | 'near';
+
+function depthOf(layer: string): { readonly haze: string; readonly amount: number; readonly factor: number } {
+  const d = StyleTokens.depth.find((x) => x.layer === layer);
+  if (!d) throw new Error(`style tokens: no depth layer "${layer}"`);
+  return d;
+}
+
+export interface BackdropLayer {
+  readonly name: BackdropLayerName;
+  /** Texture keys that make one wrap period, left to right (wide layers ship as halves ≤ 2048 px). */
+  readonly keys: readonly string[];
+  /** World units per texture pixel (the soft far layers ship at half resolution). */
+  readonly unitsPerPx: number;
+  /** Parallax speed relative to the gameplay plane. */
+  readonly factor: number;
+  /** Kept on the Battery tier and with Settings → Parallax layers 3. */
+  readonly battery: boolean;
+}
+
+/** The scenery layers behind the play plane, back to front (Art Bible §4; craft-pass depth table). */
+export const BACKDROP_LAYERS: readonly BackdropLayer[] = [
+  {
+    name: 'horizon',
+    keys: ['bg_kepler_horizon'],
+    unitsPerPx: 2,
+    factor: depthOf('horizon').factor,
+    battery: false,
+  },
+  { name: 'far', keys: ['bg_kepler_far'], unitsPerPx: 2, factor: depthOf('far').factor, battery: true },
+  {
+    name: 'mid',
+    keys: ['bg_kepler_mid_0', 'bg_kepler_mid_1'],
+    unitsPerPx: 1,
+    factor: depthOf('mid').factor,
+    battery: true,
+  },
+  {
+    name: 'near',
+    keys: ['bg_kepler_near_0', 'bg_kepler_near_1'],
+    unitsPerPx: 1,
+    factor: depthOf('near').factor,
+    battery: false,
+  },
+];
+
+/** The Lantern wreck: one set piece in its own depth layer, never repeated (Art Bible §6, §8). */
+export const WRECK_LAYER = {
+  key: 'bg_kepler_wreck',
+  factor: depthOf('wreck').factor,
+  unitsPerPx: 1,
+} as const;
+
+/** Foreground occluders move a little faster than the play plane (Art Bible §7.5; spec 9.3). */
+export const FRONT_FACTOR = depthOf('front').factor;
+
+export interface MistSheet {
+  /** The layer this sheet lies in front of. */
+  readonly after: BackdropLayerName;
+  readonly color: number;
+  /** Where the sheet starts fading in, as a fraction of the view height from the top. */
+  readonly top: number;
+  readonly amount: number;
+}
+
+export const MIST_SHEETS: readonly MistSheet[] = StyleTokens.mist.map((m) => ({
+  after: m.after as BackdropLayerName,
+  color: hexNumber(m.color),
+  top: m.top,
+  amount: m.amount,
+}));
+
+const dark = StyleTokens.dark;
+
+/** The painted sky (top to bottom) and the dim Heartstar (Art Bible §4; craft frame). */
+export const SKY_STOPS: readonly (readonly [number, string])[] = StyleTokens.sky.map(
+  (s) => [Number(s[0]), String(s[1])] as const,
+);
+
+export const HEARTSTAR = {
+  /** Screen position as a fraction of the view. */
+  x: StyleTokens.star.pos[0] ?? 0.2,
+  y: StyleTokens.star.pos[1] ?? 0.2,
+  coreRadiusU: StyleTokens.star.radius,
+  glowRadiusU: StyleTokens.star.glowRadius,
+  core: hexNumber(StyleTokens.star.core),
+  glow: hexNumber(StyleTokens.star.glow),
+  glowStrength: StyleTokens.star.glowStrength * dark.starGlow,
+  rays: dark.rays,
+} as const;
+
+export const SHAFT = {
+  color: hexNumber(StyleTokens.shafts.color),
+  /** Peak opacity of one shaft (the craft frame's intensity times its darkness). */
+  intensity: StyleTokens.shafts.intensity * dark.shafts,
+} as const;
+
+export const MOTE = {
+  color: hexNumber(StyleTokens.motes.color),
+  alpha: StyleTokens.motes.alpha,
+} as const;
+
+/** The screen-space rim toward the star (Art Bible §3: no all-round outlines, flip-safe). */
+export const RIM = {
+  color: hexNumber(StyleTokens.rim.color),
+  amount: StyleTokens.rim.amount * (dark.kesRim / 0.5),
+  widthU: StyleTokens.rim.width,
+} as const;
+
+export const VIGNETTE = dark.vignette;
+export const BLOOM = { amount: StyleTokens.grade.bloom, threshold: StyleTokens.grade.bloomAt } as const;
+
+/** What each quality tier draws (Art Bible §10: each piece is off or simplified on Battery). */
+export interface LookTier {
+  readonly shafts: number;
+  readonly farMotes: number;
+  readonly nearMotes: number;
+  readonly mist: boolean;
+  readonly stars: boolean;
+  /** Screen-space rim filter on characters. */
+  readonly rim: boolean;
+  /** Post chain: colour grade and bloom (filters); the vignette is a sprite on every tier. */
+  readonly grade: boolean;
+  readonly bloom: boolean;
+  readonly crystalSparks: number;
+}
+
+export const TIER_LOOK: Readonly<Record<QualityTier, LookTier>> = {
+  battery: {
+    shafts: 0,
+    farMotes: 24,
+    nearMotes: 4,
+    mist: false,
+    stars: false,
+    rim: false,
+    grade: false,
+    bloom: false,
+    crystalSparks: 6,
+  },
+  balanced: {
+    shafts: 3,
+    farMotes: 48,
+    nearMotes: 10,
+    mist: true,
+    stars: true,
+    rim: true,
+    grade: true,
+    bloom: false,
+    crystalSparks: 9,
+  },
+  high: {
+    shafts: 6,
+    farMotes: StyleTokens.motes.count,
+    nearMotes: StyleTokens.motes.near,
+    mist: true,
+    stars: true,
+    rim: true,
+    grade: true,
+    bloom: true,
+    crystalSparks: 12,
+  },
+};
+
+/** Settings → Post effects: null follows the tier; Off draws no filters (the game must look right without). */
+export function lookFor(tier: QualityTier, postEffects: boolean | null): LookTier {
+  const base = TIER_LOOK[tier];
+  if (postEffects === null) return base;
+  if (!postEffects) return { ...base, grade: false, bloom: false, rim: false };
+  return { ...base, grade: true, bloom: tier !== 'battery', rim: true };
+}
+
+const LUMA = [0.2126, 0.7152, 0.0722] as const;
+
+/**
+ * The craft frame's grade (studio comp.grade: exposure, contrast about a pivot, saturation, gain, lift) as
+ * one 4×5 colour matrix for the ColorMatrix filter (offsets in 0..1).
+ */
+export function gradeMatrix(g: {
+  readonly exposure: number;
+  readonly contrast: number;
+  readonly saturation: number;
+  readonly lift: readonly number[];
+  readonly gain: readonly number[];
+  readonly pivot?: number;
+}): number[] {
+  const pivot = g.pivot ?? 0.42;
+  const e = 2 ** g.exposure;
+  // rgb1 = rgb * e * c + pivot * (1 - c)
+  const a = e * g.contrast;
+  const b = pivot * (1 - g.contrast);
+  // rgb2 = s * rgb1 + (1 - s) * luma(rgb1)
+  const s = g.saturation;
+  const m: number[] = [];
+  for (let row = 0; row < 3; row += 1) {
+    const gain = g.gain[row] ?? 1;
+    const lift = g.lift[row] ?? 0;
+    // rgb3 = rgb2 * (gain - lift) + lift
+    const k = gain - lift;
+    let offset = 0;
+    for (let col = 0; col < 3; col += 1) {
+      const sat = (row === col ? s : 0) + (1 - s) * (LUMA[col] ?? 0);
+      m.push(k * sat * a);
+      offset += k * sat * b;
+    }
+    m.push(0, offset + lift);
+  }
+  m.push(0, 0, 0, 1, 0);
+  return m;
+}
+
+/** The approved frame's grade with its darkness (craft pass: exposure −0.12). */
+export const GRADE_MATRIX = gradeMatrix({ ...StyleTokens.grade, exposure: dark.exposure });
+
+/** Left edge of the first copy of a wrapping layer, in [−period, 0). */
+export function wrapStart(scroll: number, factor: number, period: number): number {
+  if (period <= 0) return 0;
+  const shift = (((scroll * factor) % period) + period) % period;
+  return -shift;
+}
+
+/** Copies of a period needed to cover `viewWidth` from a start in [−period, 0). */
+export function copiesFor(viewWidth: number, period: number): number {
+  return period <= 0 ? 0 : Math.ceil(viewWidth / period) + 1;
+}
+
+/**
+ * Crystal flicker (Art Bible §8): each crystal's own slow noise, ±25% around its level, from two sines
+ * with periods of 3–9 s and random phases, so neighbours are never in step.
+ */
+export interface FlickerParams {
+  readonly base: number;
+  readonly periodA: number;
+  readonly periodB: number;
+  readonly phaseA: number;
+  readonly phaseB: number;
+}
+
+export function flickerLevel(p: FlickerParams, timeS: number): number {
+  const wave =
+    0.62 * Math.sin((timeS / p.periodA) * Math.PI * 2 + p.phaseA) +
+    0.38 * Math.sin((timeS / p.periodB) * Math.PI * 2 + p.phaseB);
+  return p.base * (1 + 0.25 * wave);
+}
+
+export const FLARE = {
+  /** Brightness ×2.4 at the peak. */
+  peak: 2.4,
+  riseS: 0.25,
+  decayS: 1.5,
+  /** Random flares every 40–120 s per crystal. */
+  minGapS: 40,
+  maxGapS: 120,
+  /** A landing within this range (u) may set a crystal off (ambient, never a reward). */
+  landingRangeU: 320,
+  landingChance: 0.45,
+} as const;
+
+/** Brightness multiplier `t` seconds after a flare started (1 = no flare). */
+export function flareGain(t: number): number {
+  if (t < 0) return 1;
+  if (t < FLARE.riseS) {
+    const k = t / FLARE.riseS;
+    return 1 + (FLARE.peak - 1) * k * k * (3 - 2 * k);
+  }
+  const d = (t - FLARE.riseS) / FLARE.decayS;
+  if (d >= 1) return 1;
+  return 1 + (FLARE.peak - 1) * (1 - d) * (1 - d);
+}
+
+export function flareDurationS(): number {
+  return FLARE.riseS + FLARE.decayS;
+}

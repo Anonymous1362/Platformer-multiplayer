@@ -102,7 +102,7 @@ for (const size of SIZES) {
     test.describe.configure({ timeout: 90_000 });
 
     test('notice and title', async ({ page }, info) => {
-      await page.goto('/?test=1&flow=1&lang=en-XA');
+      await page.goto('/?test=1&level=test_arena&flow=1&lang=en-XA');
       await page.waitForSelector('[data-role="photosensitivity-notice"]');
       expect(await page.evaluate(() => document.documentElement.lang)).toBe('en-XA');
       await check(page, info, `${size.name}-notice`);
@@ -114,7 +114,7 @@ for (const size of SIZES) {
 
     /** Boots the level in en-XA and opens the pause menu. */
     async function pause(page: Page): Promise<void> {
-      await page.goto('/?test=1&lang=en-XA');
+      await page.goto('/?test=1&level=test_arena&lang=en-XA');
       await page.waitForSelector('#game-root[data-ready="true"]');
       await expect
         .poll(() => page.evaluate(() => window.__CD_TEST__?.sim()?.tick ?? 0), { timeout: 10_000 })
@@ -198,7 +198,7 @@ for (const size of SIZES) {
     });
 
     test('error panel and the touch controls', async ({ page }, info) => {
-      await page.goto('/?test=1&lang=en-XA');
+      await page.goto('/?test=1&level=test_arena&lang=en-XA');
       await page.waitForSelector('#game-root[data-ready="true"]');
       await expect
         .poll(() => page.evaluate(() => window.__CD_TEST__?.sim()?.tick ?? 0), { timeout: 10_000 })
@@ -229,13 +229,13 @@ test('no graphics screen in en-XA', async ({ page }, info) => {
     });
   });
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('/?test=1&lang=en-XA');
+  await page.goto('/?test=1&level=test_arena&lang=en-XA');
   await page.waitForSelector('#webgl-required');
   await check(page, info, 'webgl', '#webgl-required');
 });
 
 test('the audit itself flags English text and clipped text', async ({ page }) => {
-  await page.goto('/?test=1&flow=1');
+  await page.goto('/?test=1&level=test_arena&flow=1');
   await page.waitForSelector('[data-role="photosensitivity-notice"]');
   const english = await audit(page, '.cd-ui');
   expect(english.untranslated.length).toBeGreaterThan(2);

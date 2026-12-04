@@ -1,0 +1,414 @@
+<!doctype html>
+<!--
+  Step 3b UI/UX mockups (docs/GAME_DESIGN.md §8): the HUD bars top-left, prompts, toasts, the save icon,
+  touch controls and the level title card, drawn over a real game frame. Rendered to docs/art/hud/ by
+  tools/look-proof/hud-mock.mjs. Mock only: the game builds it in Step 9 (UI/UX).
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Lineal';
+        font-weight: 200;
+        src: url('../../public/fonts/lineal/Lineal-Thin.ttf');
+      }
+      @font-face {
+        font-family: 'Lineal';
+        font-weight: 300;
+        src: url('../../public/fonts/lineal/Lineal-Light.ttf');
+      }
+      @font-face {
+        font-family: 'Lineal';
+        font-weight: 400;
+        src: url('../../public/fonts/lineal/Lineal-Regular.ttf');
+      }
+      @font-face {
+        font-family: 'Ouroboros';
+        src: url('../../public/fonts/ouroboros/Ouroboros-Regular.otf');
+      }
+      :root {
+        --text: #eaf2f2;
+        --tech: #4ff0d8;
+        --shard: #ffc24a;
+        --lamp: #ff9e3d;
+        --danger: #ff3b2e;
+        --obsidian-0: rgba(9, 14, 18, 0.88);
+        --obsidian-1: rgba(20, 29, 36, 0.92);
+        --vein: rgba(63, 224, 200, 0.35);
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #05080c;
+        font-family: 'Lineal', sans-serif;
+        color: var(--text);
+      }
+      .frame {
+        position: absolute;
+        inset: 0;
+        background: url('frame.jpg') center / cover;
+      }
+      .shard-plate {
+        position: absolute;
+        background: linear-gradient(160deg, var(--obsidian-1), var(--obsidian-0));
+        box-shadow:
+          0 10px 30px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      }
+      /* Vitals, top left (owner: "proper bar UI top left") */
+      .vitals {
+        left: 40px;
+        top: 34px;
+        width: 440px;
+        height: 104px;
+        clip-path: polygon(0 0, 100% 0, 93% 100%, 0 100%);
+      }
+      .vitals::after {
+        content: '';
+        position: absolute;
+        left: 14px;
+        right: 40px;
+        bottom: 9px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--vein), transparent);
+      }
+      .visor {
+        position: absolute;
+        left: 18px;
+        top: 20px;
+        width: 34px;
+        height: 64px;
+      }
+      .row {
+        position: absolute;
+        left: 68px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .label {
+        font-weight: 200;
+        font-size: 11px;
+        letter-spacing: 3px;
+        opacity: 0.62;
+        width: 54px;
+      }
+      .segments {
+        display: flex;
+        gap: 6px;
+      }
+      .seg {
+        width: 46px;
+        height: 14px;
+        transform: skewX(-18deg);
+        background: linear-gradient(180deg, #f6fbfb, #cdd8d8);
+        box-shadow: 0 0 10px rgba(234, 242, 242, 0.18);
+      }
+      .seg.lost {
+        background: rgba(234, 242, 242, 0.06);
+        box-shadow: inset 0 0 0 1px rgba(234, 242, 242, 0.22);
+      }
+      .seg.hit {
+        background: linear-gradient(180deg, #ffd7a8, #ff9e3d);
+        box-shadow: 0 0 14px rgba(255, 158, 61, 0.5);
+      }
+      .bar {
+        position: relative;
+        width: 252px;
+        height: 6px;
+        transform: skewX(-18deg);
+        background: rgba(234, 242, 242, 0.08);
+        box-shadow: inset 0 0 0 1px rgba(234, 242, 242, 0.12);
+      }
+      .bar > i {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+      }
+      .shield > i {
+        width: 68%;
+        background: linear-gradient(90deg, #2a7a73, var(--tech));
+        box-shadow: 0 0 12px rgba(79, 240, 216, 0.55);
+      }
+      .heat {
+        height: 4px;
+      }
+      .heat > i {
+        width: 34%;
+        background: linear-gradient(90deg, #a35a1c, var(--lamp));
+        box-shadow: 0 0 10px rgba(255, 158, 61, 0.45);
+      }
+      .ticks {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(90deg, transparent 0 24px, rgba(5, 8, 12, 0.9) 24px 26px);
+      }
+      /* Toast: a secret found (top right, fades after 3 s) */
+      .toast {
+        right: 46px;
+        top: 40px;
+        width: 250px;
+        height: 64px;
+        clip-path: polygon(7% 0, 100% 0, 100% 100%, 0 100%);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding-left: 34px;
+        box-sizing: border-box;
+      }
+      .toast .t1 {
+        font-weight: 200;
+        font-size: 11px;
+        letter-spacing: 3px;
+        opacity: 0.7;
+      }
+      .toast .t2 {
+        font-weight: 300;
+        font-size: 24px;
+        letter-spacing: 2px;
+      }
+      /* In-world prompt above an object Kes can use */
+      .prompt {
+        position: absolute;
+        left: 902px;
+        top: 556px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 14px 7px 8px;
+        border-radius: 3px;
+        background: rgba(9, 14, 18, 0.72);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      }
+      .key {
+        min-width: 26px;
+        height: 26px;
+        border-radius: 5px;
+        display: grid;
+        place-items: center;
+        font-weight: 400;
+        font-size: 15px;
+        color: #05080c;
+        background: linear-gradient(180deg, #f2f7f7, #bcc8c8);
+      }
+      .prompt span {
+        font-weight: 300;
+        font-size: 17px;
+        letter-spacing: 1px;
+      }
+      .prompt::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 1px;
+        height: 22px;
+        background: linear-gradient(var(--text), transparent);
+        opacity: 0.5;
+      }
+      /* Save icon, bottom right */
+      .save {
+        position: absolute;
+        right: 54px;
+        bottom: 44px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 200;
+        font-size: 12px;
+        letter-spacing: 3px;
+        opacity: 0.8;
+      }
+      /* Touch controls (phone build): left stick, four buttons on the right (owner, Step 1) */
+      .touch .stick {
+        position: absolute;
+        left: 150px;
+        bottom: 120px;
+        width: 210px;
+        height: 210px;
+        border-radius: 50%;
+        border: 1px solid rgba(234, 242, 242, 0.25);
+        background: radial-gradient(circle, rgba(9, 14, 18, 0.18), rgba(9, 14, 18, 0.42));
+      }
+      .touch .knob {
+        position: absolute;
+        left: 70px;
+        top: 70px;
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: rgba(234, 242, 242, 0.35);
+        box-shadow: 0 0 18px rgba(234, 242, 242, 0.15);
+      }
+      .btn {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: rgba(9, 14, 18, 0.55);
+        border: 1px solid rgba(234, 242, 242, 0.28);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+      .btn small {
+        position: absolute;
+        bottom: -26px;
+        font-weight: 200;
+        font-size: 12px;
+        letter-spacing: 3px;
+        opacity: 0.7;
+      }
+      .btn.ctx {
+        border-color: rgba(79, 240, 216, 0.6);
+        box-shadow: 0 0 18px rgba(79, 240, 216, 0.25);
+      }
+      /* Title card at a level's start */
+      .bars::before,
+      .bars::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 118px;
+        background: #000;
+      }
+      .bars::before {
+        top: 0;
+      }
+      .bars::after {
+        bottom: 0;
+      }
+      .card {
+        position: absolute;
+        left: 150px;
+        top: 360px;
+      }
+      .card .planet {
+        font-family: 'Ouroboros', serif;
+        font-size: 74px;
+        letter-spacing: 14px;
+      }
+      .card .level {
+        margin-top: 14px;
+        font-weight: 200;
+        font-size: 26px;
+        letter-spacing: 9px;
+        opacity: 0.85;
+      }
+      .card .rule {
+        width: 420px;
+        height: 1px;
+        margin-top: 18px;
+        background: linear-gradient(90deg, var(--vein), transparent);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame"></div>
+
+    <section id="hud">
+      <div class="shard-plate vitals">
+        <svg class="visor" viewBox="0 0 34 64">
+          <path d="M6 10 L28 4 L30 34 L22 60 L8 56 L4 30 Z" fill="none" stroke="rgba(234,242,242,0.35)" />
+          <path d="M8 26 L28 22" stroke="#4FF0D8" stroke-width="2.2" />
+        </svg>
+        <div class="row" style="top: 18px">
+          <span class="label">VITALS</span>
+          <div class="segments">
+            <div class="seg"></div>
+            <div class="seg"></div>
+            <div class="seg"></div>
+            <div class="seg hit"></div>
+            <div class="seg lost"></div>
+          </div>
+        </div>
+        <div class="row" style="top: 50px">
+          <span class="label">SUIT</span>
+          <div class="bar shield"><i></i></div>
+        </div>
+        <div class="row" style="top: 72px">
+          <span class="label">HEAT</span>
+          <div class="bar heat"><i></i><b class="ticks"></b></div>
+        </div>
+      </div>
+
+      <div class="shard-plate toast">
+        <svg width="26" height="34" viewBox="0 0 26 34">
+          <path d="M13 1 L24 14 L13 33 L2 14 Z" fill="#FFC24A" />
+          <path d="M13 1 L13 33 L2 14 Z" fill="#FFE2A0" opacity="0.7" />
+        </svg>
+        <div>
+          <div class="t1">STAR SHARD</div>
+          <div class="t2">2 / 4</div>
+        </div>
+      </div>
+
+      <div class="prompt"><span class="key">E</span><span>Push</span></div>
+
+      <div class="save">
+        <svg width="22" height="22" viewBox="0 0 22 22">
+          <path d="M11 1 L20 9 L11 21 L2 9 Z" fill="none" stroke="#EAF2F2" stroke-width="1.2" />
+          <path d="M11 1 L11 21" stroke="#4FF0D8" stroke-width="1" />
+        </svg>
+        SAVED
+      </div>
+    </section>
+
+    <section id="touch" class="touch" hidden>
+      <div class="stick"><div class="knob"></div></div>
+      <div class="btn" style="right: 120px; bottom: 96px; width: 132px; height: 132px">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <path d="M8 28 L20 10 L32 28" fill="none" stroke="#EAF2F2" stroke-width="2.4" />
+        </svg>
+        <small>JUMP</small>
+      </div>
+      <div class="btn ctx" style="right: 290px; bottom: 76px; width: 104px; height: 104px">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <path
+            d="M12 30 L12 16 M17 30 L17 10 M22 30 L22 11 M27 30 L27 15 M10 30 Q20 38 30 30"
+            fill="none"
+            stroke="#4FF0D8"
+            stroke-width="2.2"
+          />
+        </svg>
+        <small>GRAB</small>
+      </div>
+      <div class="btn" style="right: 150px; bottom: 270px; width: 104px; height: 104px">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="9" fill="none" stroke="#EAF2F2" stroke-width="2" />
+          <path d="M20 4 V12 M20 28 V36 M4 20 H12 M28 20 H36" stroke="#EAF2F2" stroke-width="2" />
+        </svg>
+        <small>FIRE</small>
+      </div>
+      <div class="btn" style="right: 320px; bottom: 236px; width: 88px; height: 88px">
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <path d="M28 12 A11 11 0 1 0 29 24" fill="none" stroke="#EAF2F2" stroke-width="2" />
+          <path d="M24 6 L29 12 L22 14" fill="none" stroke="#EAF2F2" stroke-width="2" />
+        </svg>
+        <small>ROLL</small>
+      </div>
+    </section>
+
+    <section id="card" class="bars" hidden>
+      <div class="card">
+        <div class="planet">KEPLER-186f</div>
+        <div class="rule"></div>
+        <div class="level">I · FIRST LIGHT</div>
+      </div>
+    </section>
+
+    <script>
+      const params = new URLSearchParams(location.search);
+      const view = params.get('view') || 'hud';
+      if (params.get('frame'))
+        document.querySelector('.frame').style.backgroundImage = `url('${params.get('frame')}')`;
+      for (const id of ['hud', 'touch', 'card']) document.getElementById(id).hidden = id !== view;
+      if (view === 'touch') document.getElementById('hud').hidden = false;
+      if (view === 'card') document.querySelector('.frame').style.filter = 'brightness(0.8)';
+    </script>
+  </body>
+</html>

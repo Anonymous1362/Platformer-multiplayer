@@ -48,7 +48,7 @@ async function bootLevel(page: Page, size = { width: 1280, height: 720 }): Promi
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize(size);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await expect.poll(async () => (await probe(page)).tick, { timeout: 10_000 }).toBeGreaterThan(5);
   return errors;
@@ -136,7 +136,7 @@ test('Restore defaults resets only the current tab', async ({ page }) => {
 });
 
 test('one invalid stored value falls back alone', async ({ page }) => {
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await page.evaluate(() => {
     localStorage.setItem(
@@ -216,7 +216,7 @@ test('text size scales the UI live', async ({ page }) => {
 
 test('the Title gear opens Settings; Esc closes it and focus returns to the gear', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/?test=1&flow=1');
+  await page.goto('/?test=1&level=test_arena&flow=1');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await page.evaluate(() => {
     localStorage.setItem('cd.photoNotice', '1');

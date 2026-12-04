@@ -12,7 +12,7 @@ async function boot(
   audio: Record<string, unknown> = {},
 ): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await page.evaluate(
     ({ accessibility, audio }) => {
@@ -44,13 +44,14 @@ test('a colorblind palette swaps the UI tokens and the HUD colors live', async (
   await page.locator('[data-role="pause-overlay"] [data-action="settings"]').click();
   await page.getByRole('tab', { name: 'Accessibility' }).click();
   await page.getByRole('radio', { name: 'Protanopia' }).click();
-  await expect.poll(() => cssVar(page, '--danger')).toBe('#F25A78');
-  expect(await cssVar(page, '--accent')).toBe('#66FFF0');
+  // Look B's protanopia alternates (src/theme/style-tokens.json).
+  await expect.poll(() => cssVar(page, '--danger')).toBe('#FF352B');
+  expect(await cssVar(page, '--accent')).toBe('#2EF3E9');
   const after = await shield.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(after).toBe('rgb(102, 255, 240)');
+  expect(after).toBe('rgb(46, 243, 233)');
   expect(after).not.toBe(before);
   await page.getByRole('radio', { name: 'Off' }).first().click();
-  await expect.poll(() => cssVar(page, '--danger')).toBe('#FF2A85');
+  await expect.poll(() => cssVar(page, '--danger')).toBe('#FF3B2E');
 });
 
 test('high-contrast HUD: opaque, outlined HUD and opaque menus; axe still passes', async ({ page }) => {

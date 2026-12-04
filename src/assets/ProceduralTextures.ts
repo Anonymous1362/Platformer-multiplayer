@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { Random } from '../core/Random';
 import { Palette, cssHex } from '../theme/ThemePalette';
 import type { AssetManifestEntry } from './AssetTypes';
+import { KEPLER_B_PAINTERS } from './painters/KeplerB';
 import { NEO_CELESTIAL_PAINTERS, type Painter, type PainterSpec } from './painters/NeoCelestial';
 
 const DEFAULT_SIZE = 64;
@@ -17,7 +18,7 @@ function hashKey(key: string): number {
 
 /** Tileable star field on Deep Cosmos; stars wrap at the edges. */
 const paintStarfield: Painter = (ctx, width, height, rng) => {
-  ctx.fillStyle = cssHex(Palette.deepCosmos);
+  ctx.fillStyle = cssHex(Palette.night);
   ctx.fillRect(0, 0, width, height);
   const tints = ['#FFFFFF', '#DBEAFE', '#CCFBF1', '#FEF3C7'] as const;
   for (let i = 0; i < 240; i += 1) {
@@ -53,8 +54,8 @@ const paintSoftDot: Painter = (ctx, width, height) => {
 const paintGeneric: Painter = (ctx, width, height) => {
   const inset = Math.max(1, Math.round(Math.min(width, height) * 0.06));
   const radius = Math.min(width, height) * 0.2;
-  ctx.fillStyle = cssHex(Palette.slateHull);
-  ctx.strokeStyle = cssHex(Palette.electricCyan);
+  ctx.fillStyle = cssHex(Palette.rockMid);
+  ctx.strokeStyle = cssHex(Palette.tech);
   ctx.lineWidth = inset;
   ctx.beginPath();
   ctx.roundRect(inset, inset, width - inset * 2, height - inset * 2, radius);
@@ -68,6 +69,7 @@ const PAINTERS: Readonly<Record<string, PainterSpec>> = {
   bg_starfield: { width: 512, height: 512, paint: paintStarfield },
   fx_soft_dot: { width: 64, height: 64, paint: paintSoftDot },
   ...NEO_CELESTIAL_PAINTERS,
+  ...KEPLER_B_PAINTERS,
 };
 
 /** Draws the procedural version of `entry` and adds it to Phaser under `entry.key`. */

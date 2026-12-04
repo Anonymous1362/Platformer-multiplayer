@@ -223,7 +223,7 @@ export class Effects implements EntityFx {
       case 'hazardHit': {
         const p = this.player(world, e.playerId);
         if (p) {
-          const tint = e.cause === 'lava' ? Palette.magmaAmber : this.colors.danger;
+          const tint = e.cause === 'lava' ? Palette.fire : this.colors.danger;
           this.burst(p.x, p.y - PLAYER_H / 3, 6, { tint, speed: 240, lifeMs: 280, size: 0.2 });
           this.hitFlash(p.id);
         }
@@ -366,7 +366,7 @@ export class Effects implements EntityFx {
         scale0: 0.25 * strength + 0.15,
         scale1: 0.6 * strength + 0.2,
         alpha0: 0.4,
-        tint: Palette.coolSteel,
+        tint: Palette.rockTop,
       });
     }
   }

@@ -33,29 +33,6 @@
       "files": []
     },
     {
-      "key": "bg_dust",
-      "scope": "global",
-      "kind": "image",
-      "source": "procedural",
-      "required": true,
-      "files": []
-    },
-    {
-      "key": "bg_megastructure",
-      "scope": "global",
-      "kind": "image",
-      "source": "custom",
-      "required": true,
-      "files": [
-        {
-          "path": "global/bg_megastructure.png",
-          "sha256": "aed909c31515767b818bed1488755d24c365cd39f52d70cce99ae8badd71bd63",
-          "width": 1024,
-          "height": 512
-        }
-      ]
-    },
-    {
       "key": "enemy_crawler",
       "scope": "global",
       "kind": "image",
@@ -131,17 +108,31 @@
       "key": "terrain_side",
       "scope": "global",
       "kind": "image",
-      "source": "procedural",
+      "source": "custom",
       "required": true,
-      "files": []
+      "files": [
+        {
+          "path": "global/terrain_side.webp",
+          "sha256": "3aa7ecf6310313f0afeebad41692a45b9ba951c2b2a3c35cbcb567d2371c2b78",
+          "width": 64,
+          "height": 1024
+        }
+      ]
     },
     {
       "key": "terrain_top",
       "scope": "global",
       "kind": "image",
-      "source": "procedural",
+      "source": "custom",
       "required": true,
-      "files": []
+      "files": [
+        {
+          "path": "global/terrain_top.webp",
+          "sha256": "e8ef304f01da95cd9b87de3291d0313916b141d00356c8ee1a945f8be95a4b49",
+          "width": 1024,
+          "height": 144
+        }
+      ]
     },
     {
       "key": "fx_beam",
@@ -207,10 +198,10 @@
       "required": true,
       "files": [
         {
-          "path": "global/terrain_front.png",
-          "sha256": "a48118f8bb1b1c4efe12456cb0ce22af0db2f04d6a6897312455fa31efe07b3d",
-          "width": 128,
-          "height": 128
+          "path": "global/terrain_front.webp",
+          "sha256": "050f60086557986940ce11e11aa06240bf6532bb742c1622a406adc288574fed",
+          "width": 1024,
+          "height": 1024
         }
       ]
     },
@@ -733,6 +724,279 @@
         }
       ],
       "bus": "ui"
+    },
+    {
+      "key": "bg_sky",
+      "scope": "global",
+      "kind": "image",
+      "source": "procedural",
+      "required": true,
+      "files": []
+    },
+    {
+      "key": "bg_kepler_stars",
+      "scope": "global",
+      "kind": "image",
+      "source": "procedural",
+      "required": true,
+      "files": []
+    },
+    {
+      "key": "fx_heartstar",
+      "scope": "global",
+      "kind": "image",
+      "source": "procedural",
+      "required": true,
+      "files": []
+    },
+    {
+      "key": "fx_star_core",
+      "scope": "global",
+      "kind": "image",
+      "source": "procedural",
+      "required": true,
+      "files": []
+    },
+    {
+      "key": "fx_shaft",
+      "scope": "global",
+      "kind": "image",
+      "source": "procedural",
+      "required": true,
+      "files": []
+    },
+    {
+      "key": "fx_mist",
+      "scope": "global",
+      "kind": "image",
+      "source": "procedural",
+      "required": true,
+      "files": []
+    },
+    {
+      "key": "terrain_under",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/terrain_under.webp",
+          "sha256": "bb3e72c3a59c6bd821046ca31d1de9b860d7a2fa51514ad7c85d7084f828d9db",
+          "width": 1024,
+          "height": 64
+        }
+      ]
+    },
+    {
+      "key": "bg_kepler_horizon",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/bg_kepler_horizon.webp",
+          "sha256": "12b07304ede8410226297a6a43f3889bb830dad6fc7f4ebafcaf4599eef35447",
+          "width": 1920,
+          "height": 386
+        }
+      ]
+    },
+    {
+      "key": "bg_kepler_far",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/bg_kepler_far.webp",
+          "sha256": "f9a994fc18e230b54aaafc20b3bfb456ce1b48d38bb5d51af5f77c0bd931d8ae",
+          "width": 1920,
+          "height": 540
+        }
+      ]
+    },
+    {
+      "key": "bg_kepler_mid_0",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/bg_kepler_mid_0.webp",
+          "sha256": "eebfb653fb76799c4c952db30ff47c23a64279b873746f8ca4aff39bf7777e98",
+          "width": 1920,
+          "height": 1001
+        }
+      ]
+    },
+    {
+      "key": "bg_kepler_mid_1",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/bg_kepler_mid_1.webp",
+          "sha256": "a5c7a1bbfc2f3ae7a2730dd8f6e9601308b0ded24cd2801855ee985da9226658",
+          "width": 1920,
+          "height": 1001
+        }
+      ]
+    },
+    {
+      "key": "bg_kepler_near_0",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/bg_kepler_near_0.webp",
+          "sha256": "8ae6c33a50e2d76fba379b3b423f0e3a66132b4d3cbdb43dbcbb49452d91549b",
+          "width": 1920,
+          "height": 801
+        }
+      ]
+    },
+    {
+      "key": "bg_kepler_near_1",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/bg_kepler_near_1.webp",
+          "sha256": "ca9517d7c804534dcb1a5150f5e09d4a0129727569385bb52157a3ef05e81b40",
+          "width": 1920,
+          "height": 801
+        }
+      ]
+    },
+    {
+      "key": "bg_kepler_wreck",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/bg_kepler_wreck.webp",
+          "sha256": "086095131f627ba6f1bea72dab06ff3c2a2eb41155a0fb87437c514883a84053",
+          "width": 873,
+          "height": 378
+        }
+      ]
+    },
+    {
+      "key": "dec_crystal",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/dec_crystal.webp",
+          "sha256": "e895b7898aa33d5c283c07029613bad242fb83f2b63be7816bfa649be082e81e",
+          "width": 1280,
+          "height": 384
+        }
+      ],
+      "frames": {
+        "count": 4,
+        "fps": 1,
+        "loop": false
+      }
+    },
+    {
+      "key": "dec_crystal_glow",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/dec_crystal_glow.webp",
+          "sha256": "302dbf47a12b8ae99cb5bc1fdddb68f922a938077aa28507bdbccf36237b5e37",
+          "width": 1280,
+          "height": 384
+        }
+      ],
+      "frames": {
+        "count": 4,
+        "fps": 1,
+        "loop": false
+      }
+    },
+    {
+      "key": "fg_kepler",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/fg_kepler.webp",
+          "sha256": "65a05b1e49ed024f10f197bc1870826dd31c0de63f0ab638e1f85112b23613c4",
+          "width": 2048,
+          "height": 512
+        }
+      ],
+      "frames": {
+        "count": 4,
+        "fps": 1,
+        "loop": false
+      }
+    },
+    {
+      "key": "play_kepler_slice_0",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/play_kepler_slice_0.webp",
+          "sha256": "dc758e0466100662a394c7a5726ec6bd4e8a9d05edd5d416f1c1a90c2d8bb4e5",
+          "width": 1536,
+          "height": 848
+        }
+      ]
+    },
+    {
+      "key": "play_kepler_slice_1",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/play_kepler_slice_1.webp",
+          "sha256": "363ca3fa8e5b6c65ff677872dccf5dc51620ed39d46c426366dcae4bd77d58c1",
+          "width": 1536,
+          "height": 848
+        }
+      ]
+    },
+    {
+      "key": "play_kepler_slice_2",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/play_kepler_slice_2.webp",
+          "sha256": "d3c60734eb7be82799794cc2a1ebcceaebacc77c85133d814a7752cffd0f90c7",
+          "width": 1536,
+          "height": 848
+        }
+      ]
     }
   ]
 }

@@ -1,21 +1,24 @@
-/* Design tokens (spec 8.2). Contract: values here match src/theme/ThemePalette.ts (tests/unit/ui-tokens.test.ts). */
+/* Design tokens (spec 8.2), look B "Ember Dark" (docs/ART_BIBLE.md). Contract: values here match
+   src/theme/style-tokens.json through ThemePalette.ts (tests/unit/ui-tokens.test.ts). */
 .cd-ui {
   /* Color */
-  --bg-deep: #080b1a;
-  --bg-panel: rgba(15, 23, 42, 0.78);
-  --bg-panel-opaque: #0f172a;
-  --bg-raised: #1e293b;
-  --stroke: rgba(100, 116, 139, 0.35);
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --accent: #00f5d4;
-  --accent-ink: #080b1a;
-  --currency-shard: #ffb703;
+  --bg-deep: #05080c;
+  --bg-panel: rgba(12, 19, 25, 0.8);
+  --bg-panel-opaque: #0c1319;
+  --bg-raised: #16212a;
+  --backdrop: rgba(5, 8, 12, 0.55);
+  --stroke: rgba(120, 146, 156, 0.32);
+  --stroke-high: #9aabb0;
+  --text-primary: #eaf2f2;
+  --text-secondary: #9aabb0;
+  --accent: #4ff0d8;
+  --accent-ink: #05080c;
+  --currency-shard: #ffc24a;
   --currency-core: #a855f7;
-  --danger: #ff2a85;
-  --warning: #fb923c;
-  --success: #34d399;
-  --focus: #00f5d4;
+  --danger: #ff3b2e;
+  --warning: #ff9e3d;
+  --success: #7bd88f;
+  --focus: #4ff0d8;
 
   /* Radius (no square corners anywhere) */
   --radius-xs: 6px;
@@ -82,7 +85,7 @@
 .cd-ui[data-contrast='high'] {
   --panel-fill: var(--bg-panel-opaque);
   --panel-blur: none;
-  --stroke: #94a3b8;
+  --stroke: var(--stroke-high);
 }
 
 .cd-ui *,
@@ -115,7 +118,7 @@
 .cd-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(8, 11, 26, 0.55);
+  background: var(--backdrop);
   pointer-events: auto;
 }
 .cd-scroll {
@@ -536,7 +539,7 @@
   justify-content: center;
   gap: 0 0.06em;
   color: var(--text-primary);
-  text-shadow: 0 0 24px rgba(0, 245, 212, 0.45);
+  text-shadow: 0 0 24px rgba(79, 240, 216, 0.35);
 }
 .cd-logo-letter {
   display: inline-block;
@@ -726,7 +729,7 @@
   padding: 0;
   justify-content: flex-start;
   /* Dark enough that the paused menu underneath does not compete with the controls. */
-  background: rgba(8, 11, 26, 0.9);
+  background: rgba(5, 8, 12, 0.9);
   touch-action: none;
 }
 .cd-editor-control {
@@ -734,7 +737,7 @@
   appearance: none;
   border-radius: var(--radius-pill);
   border: 2px dashed var(--text-secondary);
-  background: rgba(15, 23, 42, 0.7);
+  background: rgba(12, 19, 25, 0.7);
   color: var(--text-primary);
   font: 700 var(--size-caption) / 1 var(--font-ui);
   letter-spacing: 0.06em;
