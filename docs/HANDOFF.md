@@ -16,6 +16,7 @@ Gotchas learned in Step 3:
 - The tilted ortho camera's `ortho_scale` (vertical fit, multiplied by cos 10°) also shrinks the width by 1.5%; set chunks fit the width exactly (`sensor_fit = 'HORIZONTAL'`), or neighbouring chunks miss by about 23 u.
 - Playwright's installed fake clock still flows with real time; `pauseAt` after boot, or slow screenshots add game time. A released jump is cut short (variable jump height): an autopilot must hold jump through the rise, and let go before the apex or it becomes the jetpack.
 - Headless Chrome here picks the Battery tier; force `graphics.preset` in `cd.settings` for High screenshots.
+- The restart leak check compares `scene.children.length` within ±4: anything that spawns a varying number of objects on a timing-dependent event (a landing flare's sparks) needs its own pre-made pool. CI's e2e suite now takes about 19 minutes (job limit raised to 30). GPU texture memory in a level is about 80 MB (B3 checks it on the Mid device).
 - Re-baking `kepler_b.py` (crystals checked) matches visually but not byte for byte: at most 2/255 in under 1% of pixels, from Cycles' threaded denoiser. `qa.py`'s hash check therefore proves an unchanged file, not a reproducible bake.
 
 What Step 2 added (no shipped art or game code changed):

@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { Random } from '../../core/Random';
 import type { WorldState } from '../../core/SimulationTypes';
 import { Palette } from '../../theme/ThemePalette';
-import type { Particles } from '../fx/Particles';
 import { Depth } from './Depth';
 import type { CrystalPlacement } from './Dressing';
 import { FLARE, flareDurationS, flareGain, flickerLevel, type FlickerParams } from './LookB';
@@ -11,6 +10,19 @@ import { sheetScale } from './SpriteSheets';
 /** Glow levels map to the glow sprite's opacity; a flare may reach 2.4× (the halo carries the excess). */
 const GLOW_ALPHA = 0.55;
 const HALO_ALPHA = 0.16;
+
+/** A spark from a flare: the crystals keep their own few, made once (the one-flare cap bounds them). */
+interface Spark {
+  readonly image: Phaser.GameObjects.Image;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  life: number;
+  delay: number;
+  scale0: number;
+}
 
 interface Crystal {
   readonly x: number;
@@ -35,20 +47,27 @@ interface Crystal {
 export class CrystalField {
   private readonly crystals: Crystal[] = [];
   private readonly rng = new Random(0xc457a1);
-  private readonly particles: Particles;
   private readonly reducedMotion: boolean;
-  private readonly sparks: number;
+  /** Pre-made sparks, so a flare never changes what the scene holds (the restart leak check counts it). */
+  private readonly sparks: Spark[] = [];
   private timeS = 0;
 
   constructor(
     scene: Phaser.Scene,
     placements: readonly CrystalPlacement[],
-    particles: Particles,
     options: { readonly reducedMotion: boolean; readonly sparks: number },
   ) {
-    this.particles = particles;
     this.reducedMotion = options.reducedMotion;
-    this.sparks = options.sparks;
+    const sparkCount = this.reducedMotion ? 0 : options.sparks;
+    for (let i = 0; i < sparkCount; i += 1) {
+      const image = scene.add
+        .image(0, 0, 'fx_glow')
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(Palette.crystalGlow)
+        .setDepth(Depth.Decor + 0.02)
+        .setVisible(false);
+      this.sparks.push({ image, x: 0, y: 0, vx: 0, vy: 0, age: 0, life: 0, delay: 0, scale0: 0 });
+    }
     const bodyScale = sheetScale(scene.textures, 'dec_crystal');
     const glowScale = sheetScale(scene.textures, 'dec_crystal_glow');
     for (const p of placements) {
@@ -137,31 +156,48 @@ export class CrystalField {
     c.flareAtS = this.timeS;
     c.nextFlareS = this.timeS + this.gap();
     if (this.reducedMotion || !this.onScreen(c, view)) return;
-    const n = Math.min(this.sparks, 6 + this.rng.nextInt(7));
+    const n = Math.min(this.sparks.length, 6 + this.rng.nextInt(7));
     for (let i = 0; i < n; i += 1) {
-      const tipY = c.y + (c.hang ? 1 : -1) * c.heightU * (0.55 + this.rng.nextFloat() * 0.35);
-      this.particles.spawn({
-        texture: 'fx_glow',
-        x: c.x + (this.rng.nextFloat() - 0.5) * c.heightU * 0.4,
-        y: tipY,
-        vx: (this.rng.nextFloat() - 0.5) * 40,
-        vy: -30 - this.rng.nextFloat() * 50,
-        drag: 0.6,
-        lifeMs: 900 + this.rng.nextFloat() * 900,
-        delayMs: this.rng.nextFloat() * 180,
-        scale0: 0.09 + this.rng.nextFloat() * 0.05,
-        scale1: 0.02,
-        alpha0: 0.9,
-        alpha1: 0,
-        tint: Palette.crystalGlow,
-        additive: true,
-        depth: Depth.Decor + 0.02,
-      });
+      const spark = this.sparks[i];
+      if (!spark) break;
+      spark.x = c.x + (this.rng.nextFloat() - 0.5) * c.heightU * 0.4;
+      spark.y = c.y + (c.hang ? 1 : -1) * c.heightU * (0.55 + this.rng.nextFloat() * 0.35);
+      spark.vx = (this.rng.nextFloat() - 0.5) * 40;
+      spark.vy = -30 - this.rng.nextFloat() * 50;
+      spark.age = 0;
+      spark.life = 0.9 + this.rng.nextFloat() * 0.9;
+      spark.delay = this.rng.nextFloat() * 0.18;
+      spark.scale0 = 0.09 + this.rng.nextFloat() * 0.05;
+    }
+  }
+
+  private updateSparks(dtS: number): void {
+    for (const s of this.sparks) {
+      if (s.life <= 0) continue;
+      s.age += dtS;
+      const t = (s.age - s.delay) / s.life;
+      if (t >= 1) {
+        s.life = 0;
+        s.image.setVisible(false);
+        continue;
+      }
+      if (t < 0) continue;
+      const drag = Math.max(0, 1 - 0.6 * dtS);
+      s.vx *= drag;
+      s.vy *= drag;
+      s.x += s.vx * dtS;
+      s.y += s.vy * dtS;
+      s.image
+        .setVisible(true)
+        .setPosition(s.x, s.y)
+        .setScale(s.scale0 + (0.02 - s.scale0) * t)
+        .setAlpha(0.9 * (1 - t));
     }
   }
 
   update(dtMs: number, view: Phaser.Geom.Rectangle): void {
     this.timeS += dtMs / 1000;
+    this.updateSparks(dtMs / 1000);
     for (const c of this.crystals) {
       if (!this.reducedMotion && this.timeS >= c.nextFlareS) {
         if (this.onScreen(c, view)) this.flare(c, view);

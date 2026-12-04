@@ -232,7 +232,7 @@ export class LevelScene extends Phaser.Scene {
     const screen = new ScreenFx(this, reducedMotion, readFx, colors);
     const particleTier = particleTierFor(settings.graphics.particles, tier);
     const particles = new Particles(this, PARTICLE_CAPS[particleTier]);
-    const crystals = new CrystalField(this, dressing.dressing.crystals, particles, {
+    const crystals = new CrystalField(this, dressing.dressing.crystals, {
       reducedMotion,
       sparks: look.crystalSparks,
     });
