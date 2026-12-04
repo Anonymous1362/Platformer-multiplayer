@@ -72,15 +72,17 @@ test('acceptance run: the recorded autopilot finishes the arena in the browser w
 test('a live keyboard run exports a replay that re-simulates headlessly to the same hash', async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   const seen = watch(page);
   await boot(page);
-  // Wait on simulation ticks, not wall time: under load the loop runs fewer ticks per second.
+  // Wait on simulation ticks, not wall time: under load the loop runs fewer ticks per second (a slow CI
+  // runner managed under 3 a second on software WebGL), so each wait gets a generous cap.
   const start = (await probe(page)).tick;
   await page.keyboard.down('KeyD');
   await page.keyboard.down('KeyX');
-  await expect.poll(async () => (await probe(page)).tick, { timeout: 15_000 }).toBeGreaterThan(start + 60);
+  await expect.poll(async () => (await probe(page)).tick, { timeout: 45_000 }).toBeGreaterThan(start + 60);
   await page.keyboard.press('Space');
-  await expect.poll(async () => (await probe(page)).tick, { timeout: 15_000 }).toBeGreaterThan(start + 100);
+  await expect.poll(async () => (await probe(page)).tick, { timeout: 45_000 }).toBeGreaterThan(start + 100);
   await page.keyboard.up('KeyX');
   await page.keyboard.up('KeyD');
   await page.keyboard.press('Escape'); // pause, so the export is the whole run so far

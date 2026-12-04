@@ -20,6 +20,7 @@ Gotchas learned in Step 4:
 - The jump buffer counts the press tick: a press up to 6 ticks before the first grounded tick jumps on it.
 - Vitest hides `console.log` from passing tests here. To watch a pilot tick by tick, run a scratch script with `npx tsx` against `tests/fixtures/levels.ts` (that is how the drop-through regrab showed up).
 - After changing the gym: `tests/sim/arena-run.test.ts`, then `npm run golden:record`; the hardening e2e replays `arena_autopilot` in the browser and checks its hash. The level's hash ignores formatting (canonical JSON), so Prettier on the level file changes nothing.
+- In the browser the game runs far below real time under software rendering: about 20 ticks a second here and less in CI (at most 4 ticks a frame at a few frames a second). An e2e test that has Kes travel must wait on game time (`sim().tick`), not seconds: running to the gym's first Crawler takes about 215 ticks, which took CI more than 20 s (`tests/e2e/accessibility.spec.ts`, `walkUntilCaption`). CI runners vary: one ran the suite in 17.6 min, the next in 27.1 min (under 3 ticks a second), so walking and jumping tests get long caps (`test.setTimeout`); the job limit is 30 min.
 - The Roll keeps the input id `dash`, but every label says Roll: e2e selectors use the id (`data-control="dash"`, `key:dash:1`) and the visible text says Roll ("Roll size", the conflict note).
 
 What Step 3 added:
