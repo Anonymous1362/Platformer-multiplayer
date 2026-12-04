@@ -9,7 +9,7 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 **The game is a cinematic 2.5D action-adventure** in the spirit of Inside, Limbo and Little Nightmares, with real 2.5D sets, traps that kill, things to carry and move, and tense fights with a blaster. The design is **`docs/GAME_DESIGN.md`** (Step 3b). The steps below are re-planned from it: core systems first, then the level pipeline and Chapter 1's four levels.
 
 ## Earlier owner decisions (spec §0.8, Step 1; updated by Step 3b)
-- **v1.0 is single-player.** The **Friends Edition** (co-op, same code, free) comes right after Chapter 1; Step 3b proposes 2-player story co-op.
+- **v1.0 is single-player.** The **Friends Edition** (co-op, same code, free) comes right after Chapter 1, as 2-player story co-op (approved 2026-12-04).
 - **Money:** a free Chapter 1 demo plus a one-time unlock for chapters 2–5. Same app and same save, so nobody restarts.
 - **Kes is a man:** a properly built male body. A female character may come later.
 - **Visor:** a teal line that flickers at story moments; red only in scripted story scenes.
@@ -40,12 +40,12 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 | --- | --- | --- | --- |
 | 2 | ✅ **Craft pass**: real rock, nine foggy depth layers, the dim star, Kes in dusk colours, the thing in the fog and its world moment (approved 2026-11-29) | Max | No |
 | 3 | ✅ **B1b engine proof**: look B in the real game on the Kepler slice, a hand-built 2.5D set; video and board (approved 2026-12-04) | Extra | No |
-| 3b | ▶ **Gameplay redesign** (`docs/GAME_DESIGN.md`): moves, fighting, traps, hands-on puzzles, progress, UI/UX, VFX, the animation rig, Chapter 1's levels. You approve, then code starts | **Max** | No |
+| 3b | ✅ **Gameplay redesign** (`docs/GAME_DESIGN.md`): moves, fighting, traps, hands-on puzzles, progress, UI/UX, VFX, the animation rig, Chapter 1's levels; all seven decisions approved (2026-12-04) | **Max** | No |
 
 ### Phase C: the game's core (each step ends with something you can play)
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
-| 4 | **Moves and camera**: walk, run, fixed jump, ledge grab and climb, vault, crouch, roll, ladders and roots, slopes, hard landings and deadly falls; camera zones; the test arena rebuilt as a "gym"; new golden replays | **Max** (feel) | No |
+| 4 | ▶ **Moves and camera**: walk, run, fixed jump, ledge grab and climb, vault, crouch, roll, ladders and roots, slopes, hard landings and deadly falls; camera zones; the test arena rebuilt as a "gym"; new golden replays | **Max** (feel) | No |
 | 5 | **Kes's rig and animation**: Blender armature, a 3-clip spike through the whole pipeline (memory and speed measured), then the first clip set (about 700 frames); the engine's animation controller with events | Max for the rig, then Extra | **Yes** (clip batches) |
 | 6 | **Hands on the world**: push, pull, carry, throw; levers, power cells and sockets, lifts, pressure plates, crates as physics bodies; a puzzle gym | Extra | No |
 | 7 | **Fighting**: blaster stance, aim, heat and charge shot; strike, kick, counter, takedown; cover and stealth (sight, sound); the Crawler and the Seeker reworked, rigged and animated | **Max** (feel) | No |

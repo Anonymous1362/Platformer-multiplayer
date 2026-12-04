@@ -1,6 +1,6 @@
 # Cosmic Drift: Game Design v2 (Step 3b, 2026-12-04)
 
-**Status:** draft for the owner's approval. When approved it is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). The story, world and cast (spec §2) stay. Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
+**Status:** approved by the owner on 2026-12-04, with all seven decisions in §14 as recommended. It is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). The story, world and cast (spec §2) stay. Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
 
 **Where it comes from:** the owner's direction of 2026-12-04: "not a jump and wall-climb platformer like everyone makes; real 2.5D assets; like Inside, Limbo and Little Nightmares, but not always avoiding threats: fighting, or with weapon shots; traps and things trying to kill me; moving and carrying things to progress; a custom animation rig; proper UI and UX with bars top left; proper VFX; real levels that take many minutes."
 
@@ -25,7 +25,7 @@ Mockups: `docs/art/hud/hud.jpg` (bars, prompt, secret toast, save icon), `touch.
 - *"Level 1 completed"* and the shard effect were placeholders from the first engine milestones. Both go (§8.6, §9.3).
 - *"No VFX at all, why?"* The test run had no fight, so the effects that exist (muzzle flash, sparks, dust) never fired, and they are still the early placeholder set. §9 is the full VFX language; Step 10 builds it.
 
-**Decisions for you are in §14.**
+**The decisions in §14 are approved** (owner, 2026-12-04).
 
 ---
 
@@ -222,7 +222,7 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
 4. **Upgrades at Bram's workbench** (from Level 3): shards buy suit upgrades: +1 vitals segment (twice), faster suit recharge, heat sink, quicker charge shot, longer counter window, quieter steps. The game is completable without any.
 5. **Story weapons and gadgets**, one per chapter, never bought (§12).
 6. **Achievements** stay (store platforms). A few suit colours come from secrets.
-7. **Dropped** (owner to confirm, §14): timed power-ups, Nebula Cores, the weapon shop and tiers, Contracts, Crew Requests, par times, the jetpack as a core move.
+7. **Dropped** (owner, 2026-12-04, §14): timed power-ups, Nebula Cores, the weapon shop and tiers, Contracts, Crew Requests, par times, the jetpack as a core move.
 
 ---
 
@@ -389,12 +389,14 @@ The new step order is in `docs/ROADMAP.md` (v5).
 
 ## 14. Decisions for the owner
 
-| # | Decision | Recommendation |
-| --- | --- | --- |
-| 1 | Animation approach (§10.1) | **A: a Blender rig with baked clips**, starting with a 3-clip spike; B (real-time 3D) only if memory fails |
-| 2 | Jetpack and wall jumps | **Gone from the core moves**; each chapter adds one story gadget instead (§12) |
-| 3 | Star Shards | **Hidden secrets (4 per level) that buy suit upgrades at Bram's workbench** |
-| 4 | Drop timed power-ups, Nebula Cores, the weapon shop, Contracts, Crew Requests, par times | **Drop them**: they belong to an arcade platformer, not this game |
-| 5 | Friends Edition | **2-player story co-op after Chapter 1** (co-op puzzles, shared checkpoints); party modes later or never |
-| 6 | Slopes in the ground collision | **Yes** (45° and 26.6°): real sets need natural ground |
-| 7 | HUD when calm | **Fades out after 4 s of calm**, back on any threat (setting: Always) |
+The owner approved all seven as recommended on 2026-12-04 ("approve").
+
+| # | Decision | Recommendation | Owner |
+| --- | --- | --- | --- |
+| 1 | Animation approach (§10.1) | **A: a Blender rig with baked clips**, starting with a 3-clip spike; B (real-time 3D) only if memory fails | Approved |
+| 2 | Jetpack and wall jumps | **Gone from the core moves**; each chapter adds one story gadget instead (§12) | Approved |
+| 3 | Star Shards | **Hidden secrets (4 per level) that buy suit upgrades at Bram's workbench** | Approved |
+| 4 | Drop timed power-ups, Nebula Cores, the weapon shop, Contracts, Crew Requests, par times | **Drop them**: they belong to an arcade platformer, not this game | Approved |
+| 5 | Friends Edition | **2-player story co-op after Chapter 1** (co-op puzzles, shared checkpoints); party modes later or never | Approved |
+| 6 | Slopes in the ground collision | **Yes** (45° and 26.6°): real sets need natural ground | Approved |
+| 7 | HUD when calm | **Fades out after 4 s of calm**, back on any threat (setting: Always) | Approved |
