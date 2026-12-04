@@ -88,10 +88,10 @@ The owner decided the following after Pass 2B and the Art & UI B style test. Whe
 
 The owner: "not a platformer like the test map where you jump on walls; real 2.5D assets; like Inside, Limbo, Little Nightmares; this is now the gameplay and the assets."
 
-1. **Genre:** a cinematic 2.5D puzzle-adventure, grounded and tense, not a jump-and-wall-climb action platformer. Feel references (nothing copied): Inside, Limbo, Little Nightmares.
+1. **Genre:** a cinematic 2.5D action-adventure (traps, hands-on puzzles and tense fights), grounded, not a jump-and-wall-climb platformer. Feel references (nothing copied): Inside, Limbo, Little Nightmares; for the blaster, the classic cinematic platformers.
 2. **Art:** every scene is built as real 2.5D set pieces in Blender (modelled, lit, rendered as the play plane, the depth layers in front and behind, and placed props), not a tile grid with repeating textures. Collision stays simple, invisible level data under the art. Look B (docs/ART_BIBLE.md) is unchanged.
-3. **Not yet decided (the next design step, owner approval before any game-code change):** the moveset (run, a modest jump, climb onto ledges, push and pull, grab, hide; whether jetpack, wall jump, dash, shooting and parry stay in any form), how threats work (avoid, hide, flee instead of fight), the HUD (Inside has none), currencies, upgrades and Contracts, bosses, co-op in the Friends Edition, and how much of Parts I–III changes. Until then the current simulation is untouched (golden replays stay valid).
-
+3. **The owner's notes on Step 3 (2026-12-04, later):** "not always avoiding threats": fighting, with weapon shots; traps and things trying to kill you; moving and carrying things to progress; a custom animation rig; proper UI and UX with bars top left; proper VFX; real levels that take many minutes; the Step 3 test's shard pickup effect and "Level complete" banner were not liked.
+4. **The design is `docs/GAME_DESIGN.md` (Step 3b).** Once the owner approves it, it overrides Parts I–III wherever they disagree (moves, combat, enemies, traps, puzzles, progress, HUD, levels, Chapter 1); the story, world and cast (§2) stay, and Part IV stays unless that document names a change. Until then the current simulation is untouched (golden replays stay valid).
 ---
 
 # PART I — PRODUCT
