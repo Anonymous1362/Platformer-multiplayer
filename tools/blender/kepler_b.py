@@ -19,7 +19,8 @@ Parts:
 - front: dark rocks and a crystal shard for the foreground occluders (`fg_kepler`), fogged like the craft
   frame's front layer.
 
-Deterministic (seeded; zlib.crc32 through the kit). Engine-faithful: only layers the game draws.
+Seeded (zlib.crc32 through the kit), so a re-bake matches visually; it is not byte-identical (Cycles' threaded denoiser
+leaves differences of at most 2/255 in under 1% of pixels). Engine-faithful: only layers the game draws.
 """
 
 import hashlib
