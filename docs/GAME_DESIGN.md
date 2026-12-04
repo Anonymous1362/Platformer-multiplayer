@@ -22,7 +22,7 @@ Mockups: `docs/art/hud/hud.jpg` (bars, prompt, secret toast, save icon), `touch.
 **Your questions:**
 
 - *"That's a test, right?"* Yes. The Kepler slice in Step 3 is a 30-second engine test. A real level is 15–25 minutes, 6–10 sections with silent checkpoints, puzzles, fights, traps and a set piece. Chapter 1 is four levels, the last ending in a boss fight, about 75–90 minutes.
-- *"Level 1 completed"* and the shard effect were placeholders from the first engine milestones. Both go (§7.5, §9.3).
+- *"Level 1 completed"* and the shard effect were placeholders from the first engine milestones. Both go (§8.6, §9.3).
 - *"No VFX at all, why?"* The test run had no fight, so the effects that exist (muzzle flash, sparks, dust) never fired, and they are still the early placeholder set. §9 is the full VFX language; Step 10 builds it.
 
 **Decisions for you are in §14.**
@@ -218,7 +218,7 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
 
 1. **Checkpoints and saves:** §2. Progress saves at every checkpoint; Continue resumes mid-level.
 2. **Star Shards are secrets now:** 4 per level, hidden off the main path (a breakable wall, a side cave, a risky detour, a puzzle within a puzzle). No shard trails.
-3. **Echoes:** one per level, an Aurai memory (story, spec §2); all 15 unlock the true ending (unchanged).
+3. **Echoes:** three per chapter, 15 in all, each an Aurai memory (story, spec §2); all 15 unlock the true ending (unchanged). Chapter 1's are in Levels 2, 3 and 4 (Level 1 is the crash: no Aurai yet).
 4. **Upgrades at Bram's workbench** (from Level 3): shards buy suit upgrades: +1 vitals segment (twice), faster suit recharge, heat sink, quicker charge shot, longer counter window, quieter steps. The game is completable without any.
 5. **Story weapons and gadgets**, one per chapter, never bought (§12).
 6. **Achievements** stay (store platforms). A few suit colours come from secrets.
@@ -261,7 +261,7 @@ A floating stick on the left; on the right, Jump (largest), Action (its icon is 
 ### 8.6 Level flow
 
 - **Title card** at a level's start (mockup `card.jpg`): letterbox bars, the planet in Ouroboros, the level name in spaced Lineal Thin, 3 s over the first shot.
-- **No "Level complete" banner.** The level ends on a story beat; Kes walks into the next area; a fade; a quiet **end card**: time, Star Shards found (x / 4), Echo found, and Continue. The next level's title card follows.
+- **No "Level complete" banner.** The level ends on a story beat; Kes walks into the next area; a fade; a quiet **end card**: time, Star Shards found (x / 4), the Echo if the level holds one, and Continue. The next level's title card follows.
 - **Death:** §4.4. No "Game Over", no lives.
 
 ---
