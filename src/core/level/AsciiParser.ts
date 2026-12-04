@@ -2,8 +2,11 @@ import { GameConfig, msToTicks } from '../GameConfig';
 import { canonicalJson, fnv1aHex } from '../Hash';
 import { isPlanetId, type PlanetId } from '../Ids';
 import {
+  CAMERA_ZONE_TYPES,
+  CAMERA_ZOOM_LIMITS,
   ENEMY_ARCHETYPES,
   LEVEL_LIMITS,
+  SLOPE_LEGEND,
   TILE_LEGEND,
   TileFlag,
   ZONE_TYPES,
@@ -110,13 +113,19 @@ function rectHitsSolid(
   return false;
 }
 
-function parseRows(raw: unknown, w: number, h: number, errors: Errors): Uint8Array | null {
+interface Grid {
+  readonly tiles: Uint8Array;
+  readonly slopes: Uint8Array;
+}
+
+function parseRows(raw: unknown, w: number, h: number, errors: Errors): Grid | null {
   if (!Array.isArray(raw)) {
     errors.add('rows: must be an array of strings');
     return null;
   }
   if (raw.length !== h) errors.add(`rows: expected ${String(h)} rows, found ${String(raw.length)}`);
   const tiles = new Uint8Array(w * h);
+  const slopes = new Uint8Array(w * h);
   raw.slice(0, h).forEach((row: unknown, r) => {
     if (typeof row !== 'string') {
       errors.add(`rows[${String(r)}]: must be a string`);
@@ -131,10 +140,11 @@ function parseRows(raw: unknown, w: number, h: number, errors: Errors): Uint8Arr
         errors.add(`rows[${String(r)}][${String(c)}]: ${NOT_YET[ch] ?? `unknown tile character "${ch}"`}`);
       } else {
         tiles[r * w + c] = flags;
+        slopes[r * w + c] = SLOPE_LEGEND[ch] ?? 0;
       }
     }
   });
-  return tiles;
+  return { tiles, slopes };
 }
 
 const POINT_KEYS = new Set(['id', 'type', 'x', 'y']);
@@ -378,7 +388,7 @@ function parseObjects(
   return out;
 }
 
-const ZONE_KEYS = new Set(['id', 'type', 'x', 'y', 'w', 'h']);
+const ZONE_KEYS = new Set(['id', 'type', 'x', 'y', 'w', 'h', 'zoom']);
 
 function parseZones(
   raw: unknown,
@@ -428,7 +438,32 @@ function parseZones(
       errors.add(`${where}: zone extends outside the level`);
       return;
     }
-    zones.push({ id, type: type as ZoneType, x: x * TILE, y: y * TILE, w: w * TILE, h: h * TILE });
+    const zoom = z['zoom'];
+    const camera = CAMERA_ZONE_TYPES.includes(type as ZoneType);
+    if (zoom !== undefined) {
+      if (!camera) {
+        errors.add(`${where}: only camera zones take a zoom`);
+        return;
+      }
+      if (!isFiniteNumber(zoom) || zoom < CAMERA_ZOOM_LIMITS.min || zoom > CAMERA_ZOOM_LIMITS.max) {
+        errors.add(
+          `${where}: zoom must be ${String(CAMERA_ZOOM_LIMITS.min)}–${String(CAMERA_ZOOM_LIMITS.max)}`,
+        );
+        return;
+      }
+    } else if (type === 'camera_zoom') {
+      errors.add(`${where}: a camera_zoom zone needs a zoom`);
+      return;
+    }
+    zones.push({
+      id,
+      type: type as ZoneType,
+      x: x * TILE,
+      y: y * TILE,
+      w: w * TILE,
+      h: h * TILE,
+      zoom: isFiniteNumber(zoom) ? zoom : null,
+    });
   });
   return zones;
 }
@@ -472,7 +507,8 @@ export function parseLevel(raw: unknown): LevelParseResult {
   const w = size['w'];
   const h = size['h'];
 
-  const tiles = parseRows(raw['rows'], w, h, errors);
+  const grid = parseRows(raw['rows'], w, h, errors);
+  const tiles = grid?.tiles ?? null;
   const ids = new Set<string>();
   const objects = parseObjects(raw['objects'], { w, h }, ids, errors);
   const zones = parseZones(raw['zones'], { w, h }, ids, errors);
@@ -491,7 +527,7 @@ export function parseLevel(raw: unknown): LevelParseResult {
     });
   }
 
-  if (errors.any || !tiles || !objects.spawn) return { ok: false, errors: errors.list };
+  if (errors.any || !grid || !objects.spawn) return { ok: false, errors: errors.list };
   const level: Level = {
     id: id as string,
     planet: planet as PlanetId,
@@ -501,7 +537,8 @@ export function parseLevel(raw: unknown): LevelParseResult {
     widthTiles: w,
     heightTiles: h,
     rows: (raw['rows'] as string[]).slice(),
-    tiles,
+    tiles: grid.tiles,
+    slopes: grid.slopes,
     spawn: objects.spawn,
     platforms: objects.platforms,
     enemies: objects.enemies,

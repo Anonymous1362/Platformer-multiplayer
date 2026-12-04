@@ -126,7 +126,7 @@ describe('game audio: events to sounds, once per tick', () => {
       { type: 'shotFired', playerId: id, tick: 1, x: 300, y: 500, dirX: 1, dirY: 0 },
       { type: 'projectileHit', tick: 1, x: 700, y: 500, targetId: 0 },
       { type: 'enemyAlert', enemyId: 999, tick: 1 },
-      { type: 'landed', playerId: id, tick: 1 },
+      { type: 'landed', playerId: id, tick: 1, hard: false },
     ];
     audio.onTick(events, world, new Map([[id, 20]]));
     expect(rec.plays.map((p) => p.key)).toEqual([
@@ -137,8 +137,39 @@ describe('game audio: events to sounds, once per tick', () => {
     ]);
     expect(rec.plays[1]?.options.x).toBe(300);
     expect(rec.ducks).toBe(1);
-    audio.onTick([{ type: 'landed', playerId: id, tick: 2 }], world, new Map([[id, 200]]));
+    audio.onTick([{ type: 'landed', playerId: id, tick: 2, hard: false }], world, new Map([[id, 200]]));
     expect(rec.plays.at(-1)).toEqual({ key: 'sfx_land', options: { x: world.players[0]?.x, gain: 1 } });
+    audio.onTick([{ type: 'landed', playerId: id, tick: 3, hard: true }], world, new Map([[id, 20]]));
+    expect(rec.plays.at(-1)).toEqual({
+      key: 'sfx_land',
+      options: { x: world.players[0]?.x, gain: 1, pitch: 0.8 },
+    });
+  });
+
+  it('the new moves are heard: roll, skid, grabs and climbs', () => {
+    const rec = new Recorder();
+    const audio = new GameAudio(rec, level);
+    const world = fresh();
+    const id = world.players[0]?.id ?? 0;
+    audio.onTick(
+      [
+        { type: 'rolled', playerId: id, tick: 1 },
+        { type: 'skidded', playerId: id, tick: 1 },
+        { type: 'grabbed', playerId: id, tick: 1, kind: 'ledge' },
+        { type: 'grabbed', playerId: id, tick: 1, kind: 'ladder' },
+        { type: 'climbed', playerId: id, tick: 1, kind: 'vault' },
+      ],
+      world,
+      new Map(),
+    );
+    expect(rec.plays.map((p) => p.key)).toEqual([
+      'sfx_dash',
+      'sfx_footstep',
+      'sfx_footstep',
+      'sfx_footstep',
+      'sfx_jump',
+    ]);
+    expect(rec.plays[3]?.options.pitch).toBeGreaterThan(rec.plays[2]?.options.pitch ?? 2);
   });
 
   it('shard pickups in a chain rise in pitch', () => {
@@ -160,27 +191,15 @@ describe('game audio: events to sounds, once per tick', () => {
     expect(pitches[1]).toBeGreaterThan(pitches[0] ?? 1);
   });
 
-  it('the jetpack loop follows the state; pause stops it; the heartbeat beats while HP is low', () => {
+  it('the heartbeat beats while HP is low, and pausing restarts it', () => {
     const rec = new Recorder();
     const audio = new GameAudio(rec, level);
     const world = fresh();
-    const p = world.players[0];
-    if (!p) throw new Error('no player');
-    p.jetpacking = true;
-    audio.frame(world, 0, 1920, false, 16);
-    audio.frame(world, 0, 1920, false, 16);
-    expect(rec.plays.filter((x) => x.key === 'sfx_jetpack_loop')).toHaveLength(1);
-    p.jetpacking = false;
-    audio.frame(world, 0, 1920, false, 16);
-    expect(rec.stops).toHaveLength(1);
-    p.jetpacking = true;
-    audio.frame(world, 0, 1920, false, 16);
-    audio.pause();
-    expect(rec.stops).toHaveLength(2);
-
-    p.jetpacking = false;
     for (let i = 0; i < 120; i += 1) audio.frame(world, 0, 1920, true, 16);
     const beats = rec.plays.filter((x) => x.key === 'sfx_heartbeat').length;
     expect(beats).toBe(3); // 1.92 s at one beat per 900 ms, the first one immediately
+    audio.pause();
+    audio.frame(world, 0, 1920, true, 16);
+    expect(rec.plays.filter((x) => x.key === 'sfx_heartbeat')).toHaveLength(4);
   });
 });

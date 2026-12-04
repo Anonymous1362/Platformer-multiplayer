@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { moveX, moveY, overlapsSolid, PLAYER_SIZE, type CollisionWorld } from '../../src/core/Collision';
 import { GameConfig } from '../../src/core/GameConfig';
 import { Button, type InputFrame } from '../../src/core/InputTypes';
+import { bodySize } from '../../src/core/player/PlayerBody';
 import { createWorld, setupFor, WorldSimulation } from '../../src/core/WorldSimulation';
 import { loadLevelById } from '../../tools/shared/levels';
 import { makeLevel } from '../fixtures/levels';
@@ -17,9 +18,12 @@ const W = 14;
 const H = 11;
 const SEED = 20251125;
 
-/** Random map: solid border, interior cells drawn from `.`, `#`, `=`, `^`; spawn column kept clear. */
+/**
+ * Random map: solid border, interior cells drawn from `.`, `#`, `=`, `^`, ramps (`/`, `\`, `A`, `d`) and
+ * ladders (`H`); spawn column kept clear.
+ */
 const mapArb = fc
-  .array(fc.constantFrom('.', '.', '.', '.', '#', '#', '=', '^'), {
+  .array(fc.constantFrom('.', '.', '.', '.', '.', '#', '#', '=', '^', '/', '\\', 'A', 'd', 'H'), {
     minLength: (W - 2) * (H - 2),
     maxLength: (W - 2) * (H - 2),
   })
@@ -68,10 +72,26 @@ describe('no tunneling (N3)', () => {
       fc.property(mapArb, posArb, fc.double({ min: -400, max: 400, noNaN: true }), (rows, pos, dx) => {
         const world = worldFor(rows);
         fc.pre(!overlapsSolid(world, pos.x, pos.y));
-        const r = moveX(world, pos.x, pos.y, dx, { ledgeForgiveness: false });
+        const r = moveX(world, pos.x, pos.y, dx, { stepUpU: 0 });
         expect(r.y).toBe(pos.y);
         expect(sweptFree(world, pos.x, pos.y, r.x, r.y)).toBe(true);
         if (!r.blocked) expect(r.x).toBeCloseTo(pos.x + dx, 6);
+      }),
+      { seed: SEED, numRuns: 400 },
+    );
+  });
+
+  it('moveX with step-ups lifts at most the step height, never backwards, and ends free', () => {
+    fc.assert(
+      fc.property(mapArb, posArb, fc.double({ min: -400, max: 400, noNaN: true }), (rows, pos, dx) => {
+        const world = worldFor(rows);
+        fc.pre(!overlapsSolid(world, pos.x, pos.y));
+        const r = moveX(world, pos.x, pos.y, dx, { stepUpU: GameConfig.player.stepUpGroundU });
+        expect(overlapsSolid(world, r.x, r.y)).toBe(false);
+        expect(r.y).toBeLessThanOrEqual(pos.y);
+        if (dx >= 0) expect(r.x).toBeGreaterThanOrEqual(pos.x);
+        else expect(r.x).toBeLessThanOrEqual(pos.x);
+        if (!r.stepped) expect(r.y).toBe(pos.y);
       }),
       { seed: SEED, numRuns: 400 },
     );
@@ -94,8 +114,11 @@ describe('no tunneling (N3)', () => {
           for (let row = Math.ceil(pos.y / TILE); row * TILE < r.y; row += 1) {
             const c0 = Math.floor((pos.x - PLAYER_SIZE.halfW) / TILE);
             const c1 = Math.ceil((pos.x + PLAYER_SIZE.halfW) / TILE) - 1;
-            for (let c = c0; c <= c1; c += 1)
+            for (let c = c0; c <= c1; c += 1) {
               expect(rows[row]?.[c], `crossed one-way at row ${String(row)}`).not.toBe('=');
+              const ladderTop = rows[row]?.[c] === 'H' && rows[row - 1]?.[c] !== 'H';
+              expect(ladderTop, `crossed a ladder top at row ${String(row)}`).toBe(false);
+            }
           }
         }
       }),
@@ -107,7 +130,7 @@ describe('no tunneling (N3)', () => {
 const frameArb: fc.Arbitrary<InputFrame> = fc.record({
   moveX: fc.constantFrom(-1, -0.5, 0, 0.5, 1),
   moveY: fc.constantFrom(-1, 0, 0, 1),
-  held: fc.constantFrom(0, Button.Jump, Button.Jump, Button.Dash, Button.Jump | Button.Dash),
+  held: fc.constantFrom(0, Button.Jump, Button.Jump, Button.Roll, Button.Jump | Button.Roll),
   aimMrad: fc.constant(0),
 });
 
@@ -118,7 +141,7 @@ function assertNoPlayerInsideSolid(
 ): void {
   for (const p of world.players) {
     if (p.mode === 'hazardRespawn' || p.mode === 'dead') continue;
-    if (overlapsSolid(cw, p.x, p.y))
+    if (overlapsSolid(cw, p.x, p.y, bodySize(p)))
       throw new Error(
         `player ${String(p.slot)} inside solid at tick ${String(tick)}: (${String(p.x)}, ${String(p.y)})`,
       );

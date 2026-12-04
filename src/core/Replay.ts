@@ -145,17 +145,9 @@ export function validateReplay(raw: unknown): ReplayValidation {
   if (rawAssists !== undefined) {
     if (typeof rawAssists !== 'object' || rawAssists === null) return fail('bad assists');
     const a = rawAssists as Record<string, unknown>;
-    if (
-      typeof a['invulnerable'] !== 'boolean' ||
-      typeof a['infiniteFuel'] !== 'boolean' ||
-      typeof a['hazardNoDamage'] !== 'boolean'
-    )
+    if (typeof a['invulnerable'] !== 'boolean' || typeof a['hazardNoDamage'] !== 'boolean')
       return fail('bad assists');
-    assists = {
-      invulnerable: a['invulnerable'],
-      infiniteFuel: a['infiniteFuel'],
-      hazardNoDamage: a['hazardNoDamage'],
-    };
+    assists = { invulnerable: a['invulnerable'], hazardNoDamage: a['hazardNoDamage'] };
   }
 
   const inputs = r['inputs'];

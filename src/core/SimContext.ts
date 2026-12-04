@@ -4,10 +4,9 @@ import type { DifficultyId } from './Ids';
 import type { Level } from './level/LevelTypes';
 import type { Assists, SimulationEvent, WorldState } from './SimulationTypes';
 
-/** Gravity scale and air control of the level's planet (spec 4.1). */
+/** Gravity scale of the level's planet (spec 4.1); the jump's apex is the same everywhere. */
 export interface PlanetPhysics {
   readonly gravity: number;
-  readonly airDecelFactor: number;
 }
 
 /** What every simulation system receives for one tick. */

@@ -96,11 +96,12 @@ test('resize a control; arrow keys nudge it; Esc cancels without saving; axe pas
     [],
   );
 
+  // The Roll button keeps the old control id `dash` (DECISIONS, Step 4), so saved layouts still apply.
   const dash = page.locator('[data-screen="layout-editor"] [data-control="dash"]');
   await dash.focus();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
-  const size = page.getByRole('slider', { name: 'Dash size' });
+  const size = page.getByRole('slider', { name: 'Roll size' });
   await size.focus();
   await page.keyboard.press('End');
   await expect(size).toHaveValue('150');

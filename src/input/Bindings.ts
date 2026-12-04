@@ -7,7 +7,9 @@
 export const KEY_ACTIONS = [
   'left',
   'right',
+  'up',
   'down',
+  'walk',
   'jump',
   'shoot',
   'dash',
@@ -28,11 +30,17 @@ export type Slots<T> = readonly [T | null, T | null];
 export type KeyBindings = Readonly<Record<KeyAction, Slots<string>>>;
 export type PadBindings = Readonly<Record<PadAction, Slots<number>>>;
 
-/** Spec 8.9: the keyboard-and-mouse column first, the keyboard-only column second. */
+/**
+ * Spec 8.9: the keyboard-and-mouse column first, the keyboard-only column second. The `dash` action is
+ * the Roll (GAME_DESIGN §3.2); its id stays so saved bindings and touch layouts carry over.
+ */
 export const DEFAULT_KEYS: KeyBindings = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
+  up: ['KeyW', 'ArrowUp'],
   down: ['KeyS', 'ArrowDown'],
+  // GAME_DESIGN §3.2 asks for Alt, which is left to the browser (spec 8.13): Q instead (DECISIONS).
+  walk: ['KeyQ', null],
   jump: ['Space', 'KeyZ'],
   shoot: ['KeyX', null],
   dash: ['ShiftLeft', 'KeyC'],
@@ -41,7 +49,7 @@ export const DEFAULT_KEYS: KeyBindings = {
   pause: ['Escape', 'KeyP'],
 };
 
-/** Standard-mapping indexes (spec 8.9 gamepad column): A jump, X or RT shoot, B dash, RB parry, Y gadget. */
+/** Standard-mapping indexes (spec 8.9 gamepad column): A jump, X or RT shoot, B roll (id `dash`), RB parry, Y gadget. */
 export const DEFAULT_PAD: PadBindings = {
   jump: [0, null],
   shoot: [2, 7],

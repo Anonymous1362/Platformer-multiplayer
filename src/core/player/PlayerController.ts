@@ -1,24 +1,36 @@
-import { findSupport, moveX, moveY, wallContact, type CollisionWorld, type Support } from '../Collision';
+import { findSupport, moveX, moveY, snapDown, type CollisionWorld } from '../Collision';
 import type { EntityId } from '../EntityIds';
-import { DT, GameConfig, Ticks } from '../GameConfig';
+import { DT, GameConfig, jumpVelocity, LandingSpeeds, Ticks } from '../GameConfig';
 import { Button, type InputFrame } from '../InputTypes';
 import { platformVelocity } from '../MovingPlatforms';
-import type { SimContext } from '../SimContext';
 import type { PlayerState } from '../SimulationTypes';
-import { stepTimedRespawn } from './Hazards';
+import { killPlayer, stepTimedRespawn } from './Hazards';
+import { enterLadderFromGround, grabLadderInAir, stepLadder } from './Ladders';
+import { dropRegrabTicks, stepHang, stepPath, tryGrab, tryVault } from './Ledges';
+import {
+  bodySize,
+  isPressed,
+  leaveGround,
+  readIntent,
+  roomFor,
+  setMode,
+  type Intent,
+  type PlayerContext,
+} from './PlayerBody';
+
+export type { PlayerContext } from './PlayerBody';
 
 /**
- * The player state machine and movement rules of spec section 4.1. Per tick: `applyIntents` (edges,
- * timers, jump buffer) runs before kinematics; `movePlayer` runs after them and integrates X, then Y
- * (N1). Velocity is integrated before position (semi-implicit Euler), which the derived-reach table
- * in spec 4.1 assumes.
+ * Kes's state machine and movement (GAME_DESIGN §3.1, replacing spec section 4.1). Per tick:
+ * `applyIntents` (edges, timers, buffers) runs before kinematics; `movePlayer` runs after them and
+ * integrates X, then Y (N1). Velocity is integrated before position (semi-implicit Euler). Grounded
+ * movement walks, runs, skids, crouches, rolls and follows slopes; the jump is a fixed arc with a little
+ * air steering; landings are clean, hard, or deadly by impact speed. Ledges, vaults and ladders live in
+ * their own modules.
  */
 
 const P = GameConfig.player;
-const FUEL_EPS = 1e-9;
-
-/** Players only need part of the tick context. */
-export type PlayerContext = Pick<SimContext, 'world' | 'planet' | 'events' | 'tick' | 'state'>;
+const ROLL_SPEED_UPS = P.roll.distanceU / (P.roll.ms / 1000);
 
 export function createPlayer(id: EntityId, slot: number, world: CollisionWorld): PlayerState {
   const { x, y } = world.level.spawn;
@@ -35,29 +47,34 @@ export function createPlayer(id: EntityId, slot: number, world: CollisionWorld):
     modeTicks: 0,
     grounded: support.any,
     groundPlatform: support.platform,
+    groundGradient: support.gradient,
     held: 0,
     prevHeld: 0,
     airTicks: 0,
     coyoteAvailable: support.any,
     jumpBufferTicks: 0,
-    jumpTicks: 0,
-    jumpCutAvailable: false,
+    airBaseVx: 0,
+    crouching: false,
+    skidTicks: 0,
     controlLockTicks: 0,
-    fireCooldownTicks: 0,
-    heat: 0,
-    ventTicks: 0,
-    wallSide: 0,
-    fuelS: P.jetpack.baseFuelS,
-    jetpacking: false,
-    dashDir: 1,
-    dashCooldownTicks: 0,
-    airDashUsed: false,
-    iframeTicks: 0,
+    rollBufferTicks: 0,
+    rollDir: 1,
+    rollCooldownTicks: 0,
+    grabLockTicks: 0,
     dropGraceTicks: 0,
+    edgeX: 0,
+    edgeY: 0,
+    pathX0: 0,
+    pathY0: 0,
+    pathX1: 0,
+    pathY1: 0,
     hp: GameConfig.health.baseHp,
     shield: GameConfig.health.baseShield,
     invulnTicks: 0,
     ticksSinceHit: Ticks.shieldDelay,
+    fireCooldownTicks: 0,
+    heat: 0,
+    ventTicks: 0,
     safeX: x,
     safeY: y,
     pendingSafeX: x,
@@ -66,161 +83,19 @@ export function createPlayer(id: EntityId, slot: number, world: CollisionWorld):
   };
 }
 
-function isPressed(player: PlayerState, button: number): boolean {
-  return (player.held & button) !== 0 && (player.prevHeld & button) === 0;
-}
-
-/** Step 1 of the tick order: input edges, timers, and the jump buffer. */
+/** Step 1 of the tick order: input edges, timers, and the jump and roll buffers. */
 export function applyIntents(player: PlayerState, frame: InputFrame): void {
   player.prevHeld = player.held;
   player.held = frame.held;
-  if (player.dashCooldownTicks > 0) player.dashCooldownTicks -= 1;
-  if (player.iframeTicks > 0) player.iframeTicks -= 1;
+  if (player.rollCooldownTicks > 0) player.rollCooldownTicks -= 1;
   if (player.invulnTicks > 0) player.invulnTicks -= 1;
   if (player.controlLockTicks > 0) player.controlLockTicks -= 1;
   if (player.dropGraceTicks > 0) player.dropGraceTicks -= 1;
+  if (player.grabLockTicks > 0) player.grabLockTicks -= 1;
   if (isPressed(player, Button.Jump)) player.jumpBufferTicks = Ticks.jumpBuffer;
   else if (player.jumpBufferTicks > 0) player.jumpBufferTicks -= 1;
-}
-
-function stickSign(value: number): -1 | 0 | 1 {
-  return value > 0 ? 1 : value < 0 ? -1 : 0;
-}
-
-function land(player: PlayerState, y: number, platform: number, ctx: PlayerContext): void {
-  const wasAirborne = !player.grounded;
-  player.y = y;
-  player.vy = 0;
-  player.grounded = true;
-  player.groundPlatform = platform;
-  player.airTicks = 0;
-  player.coyoteAvailable = true;
-  player.airDashUsed = false;
-  player.jetpacking = false;
-  player.jumpCutAvailable = false;
-  if (wasAirborne) ctx.events.push({ type: 'landed', playerId: player.id, tick: ctx.tick });
-}
-
-function leaveGround(player: PlayerState, coyote: boolean): void {
-  player.grounded = false;
-  player.groundPlatform = -1;
-  player.airTicks = 0;
-  player.coyoteAvailable = coyote;
-}
-
-function groundJump(player: PlayerState, ctx: PlayerContext): void {
-  let inheritX = 0;
-  let inheritY = 0;
-  const platform = player.grounded ? ctx.world.platforms[player.groundPlatform] : undefined;
-  if (platform) {
-    // Jumping inherits the platform's velocity, capped at 300 u/s (spec 4.1).
-    const v = platformVelocity(platform);
-    const speed = Math.sqrt(v.vx * v.vx + v.vy * v.vy);
-    const scale = speed > P.platformInheritCapUps ? P.platformInheritCapUps / speed : 1;
-    inheritX = v.vx * scale;
-    inheritY = v.vy * scale;
-  }
-  const fromGround = player.grounded;
-  const airTicks = player.airTicks;
-  leaveGround(player, false);
-  if (!fromGround) player.airTicks = airTicks; // a coyote jump keeps counting air time
-  player.vx += inheritX;
-  player.vy = -P.jumpVelocityUps * Math.sqrt(ctx.planet.gravity) + inheritY;
-  player.jumpBufferTicks = 0;
-  player.jumpTicks = 0;
-  player.jumpCutAvailable = true;
-  ctx.events.push({ type: 'jumped', playerId: player.id, tick: ctx.tick });
-}
-
-function wallJump(player: PlayerState, side: -1 | 1, ctx: PlayerContext): void {
-  player.vx = -side * P.wallJump.vxUps;
-  // Scaled like the jump so wall-jump height matches on every planet (DECISIONS).
-  player.vy = P.wallJump.vyUps * Math.sqrt(ctx.planet.gravity);
-  player.facing = side === 1 ? -1 : 1;
-  player.controlLockTicks = Ticks.wallJumpLock;
-  player.jumpBufferTicks = 0;
-  player.jumpTicks = 0;
-  player.jumpCutAvailable = true;
-  player.jetpacking = false;
-  player.coyoteAvailable = false;
-  ctx.events.push({ type: 'wallJumped', playerId: player.id, tick: ctx.tick });
-}
-
-function startDash(player: PlayerState, frame: InputFrame, ctx: PlayerContext): void {
-  const stick = stickSign(frame.moveX);
-  // Off a wall slide the dash always goes away from the wall.
-  const dir: 1 | -1 =
-    player.mode === 'wallSlide' && player.wallSide !== 0
-      ? player.wallSide === 1
-        ? -1
-        : 1
-      : stick !== 0
-        ? stick
-        : player.facing;
-  player.mode = 'dash';
-  player.modeTicks = 0;
-  player.dashDir = dir;
-  player.facing = dir;
-  player.vy = 0;
-  player.iframeTicks = Ticks.dashIframes;
-  if (!player.grounded) player.airDashUsed = true;
-  player.jetpacking = false;
-  player.jumpCutAvailable = false;
-  player.wallSide = 0;
-  ctx.events.push({ type: 'dashed', playerId: player.id, tick: ctx.tick });
-}
-
-/** 1100 u/s for 10 ticks with no gravity, then out at max run speed (spec 4.1). A wall ends it early. */
-function stepDash(player: PlayerState, ctx: PlayerContext): void {
-  player.modeTicks += 1;
-  player.vx = player.dashDir * P.dash.speedUps;
-  player.vy = 0;
-  const mx = moveX(ctx.world, player.x, player.y, player.vx * DT, { ledgeForgiveness: true });
-  player.x = mx.x;
-  player.y = mx.y;
-  const support = findSupport(ctx.world, player.x, player.y, player.dropGraceTicks > 0);
-  if (support.any) {
-    if (!player.grounded) land(player, support.y, support.platform, ctx);
-    else {
-      player.y = support.y;
-      player.groundPlatform = support.platform;
-    }
-  } else if (player.grounded) {
-    leaveGround(player, false);
-  } else {
-    player.airTicks += 1;
-  }
-  if (mx.blocked || player.modeTicks >= Ticks.dash) {
-    player.vx = mx.blocked ? 0 : player.dashDir * P.maxRunSpeedUps;
-    player.dashCooldownTicks = Ticks.dashCooldown;
-    player.mode = player.grounded ? 'ground' : 'air';
-    player.modeTicks = 0;
-  }
-}
-
-function horizontalControl(
-  player: PlayerState,
-  frame: InputFrame,
-  support: Support | null,
-  ctx: PlayerContext,
-): void {
-  if (player.controlLockTicks > 0) return; // horizontal input ignored after a wall jump or knockback
-  const target = frame.moveX * P.maxRunSpeedUps;
-  const speedingUp =
-    frame.moveX !== 0 &&
-    (target > 0 ? player.vx >= 0 && target > player.vx : player.vx <= 0 && target < player.vx);
-  let rate: number;
-  if (player.grounded) {
-    const ice = support?.ice === true ? GameConfig.environment.ice : null;
-    rate = speedingUp
-      ? P.groundAccelUps2 * (ice?.accelFactor ?? 1)
-      : P.groundDecelUps2 * (ice?.decelFactor ?? 1);
-  } else {
-    rate = speedingUp ? P.airAccelUps2 : P.airDecelUps2 * ctx.planet.airDecelFactor;
-  }
-  player.vx = approach(player.vx, target, rate * DT);
-  const dir = stickSign(frame.moveX);
-  if (dir !== 0) player.facing = dir;
+  if (isPressed(player, Button.Roll)) player.rollBufferTicks = Ticks.jumpBuffer;
+  else if (player.rollBufferTicks > 0) player.rollBufferTicks -= 1;
 }
 
 /** Moves `value` toward `target` by at most `maxDelta`. NaN passes through so the N11 assertion sees it. */
@@ -230,6 +105,277 @@ export function approach(value: number, target: number, maxDelta: number): numbe
   return value;
 }
 
+/** Feet reached the ground from the air: a clean landing, a hard one (0.5 s down), or a deadly fall. */
+function landFromAir(player: PlayerState, feetY: number, platform: number, ctx: PlayerContext): void {
+  const impact = player.vy;
+  player.y = feetY;
+  player.vy = 0;
+  player.grounded = true;
+  player.groundPlatform = platform;
+  player.airTicks = 0;
+  player.coyoteAvailable = true;
+  player.groundGradient = findSupport(ctx.world, player.x, feetY, false, bodySize(player)).gradient;
+  const hard = impact >= LandingSpeeds.hard;
+  ctx.events.push({ type: 'landed', playerId: player.id, tick: ctx.tick, hard });
+  const invulnerable = ctx.state.setup.assists?.invulnerable === true;
+  if (impact >= LandingSpeeds.death && !invulnerable) {
+    killPlayer(player, 'fall', ctx.events, ctx.tick);
+    return;
+  }
+  if (hard) {
+    setMode(player, 'hardLanding');
+  } else {
+    setMode(player, 'ground');
+  }
+}
+
+/** The fixed jump (same apex on every planet); jumping off a moving platform inherits its velocity. */
+function takeOff(player: PlayerState, ctx: PlayerContext): void {
+  if (player.crouching) {
+    if (roomFor(ctx.world, player.x, player.y) !== false) return; // no room to stand up and jump
+    player.crouching = false;
+  }
+  let inheritX = 0;
+  let inheritY = 0;
+  const platform = player.grounded ? ctx.world.platforms[player.groundPlatform] : undefined;
+  if (platform) {
+    // Capped at 300 u/s (spec 4.1).
+    const v = platformVelocity(platform);
+    const speed = Math.sqrt(v.vx * v.vx + v.vy * v.vy);
+    const scale = speed > P.platformInheritCapUps ? P.platformInheritCapUps / speed : 1;
+    inheritX = v.vx * scale;
+    inheritY = v.vy * scale;
+  }
+  const fromGround = player.grounded;
+  const airTicks = player.airTicks;
+  player.vx += inheritX;
+  leaveGround(player, false);
+  if (!fromGround) player.airTicks = airTicks; // a coyote jump keeps counting air time
+  player.vy = -jumpVelocity(ctx.planet.gravity) + inheritY;
+  player.jumpBufferTicks = 0;
+  setMode(player, 'air');
+  ctx.events.push({ type: 'jumped', playerId: player.id, tick: ctx.tick });
+}
+
+function uphill(gradient: number, dir: number): boolean {
+  return gradient * dir < 0;
+}
+
+/** Walk, run, crouch-walk and skid on the ground; slopes slow the climb. */
+function groundControl(player: PlayerState, intent: Intent, ice: boolean, ctx: PlayerContext): void {
+  if (player.controlLockTicks > 0) return;
+  const iceFx = ice ? GameConfig.environment.ice : null;
+  const dir = intent.dir;
+  if (
+    player.skidTicks === 0 &&
+    dir !== 0 &&
+    !player.crouching &&
+    player.vx * dir < 0 &&
+    Math.abs(player.vx) >= P.skid.minSpeedUps
+  ) {
+    player.skidTicks = Ticks.skid;
+    ctx.events.push({ type: 'skidded', playerId: player.id, tick: ctx.tick });
+  }
+  if (player.skidTicks > 0) {
+    // Reversing at speed: brake hard, still facing the old way, then turn.
+    player.skidTicks -= 1;
+    player.vx = approach(player.vx, 0, P.skid.decelUps2 * (iceFx?.decelFactor ?? 1) * DT);
+    if (player.vx === 0) player.skidTicks = 0;
+    return;
+  }
+  let max = player.crouching ? P.crouchSpeedUps : intent.run ? P.runSpeedUps : P.walkSpeedUps;
+  if (dir !== 0 && uphill(player.groundGradient, dir)) {
+    max *= Math.abs(player.groundGradient) >= 1 ? P.uphillFactor.steep : P.uphillFactor.gentle;
+  }
+  const target = dir * max;
+  const speedingUp =
+    dir !== 0 && (target > 0 ? player.vx >= 0 && target > player.vx : player.vx <= 0 && target < player.vx);
+  const rate = speedingUp
+    ? P.groundAccelUps2 * (iceFx?.accelFactor ?? 1)
+    : P.groundDecelUps2 * (iceFx?.decelFactor ?? 1);
+  player.vx = approach(player.vx, target, rate * DT);
+  if (dir !== 0) player.facing = dir;
+}
+
+/** Air steering: up to ±35% of run speed around the take-off speed; no input keeps the momentum. */
+function airControl(player: PlayerState, intent: Intent): void {
+  if (player.controlLockTicks > 0 || intent.dir === 0) return;
+  const steer = P.airSteerFraction * P.runSpeedUps;
+  const limit = Math.max(P.runSpeedUps, Math.abs(player.airBaseVx));
+  const target = Math.max(-limit, Math.min(limit, player.airBaseVx + intent.dir * steer));
+  player.vx = approach(player.vx, target, P.airAccelUps2 * DT);
+  if (player.vx * intent.dir >= 0) player.facing = intent.dir;
+}
+
+/**
+ * Keeps a grounded body on the ground after a horizontal move: the surface under it, a ramp or small
+ * step below it (snap-down), or nothing (walked off an edge: coyote time starts). Returns whether it is
+ * still grounded.
+ */
+function followGround(player: PlayerState, ctx: PlayerContext): boolean {
+  const world = ctx.world;
+  const ignoreOneWay = player.dropGraceTicks > 0;
+  const size = bodySize(player);
+  let support = findSupport(world, player.x, player.y, ignoreOneWay, size);
+  if (!support.any) {
+    const snap = snapDown(world, player.x, player.y, P.snapDownU, ignoreOneWay, size);
+    if (!snap) return false;
+    player.y = snap.y;
+    support = findSupport(world, player.x, player.y, ignoreOneWay, size);
+    if (!support.any) return false;
+  }
+  player.y = support.y;
+  player.groundPlatform = support.platform;
+  player.groundGradient = support.gradient;
+  return true;
+}
+
+function startRoll(player: PlayerState, intent: Intent, ctx: PlayerContext): void {
+  const dir = intent.dir !== 0 ? intent.dir : player.facing;
+  player.rollDir = dir;
+  player.facing = dir;
+  player.rollBufferTicks = 0;
+  player.skidTicks = 0;
+  player.crouching = false;
+  setMode(player, 'roll');
+  ctx.events.push({ type: 'rolled', playerId: player.id, tick: ctx.tick });
+}
+
+/**
+ * 0.40 s, 190 u along the ground at constant speed with the 48 u collider. Ends early against a wall,
+ * becomes a fall off an edge, and stretches on while there is no room to crouch or stand up.
+ */
+function stepRoll(player: PlayerState, intent: Intent, ctx: PlayerContext): void {
+  const world = ctx.world;
+  player.modeTicks += 1;
+  player.vx = player.rollDir * ROLL_SPEED_UPS;
+  const size = bodySize(player);
+  const mx = moveX(world, player.x, player.y, player.vx * DT, { stepUpU: P.stepUpGroundU, size });
+  player.x = mx.x;
+  player.y = mx.y;
+  if (!followGround(player, ctx)) {
+    // Rolled off an edge: up into the fall (crouched if there is only room for that).
+    const crouch = roomFor(world, player.x, player.y);
+    player.crouching = crouch !== false;
+    player.vx = player.rollDir * Math.min(Math.abs(player.vx), P.runSpeedUps);
+    leaveGround(player, true);
+    player.rollCooldownTicks = Ticks.rollCooldown;
+    setMode(player, 'air');
+    return;
+  }
+  if (!mx.blocked && player.modeTicks < Ticks.roll) return;
+  const crouch = roomFor(world, player.x, player.y);
+  if (crouch === null) {
+    // No room to get up (a gap under 56 u): keep rolling until there is.
+    if (mx.blocked) player.vx = 0;
+    player.modeTicks = Ticks.roll;
+    return;
+  }
+  player.crouching = crouch;
+  player.rollCooldownTicks = Ticks.rollCooldown;
+  player.vx = mx.blocked ? 0 : player.rollDir * (intent.dir === player.rollDir ? P.walkSpeedUps : 0);
+  setMode(player, 'ground');
+}
+
+/** 0.5 s down after a long fall: no control, the slide stops, the ground is still followed. */
+function stepHardLanding(player: PlayerState, ctx: PlayerContext): void {
+  player.modeTicks += 1;
+  player.vx = approach(player.vx, 0, P.groundDecelUps2 * DT);
+  const mx = moveX(ctx.world, player.x, player.y, player.vx * DT, {
+    stepUpU: P.stepUpGroundU,
+    size: bodySize(player),
+  });
+  player.x = mx.x;
+  player.y = mx.y;
+  if (mx.blocked) player.vx = 0;
+  if (!followGround(player, ctx)) {
+    leaveGround(player, true);
+    setMode(player, 'air');
+    return;
+  }
+  if (player.modeTicks >= Ticks.hardLanding) setMode(player, 'ground');
+}
+
+/** Down held crouches; letting go stands up again where there is room. */
+function updateCrouch(player: PlayerState, down: boolean, ctx: PlayerContext): void {
+  if (down) {
+    player.crouching = true;
+    return;
+  }
+  if (player.crouching && roomFor(ctx.world, player.x, player.y) === false) player.crouching = false;
+}
+
+/** Ground and air: actions first (ladders, drop-through, roll, jump), then X, then Y, then grabs. */
+function stepFree(player: PlayerState, intent: Intent, ctx: PlayerContext): void {
+  const world = ctx.world;
+  let ice = false;
+
+  if (player.grounded) {
+    if (enterLadderFromGround(player, intent, ctx)) return;
+    const support = findSupport(world, player.x, player.y, player.dropGraceTicks > 0, bodySize(player));
+    ice = support.ice;
+    if (intent.down && isPressed(player, Button.Jump) && support.any && !support.solid) {
+      leaveGround(player, false);
+      player.dropGraceTicks = Ticks.dropThroughGrace;
+      player.grabLockTicks = dropRegrabTicks(ctx.planet.gravity);
+      player.jumpBufferTicks = 0;
+      ctx.events.push({ type: 'droppedThrough', playerId: player.id, tick: ctx.tick });
+    } else if (player.rollBufferTicks > 0 && player.rollCooldownTicks === 0) {
+      startRoll(player, intent, ctx);
+      stepRoll(player, intent, ctx);
+      return;
+    } else if (player.jumpBufferTicks > 0) {
+      takeOff(player, ctx);
+    }
+  } else if (player.jumpBufferTicks > 0 && player.coyoteAvailable && player.airTicks <= Ticks.coyote) {
+    takeOff(player, ctx);
+  }
+
+  if (player.grounded) updateCrouch(player, intent.down, ctx);
+  else if (player.crouching && roomFor(world, player.x, player.y) === false) player.crouching = false;
+
+  // X: control, integrate, resolve (step-ups on the ground, small lips in the air); a wall may vault.
+  if (player.grounded) groundControl(player, intent, ice, ctx);
+  else airControl(player, intent);
+  const size = bodySize(player);
+  const mx = moveX(world, player.x, player.y, player.vx * DT, {
+    stepUpU: player.grounded ? P.stepUpGroundU : P.stepUpAirU,
+    size,
+  });
+  player.x = mx.x;
+  player.y = mx.y;
+  if (mx.blocked) {
+    if (player.grounded && tryVault(player, intent, ctx)) return;
+    player.vx = 0;
+    player.skidTicks = 0;
+  }
+
+  // Y: follow the ground (walking off an edge starts coyote time), or fall and land.
+  if (player.grounded && !followGround(player, ctx)) leaveGround(player, true);
+  if (!player.grounded) {
+    const g = (player.vy < 0 ? P.gravityRiseUps2 : P.gravityFallUps2) * ctx.planet.gravity;
+    player.vy = Math.min(player.vy + g * DT, P.terminalFallUps);
+    const my = moveY(world, player.x, player.y, player.vy * DT, {
+      ignoreOneWay: player.dropGraceTicks > 0, // set this tick by a drop-through
+      cornerCorrection: player.vy < 0,
+      preferDir: player.facing,
+      size,
+    });
+    player.x = my.x;
+    if (my.landed) {
+      landFromAir(player, my.y, my.platform, ctx);
+      return;
+    }
+    const prevY = player.y;
+    player.y = my.y;
+    if (my.bonked) player.vy = 0;
+    player.airTicks += 1;
+    if (tryGrab(player, prevY, intent, ctx)) return;
+    if (grabLadderInAir(player, intent, ctx)) return;
+  }
+  player.mode = player.grounded ? 'ground' : 'air';
+}
+
 /** Step 3 of the tick order: the state machine, then X, then Y. */
 export function movePlayer(player: PlayerState, frame: InputFrame, ctx: PlayerContext): void {
   if (player.mode === 'hazardRespawn' || player.mode === 'dead') {
@@ -237,122 +383,26 @@ export function movePlayer(player: PlayerState, frame: InputFrame, ctx: PlayerCo
     stepTimedRespawn(player, ctx.world, { x: run.respawnX, y: run.respawnY }, ctx.events, ctx.tick);
     return;
   }
-
-  const world = ctx.world;
-  const jumpHeld = (player.held & Button.Jump) !== 0;
-  const down = frame.moveY >= GameConfig.input.downThreshold;
-
-  if (
-    player.mode !== 'dash' &&
-    isPressed(player, Button.Dash) &&
-    player.dashCooldownTicks === 0 &&
-    (player.grounded || !player.airDashUsed)
-  ) {
-    startDash(player, frame, ctx);
+  const intent = readIntent(frame);
+  switch (player.mode) {
+    case 'climbUp':
+    case 'vault':
+      stepPath(player, intent, ctx);
+      return;
+    case 'hang':
+    case 'hangBar':
+      stepHang(player, intent, ctx);
+      return;
+    case 'ladder':
+      stepLadder(player, intent, ctx);
+      return;
+    case 'roll':
+      stepRoll(player, intent, ctx);
+      return;
+    case 'hardLanding':
+      stepHardLanding(player, ctx);
+      return;
+    default:
+      stepFree(player, intent, ctx);
   }
-  if (player.mode === 'dash') {
-    stepDash(player, ctx);
-    return;
-  }
-
-  const support = player.grounded ? findSupport(world, player.x, player.y, player.dropGraceTicks > 0) : null;
-
-  // Jumps: drop-through, then ground or coyote jump, then wall jump (buffered presses count).
-  if (player.grounded && down && isPressed(player, Button.Jump) && support?.any === true && !support.solid) {
-    leaveGround(player, false);
-    player.dropGraceTicks = Ticks.dropThroughGrace;
-    player.jumpBufferTicks = 0;
-    ctx.events.push({ type: 'droppedThrough', playerId: player.id, tick: ctx.tick });
-  } else if (player.jumpBufferTicks > 0) {
-    if (player.grounded || (player.coyoteAvailable && player.airTicks <= Ticks.coyote)) {
-      groundJump(player, ctx);
-    } else {
-      const wall = wallContact(world, player.x, player.y, P.wallJump.contactProbeU);
-      const side: -1 | 0 | 1 = wall.left && wall.right ? player.facing : wall.right ? 1 : wall.left ? -1 : 0;
-      if (side !== 0) wallJump(player, side, ctx);
-    }
-  }
-
-  // Variable jump: one cut on release while rising, after the minimum hold.
-  if (player.jumpCutAvailable) {
-    if (player.vy >= 0) player.jumpCutAvailable = false;
-    else if (!jumpHeld && player.jumpTicks >= Ticks.jumpCutMinHold) {
-      player.vy *= P.jumpCutFactor;
-      player.jumpCutAvailable = false;
-    }
-  }
-
-  // X: control, integrate, resolve (with ledge forgiveness).
-  horizontalControl(player, frame, support, ctx);
-  const mx = moveX(world, player.x, player.y, player.vx * DT, { ledgeForgiveness: true });
-  player.x = mx.x;
-  player.y = mx.y;
-  if (mx.blocked) player.vx = 0;
-
-  // Y: ground check (walking off starts coyote time), jetpack or gravity, wall slide, resolve.
-  if (player.grounded) {
-    const s = findSupport(world, player.x, player.y, player.dropGraceTicks > 0);
-    if (s.any) {
-      player.y = s.y;
-      player.groundPlatform = s.platform;
-    } else {
-      leaveGround(player, true);
-    }
-  }
-  let sliding = false;
-  if (!player.grounded) {
-    const thrust =
-      jumpHeld &&
-      player.airTicks > Ticks.coyote &&
-      player.fuelS > FUEL_EPS &&
-      (player.jetpacking || player.vy >= 0);
-    if (thrust) {
-      // Jetpack: vy moves toward -140 u/s at 2400 u/s², replacing gravity (spec 4.1).
-      player.jetpacking = true;
-      if (player.vy > P.jetpack.targetVyUps)
-        player.vy = Math.max(P.jetpack.targetVyUps, player.vy - P.jetpack.accelUps2 * DT);
-      // The infinite-fuel assist (spec 3.4) keeps the tank full.
-      if (ctx.state.setup.assists?.infiniteFuel !== true) player.fuelS -= P.jetpack.drainPerS * DT;
-      if (player.fuelS <= FUEL_EPS) player.fuelS = 0;
-    } else {
-      player.jetpacking = false;
-      // Rising gravity while moving up, falling gravity otherwise; releasing Jump early is handled by
-      // the jump cut above, never by extra gravity (that is what lets a tap clear one tile, spec 4.1).
-      const g = (player.vy < 0 ? P.gravityRiseUps2 : P.gravityFallUps2) * ctx.planet.gravity;
-      player.vy = Math.min(player.vy + g * DT, P.terminalFallUps);
-      const press = stickSign(frame.moveX);
-      if (press !== 0 && player.vy > 0) {
-        const wall = wallContact(world, player.x, player.y, P.wallSlideProbeU);
-        sliding = press === 1 ? wall.right : wall.left;
-        if (sliding) player.vy = Math.min(player.vy, P.wallSlideMaxFallUps);
-      }
-      player.wallSide = sliding ? press : 0;
-    }
-    const my = moveY(world, player.x, player.y, player.vy * DT, {
-      ignoreOneWay: player.dropGraceTicks > 0,
-      cornerCorrection: player.vy < 0,
-      preferDir: player.facing,
-    });
-    player.x = my.x;
-    if (my.landed) {
-      sliding = false;
-      player.wallSide = 0;
-      land(player, my.y, my.platform, ctx);
-    } else {
-      player.y = my.y;
-      if (my.bonked) {
-        player.vy = 0;
-        player.jumpCutAvailable = false;
-      }
-      player.airTicks += 1;
-      player.jumpTicks += 1;
-    }
-  } else {
-    player.wallSide = 0;
-  }
-
-  if (sliding) player.airDashUsed = false; // wall slide refreshes the air dash
-  if ((player.grounded || sliding) && !player.jetpacking)
-    player.fuelS = Math.min(P.jetpack.baseFuelS, player.fuelS + P.jetpack.rechargePerS * DT);
-  player.mode = player.grounded ? 'ground' : sliding ? 'wallSlide' : 'air';
 }

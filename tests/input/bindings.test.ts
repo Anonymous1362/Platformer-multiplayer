@@ -101,13 +101,13 @@ describe('keyboard rebinding', () => {
   it('a conflicting key drives both actions while flagged', () => {
     const kb = new KeyboardMouseControls(bind(DEFAULT_KEYS, 'dash', 1, 'Space'));
     kb.keyDown('Space', false, 0);
-    expect(kb.sample().held & (Button.Jump | Button.Dash)).toBe(Button.Jump | Button.Dash);
+    expect(kb.sample().held & (Button.Jump | Button.Roll)).toBe(Button.Jump | Button.Roll);
   });
 
   it('either Shift key counts as Shift', () => {
     const kb = new KeyboardMouseControls();
     kb.keyDown('ShiftRight', false, 0);
-    expect(kb.sample().held & Button.Dash).toBe(Button.Dash);
+    expect(kb.sample().held & Button.Roll).toBe(Button.Roll);
   });
 });
 

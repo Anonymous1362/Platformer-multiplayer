@@ -31,6 +31,7 @@ export const Palette = {
   /** The cool slate highlight on a broken edge. */
   rockEdge: hexNumber(tokens.rock.edge),
   lichen: hexNumber(tokens.rock.lichen),
+  moss: hexNumber(tokens.rock.moss),
   crystalBody: hexNumber(tokens.crystal.body),
   crystalGlow: hexNumber(tokens.crystal.glow),
   crystalEdge: hexNumber(tokens.crystal.edge),

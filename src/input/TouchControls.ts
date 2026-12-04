@@ -16,7 +16,7 @@ export interface ActiveTouch {
 
 const ROLE_BITS: Readonly<Record<Exclude<TouchControlRole, 'move'>, number>> = {
   jump: Button.Jump,
-  dash: Button.Dash,
+  dash: Button.Roll,
   shoot: Button.Shoot,
   parry: Button.Parry,
   gadget: Button.Gadget,

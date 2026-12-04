@@ -114,12 +114,15 @@ export class Harness {
       vx: 0,
       vy: 0,
       mode: 'air',
+      modeTicks: 0,
       grounded: false,
       groundPlatform: -1,
+      groundGradient: 0,
       airTicks: 100,
       coyoteAvailable: false,
-      jumpCutAvailable: false,
-      jetpacking: false,
+      airBaseVx: 0,
+      crouching: false,
+      skidTicks: 0,
     });
     return p;
   }

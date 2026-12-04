@@ -15,7 +15,13 @@ import { hashWorld } from '../core/StateHash';
 import { GameConfig } from '../core/GameConfig';
 import { parseLevel } from '../core/level/AsciiParser';
 import type { Level } from '../core/level/LevelTypes';
-import { assistBits, type Assists, type WorldState } from '../core/SimulationTypes';
+import {
+  assistBits,
+  type Assists,
+  type PlayerMode,
+  type PlayerState,
+  type WorldState,
+} from '../core/SimulationTypes';
 import { createWorld, setupFor, WorldSimulation } from '../core/WorldSimulation';
 import { CAPTION_KEYS, CaptionQueue, captionDirection } from '../audio/Captions';
 import { GameAudio, type SfxPlayer } from '../audio/GameAudio';
@@ -23,6 +29,12 @@ import { CaptionView } from '../hud/CaptionView';
 import { hudState } from '../hud/HudModel';
 import { HudView } from '../hud/HudView';
 import type { PauseAction } from '../ui/screens/Screens';
+import {
+  CameraFraming,
+  type FramingSubject,
+  type FramingView,
+  type ThreatPoint,
+} from '../render/fx/CameraFraming';
 import { CameraRig } from '../render/fx/CameraRig';
 import { Effects } from '../render/fx/Effects';
 import { FallTracker } from '../render/fx/FallTracker';
@@ -51,6 +63,21 @@ function particleTierFor(particles: 'low' | 'medium' | 'high' | null, tier: Qual
   return particles === 'low' ? 'battery' : particles === 'medium' ? 'balanced' : 'high';
 }
 const PLAYER_H = GameConfig.player.colliderU.height;
+/** Modes in which Kes holds on to something: the camera's height settles on him (GAME_DESIGN §3.3). */
+const HOLDING: ReadonlySet<PlayerMode> = new Set(['hang', 'hangBar', 'ladder', 'climbUp', 'vault']);
+/** Crawlers in these modes are engaged: the frame pulls a little toward them. */
+const ENGAGED = new Set(['alert', 'engage', 'windup', 'attack', 'recover']);
+
+/** The player as the camera frames it: the drawn feet, his fall speed, facing, and footing. */
+function framingSubject(p: PlayerState, pose: { readonly x: number; readonly y: number }): FramingSubject {
+  return { x: pose.x, y: pose.y, vy: p.vy, facing: p.facing, supported: p.grounded || HOLDING.has(p.mode) };
+}
+
+function threatsIn(world: WorldState): ThreatPoint[] {
+  const out: ThreatPoint[] = [];
+  for (const e of world.enemies) if (!e.asleep && ENGAGED.has(e.mode)) out.push({ x: e.x, y: e.y });
+  return out;
+}
 
 interface Run {
   readonly level: Level;
@@ -65,6 +92,7 @@ interface Run {
   readonly rim: boolean;
   readonly set: boolean;
   readonly rig: CameraRig;
+  readonly framing: CameraFraming;
   readonly effects: Effects;
   readonly screen: ScreenFx;
   readonly hud: HudView | null;
@@ -154,7 +182,6 @@ export class LevelScene extends Phaser.Scene {
     const settings = this.services.settings.get();
     const assists: Assists = {
       invulnerable: settings.gameplay.invulnerable,
-      infiniteFuel: settings.gameplay.infiniteFuel,
       hazardNoDamage: settings.gameplay.hazardNoDamage,
     };
     const setup =
@@ -280,7 +307,8 @@ export class LevelScene extends Phaser.Scene {
     };
 
     const player = world.players[0];
-    rig.snap(player?.x ?? 0, (player?.y ?? 0) - PLAYER_H / 2);
+    const framing = new CameraFraming(level.zones);
+    if (player) rig.snap(framing.reset(framingSubject(player, player), this.designView()));
     this.run = {
       level,
       world,
@@ -294,6 +322,7 @@ export class LevelScene extends Phaser.Scene {
       rim,
       set: art !== null,
       rig,
+      framing,
       effects,
       screen,
       hud,
@@ -399,7 +428,15 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private layout(): void {
-    this.cameras.main.setZoom(cameraZoomFor(this.scale.gameSize.height));
+    const zoom = cameraZoomFor(this.scale.gameSize.height);
+    this.cameras.main.setZoom(zoom);
+    this.run?.rig.setBaseZoom(zoom);
+  }
+
+  /** The world units the normal view shows (1080 u tall; as wide as the stage's aspect allows). */
+  private designView(): FramingView {
+    const zoom = cameraZoomFor(this.scale.gameSize.height);
+    return { w: this.scale.gameSize.width / zoom, h: this.scale.gameSize.height / zoom };
   }
 
   /** Mouse aim: angle from the player's center to the cursor, in world space (+y down). */
@@ -632,7 +669,11 @@ export class LevelScene extends Phaser.Scene {
       y: camera.scrollY + camera.height / 2 + (HEARTSTAR.y - 0.5) * viewH,
     };
     const focus = run.view.update(run.world, run.prev, alpha, run.effects, run.fxTimeMs, light);
-    if (focus) run.rig.update(focus.x, focus.y - PLAYER_H / 2, dtMs);
+    const lead = run.world.players[0];
+    if (focus && lead) {
+      const subject = framingSubject(lead, focus);
+      run.rig.update(run.framing.update(subject, this.designView(), threatsIn(run.world), dtMs), dtMs);
+    }
     run.view.updateTerrain(run.rig.centerX);
     run.backdrop.update(camera, dtMs);
     const view = camera.worldView;
@@ -657,7 +698,7 @@ export class LevelScene extends Phaser.Scene {
       this.services.settings.get().accessibility.captions,
     );
     run.audio.frame(run.world, run.rig.centerX, camera.width / camera.zoom, state.lowHp, dtMs);
-    this.services.input.touchView?.setRings(state.heatPct, state.venting, state.dashCooldownPct);
+    this.services.input.touchView?.setRings(state.heatPct, state.venting, state.rollCooldownPct);
   }
 
   private showNotice(role: string, text: string, top: string): HTMLElement | null {

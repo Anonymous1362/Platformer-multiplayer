@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { FramingTarget } from './CameraFraming';
 import {
   decayTrauma,
   DEFAULT_FX_PREFS,
@@ -13,9 +14,11 @@ import {
 const FOLLOW_PER_FRAME = 0.14;
 
 /**
- * Camera follow plus render-only feel (spec 13.6–13.7): a trauma shake and a short hit-stop kick, both
- * added on top of the follow position so they never accumulate. Under reduced motion the shake is
- * capped at 25% and the kick is scaled the same way. Never touches the simulation.
+ * Camera follow plus render-only feel (spec 13.6–13.7): the view eases toward the framing target
+ * (`CameraFraming`), zoomed by the target's factor over the base zoom that shows 1080 u; a trauma shake
+ * and a short hit-stop kick are added on top of the follow position so they never accumulate. Under
+ * reduced motion the shake is capped at 25% and the kick is scaled the same way. Never touches the
+ * simulation.
  */
 export class CameraRig {
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
@@ -27,6 +30,8 @@ export class CameraRig {
   private kickY = 0;
   private kickLeftMs = 0;
   private timeMs = 0;
+  private baseZoom: number;
+  private zoom = 1;
 
   private readonly prefs: () => FxPrefs;
 
@@ -38,12 +43,20 @@ export class CameraRig {
     this.prefs = prefs;
     this.camera = camera;
     this.reducedMotion = reducedMotion;
+    this.baseZoom = camera.zoom;
+  }
+
+  /** The zoom that shows the design view (1080 u tall) at the current render size. */
+  setBaseZoom(zoom: number): void {
+    this.baseZoom = zoom;
+    this.apply();
   }
 
   /** Jumps straight to a target (level start, respawn). */
-  snap(x: number, y: number): void {
-    this.x = x;
-    this.y = y;
+  snap(target: FramingTarget): void {
+    this.x = target.x;
+    this.y = target.y;
+    this.zoom = target.zoom;
     this.apply();
   }
 
@@ -60,10 +73,11 @@ export class CameraRig {
   }
 
   /** Per rendered frame; `dtMs` is 0 while paused, which freezes the shake. */
-  update(targetX: number, targetY: number, dtMs: number): void {
+  update(target: FramingTarget, dtMs: number): void {
     const k = followFactor(FOLLOW_PER_FRAME, dtMs);
-    this.x += (targetX - this.x) * k;
-    this.y += (targetY - this.y) * k;
+    this.x += (target.x - this.x) * k;
+    this.y += (target.y - this.y) * k;
+    this.zoom = target.zoom;
     this.timeMs += dtMs;
     this.trauma = decayTrauma(this.trauma, dtMs / 1000);
     this.kickLeftMs = Math.max(0, this.kickLeftMs - dtMs);
@@ -80,6 +94,7 @@ export class CameraRig {
     const kick = this.kickLeftMs / HIT_STOP_MS;
     const ox = s * SHAKE.maxOffsetU * nx + this.kickX * kick;
     const oy = s * SHAKE.maxOffsetU * ny + this.kickY * kick;
+    this.camera.setZoom(this.baseZoom * this.zoom);
     this.camera.centerOn(this.x + ox, this.y + oy);
     this.camera.setRotation((s * SHAKE.maxRotationDeg * nr * Math.PI) / 180);
   }

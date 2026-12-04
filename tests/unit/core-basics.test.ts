@@ -36,16 +36,20 @@ describe('FNV-1a and canonical JSON', () => {
 });
 
 describe('GameConfig (N9)', () => {
-  it('derives tick counts that match spec sections 4.1 and 4.3', () => {
+  it('derives tick counts that match GAME_DESIGN §3.1 and spec section 4.3', () => {
     expect(DT).toBe(1 / 60);
     expect(Ticks).toEqual({
-      coyote: 7,
-      jumpBuffer: 8,
-      jumpCutMinHold: 3,
-      wallJumpLock: 7,
-      dash: 10,
-      dashCooldown: 57,
-      dashIframes: 8,
+      coyote: 5,
+      jumpBuffer: 7,
+      skid: 7,
+      vault: 21,
+      climbUp: 33,
+      regrabLock: 15,
+      hardLanding: 30,
+      roll: 24,
+      rollIframesFrom: 4,
+      rollIframesTo: 18,
+      rollCooldown: 21,
       dropThroughGrace: 9,
       hurtInvuln: 48,
       knockbackLock: 12,
@@ -59,8 +63,6 @@ describe('GameConfig (N9)', () => {
       deathSequence: 72,
       hazardRespawn: 30,
       safeGroundMinAge: 60,
-      slamStun: 24,
-      slamRecovery: 7,
     });
     expect(msToTicks(0)).toBe(0);
   });

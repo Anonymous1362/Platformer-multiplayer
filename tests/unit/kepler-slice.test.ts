@@ -13,13 +13,13 @@ const raw = JSON.parse(
 ) as unknown;
 
 describe('the Kepler slice', () => {
-  it('is the default level; ?level= picks a shipped one and ignores anything else', () => {
-    expect(DEFAULT_LEVEL).toBe('kepler_slice');
-    expect(levelFromSearch('')).toBe('kepler_slice');
-    expect(levelFromSearch('?test=1&level=test_arena')).toBe('test_arena');
-    expect(levelFromSearch('?level=__proto__')).toBe('kepler_slice');
-    expect(levelFromSearch('?level=nope')).toBe('kepler_slice');
-    expect(Object.keys(LEVELS)).toContain('test_arena');
+  it('ships beside the gym (the default level since Step 4); ?level= picks a shipped one and ignores anything else', () => {
+    expect(DEFAULT_LEVEL).toBe('test_arena');
+    expect(levelFromSearch('')).toBe('test_arena');
+    expect(levelFromSearch('?test=1&level=kepler_slice')).toBe('kepler_slice');
+    expect(levelFromSearch('?level=__proto__')).toBe('test_arena');
+    expect(levelFromSearch('?level=nope')).toBe('test_arena');
+    expect(Object.keys(LEVELS)).toEqual(['kepler_slice', 'test_arena']);
   });
 
   it('parses, on Kepler, with no wall-jump shafts: every solid column rises at most one row from its neighbour', () => {

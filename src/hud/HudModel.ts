@@ -9,15 +9,14 @@ import { isLowHp } from '../render/fx/FxMath';
 export interface HudState {
   readonly hpPct: number;
   readonly shieldPct: number;
-  readonly fuelPct: number;
   /** Shards collected this run: banked plus carried. */
   readonly shards: number;
   readonly lowHp: boolean;
   /** Pulse Blaster heat, for the ring on Shoot. */
   readonly heatPct: number;
   readonly venting: boolean;
-  /** Remaining dash cooldown, for the ring on Dash (0 when ready). */
-  readonly dashCooldownPct: number;
+  /** Remaining roll cooldown, for the ring on Roll (0 when ready). */
+  readonly rollCooldownPct: number;
 }
 
 function pct(value: number, max: number): number {
@@ -32,22 +31,20 @@ export function hudState(player: PlayerState | undefined, run: RunState): HudSta
     return {
       hpPct: 0,
       shieldPct: 0,
-      fuelPct: 0,
       shards,
       lowHp: false,
       heatPct: 0,
       venting: false,
-      dashCooldownPct: 0,
+      rollCooldownPct: 0,
     };
   }
   return {
     hpPct: pct(player.hp, H.baseHp),
     shieldPct: pct(player.shield, H.baseShield),
-    fuelPct: pct(player.fuelS, GameConfig.player.jetpack.baseFuelS),
     shards,
     lowHp: isLowHp(player.hp, H.baseHp),
     heatPct: pct(player.heat, GameConfig.combat.heat.max),
     venting: player.ventTicks > 0,
-    dashCooldownPct: pct(player.dashCooldownTicks, Ticks.dashCooldown),
+    rollCooldownPct: pct(player.rollCooldownTicks, Ticks.rollCooldown),
   };
 }

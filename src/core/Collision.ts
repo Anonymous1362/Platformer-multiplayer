@@ -1,18 +1,23 @@
 import { GameConfig } from './GameConfig';
 import { TileFlag, type Level } from './level/LevelTypes';
+import { isOneWayTop, slopeAt, slopeGradient, solidTopOver, tileFlags } from './level/TileShapes';
 import type { PlatformState } from './SimulationTypes';
+
+export { tileFlags } from './level/TileShapes';
 
 /**
  * Axis-separated collision against the tile grid and kinematic platforms (spec section 13.5, N1–N3).
  * Bodies are axis-aligned boxes anchored at bottom-center (`x`, feet `y`). Overlaps use open intervals:
  * touching an edge is not overlapping, so a body resting on a tile top or against a wall is free.
+ * Slope cells are exact: a box rests on a ramp where its uphill bottom corner meets the surface, and a
+ * horizontal move into a ramp lifts the box (a step-up), so the box never overlaps solid geometry.
  * Columns outside the level and rows above it are solid; rows below it are empty (a pit).
  */
 
 const TILE = GameConfig.world.tileSizeU;
 const C = GameConfig.collision;
 const P = GameConfig.player;
-/** Feet within this distance of a tile top count as standing on it (positions snap exactly on landing). */
+/** Feet within this distance of a surface count as standing on it (positions snap exactly on landing). */
 const TILE_SUPPORT_EPS = 1e-6;
 
 export interface CollisionWorld {
@@ -26,22 +31,19 @@ export interface BodySize {
 }
 
 export const PLAYER_SIZE: BodySize = { halfW: P.colliderU.width / 2, height: P.colliderU.height };
-
-export function tileFlags(level: Level, col: number, row: number): number {
-  if (col < 0 || col >= level.widthTiles || row < 0) return TileFlag.Solid;
-  if (row >= level.heightTiles) return 0;
-  return level.tiles[row * level.widthTiles + col] ?? 0;
-}
+export const CROUCH_SIZE: BodySize = { halfW: P.colliderU.width / 2, height: P.crouchHeightU };
+export const ROLL_SIZE: BodySize = { halfW: P.colliderU.width / 2, height: P.rollHeightU };
 
 interface Extents {
   hit: boolean;
   minLeft: number;
   maxRight: number;
+  /** Highest solid point met (a slope's surface over the box's span, a cell's or platform's top). */
   minTop: number;
   maxBottom: number;
 }
 
-/** Every solid tile and solid platform overlapping the open rectangle, summarized by its extreme edges. */
+/** Every solid shape and solid platform overlapping the open rectangle, summarized by its extreme edges. */
 function solidExtents(
   world: CollisionWorld,
   left: number,
@@ -65,10 +67,13 @@ function solidExtents(
   for (let row = r0; row <= r1; row += 1) {
     for (let col = c0; col <= c1; col += 1) {
       if ((tileFlags(world.level, col, row) & TileFlag.Solid) === 0) continue;
+      // A full cell's top is its row top (always above `bottom` here); a slope may be below the box.
+      const solidTop = solidTopOver(world.level, col, row, left, right);
+      if (bottom <= solidTop) continue;
       e.hit = true;
       e.minLeft = Math.min(e.minLeft, col * TILE);
       e.maxRight = Math.max(e.maxRight, (col + 1) * TILE);
-      e.minTop = Math.min(e.minTop, row * TILE);
+      e.minTop = Math.min(e.minTop, solidTop);
       e.maxBottom = Math.max(e.maxBottom, (row + 1) * TILE);
     }
   }
@@ -87,7 +92,7 @@ function solidExtents(
   return e;
 }
 
-/** True when the body overlaps any solid tile or solid platform (used for crush checks). */
+/** True when the body overlaps any solid shape or solid platform (crush checks, poses, respawns). */
 export function overlapsSolid(
   world: CollisionWorld,
   x: number,
@@ -118,20 +123,22 @@ export interface MoveXResult {
   readonly x: number;
   readonly y: number;
   readonly blocked: boolean;
-  /** Ledge forgiveness lifted the body onto a ledge (spec 4.1). */
-  readonly ledge: boolean;
+  /** The body was lifted onto something (a step, a ramp, a lip caught in the air). */
+  readonly stepped: boolean;
 }
 
 export interface MoveXOptions {
-  readonly ledgeForgiveness: boolean;
+  /** The highest lift onto an obstacle (0: anything in the way blocks). */
+  readonly stepUpU: number;
   readonly ignorePlatform?: number;
   readonly size?: BodySize;
 }
 
 /**
  * Moves along X and resolves against solids (N1). Steps longer than `maxStepU` are split (N3), so no
- * speed can skip a tile. When blocked, ledge forgiveness lifts the body onto a ledge whose top is at
- * most `ledgeForgivenessU` above the feet if the raised box is free; otherwise the body stops flush.
+ * speed can skip a tile. When something is in the way, the body is lifted onto it if its top is at most
+ * `stepUpU` above the feet and the raised box is free (steps, ramps, the 14 u lip forgiveness in the air);
+ * otherwise the body stops flush and never moves backwards.
  */
 export function moveX(
   world: CollisionWorld,
@@ -144,9 +151,9 @@ export function moveX(
   const ignore = options.ignorePlatform ?? -1;
   let cx = x;
   let cy = y;
-  let ledge = false;
+  let stepped = false;
   let remaining = boundedMove(dx);
-  if (!Number.isFinite(remaining)) return { x: x + remaining, y, blocked: false, ledge };
+  if (!Number.isFinite(remaining)) return { x: x + remaining, y, blocked: false, stepped };
   while (remaining !== 0) {
     const step = clampStep(remaining);
     remaining -= step;
@@ -156,23 +163,20 @@ export function moveX(
       cx = nx;
       continue;
     }
-    if (options.ledgeForgiveness) {
-      const rise = cy - e.minTop;
-      if (rise > 0 && rise <= P.ledgeForgivenessU) {
-        const ly = e.minTop;
-        if (!solidExtents(world, nx - size.halfW, ly - size.height, nx + size.halfW, ly, ignore).hit) {
-          cx = nx;
-          cy = ly;
-          ledge = true;
-          continue;
-        }
+    const rise = cy - e.minTop;
+    if (rise > 0 && rise <= options.stepUpU) {
+      const ly = e.minTop;
+      if (!solidExtents(world, nx - size.halfW, ly - size.height, nx + size.halfW, ly, ignore).hit) {
+        cx = nx;
+        cy = ly;
+        stepped = true;
+        continue;
       }
     }
-    // Stop flush against the blocker, never moving backwards (a body already overlapping stays put).
     cx = step > 0 ? Math.max(cx, e.minLeft - size.halfW) : Math.min(cx, e.maxRight + size.halfW);
-    return { x: cx, y: cy, blocked: true, ledge };
+    return { x: cx, y: cy, blocked: true, stepped };
   }
-  return { x: cx, y: cy, blocked: false, ledge };
+  return { x: cx, y: cy, blocked: false, stepped };
 }
 
 export interface MoveYResult {
@@ -189,7 +193,7 @@ export interface MoveYResult {
 }
 
 export interface MoveYOptions {
-  /** Drop-through grace: one-way tiles and platforms are not surfaces (N2). */
+  /** Drop-through grace and climbing: one-way tops (tiles, ladder tops, platforms) are not surfaces (N2). */
   readonly ignoreOneWay: boolean;
   readonly cornerCorrection: boolean;
   /** Corner-correction tie-breaker when both sides need the same nudge. */
@@ -199,10 +203,10 @@ export interface MoveYOptions {
 }
 
 /**
- * Moves along Y and resolves (N1, N2). Down: lands on the highest surface reached — solid tiles and
- * solid platforms by overlap, one-way tiles and platforms by a crossing test (feet at or above the top
- * before, at or below it after, with a 6 u snap tolerance), which cannot tunnel at any speed.
- * Up: one-way surfaces never block; a ceiling corner within `cornerCorrectionU` is slipped past
+ * Moves along Y and resolves (N1, N2). Down: lands on the highest surface reached — solid shapes and
+ * solid platforms by overlap (a ramp's highest point under the box), one-way tops by a crossing test (feet
+ * at or above the top before, at or below it after, with a 6 u snap tolerance), which cannot tunnel at any
+ * speed. Up: one-way surfaces never block; a ceiling corner within `cornerCorrectionU` is slipped past
  * sideways if the nudged box is free at both heights (it never pushes into walls), otherwise the head
  * stops flush.
  */
@@ -230,7 +234,7 @@ export function moveY(
     const left = cx - size.halfW;
     const right = cx + size.halfW;
     if (step > 0) {
-      // Static solid tiles by overlap; static ground wins ties with platforms (no surprise carrying).
+      // Static solids by overlap; static ground wins ties with platforms (no surprise carrying).
       const tiles = solidExtents(world, left, ny - size.height, right, ny, ignore, false);
       let best = tiles.hit ? tiles.minTop : Number.POSITIVE_INFINITY;
       let bestPlatform = -1;
@@ -241,7 +245,7 @@ export function moveY(
         const c1 = Math.ceil(right / TILE) - 1;
         for (let row = firstRow; row <= lastRow && row * TILE < best; row += 1) {
           for (let col = c0; col <= c1; col += 1) {
-            if ((tileFlags(world.level, col, row) & TileFlag.OneWay) !== 0) {
+            if (isOneWayTop(world.level, col, row)) {
               best = row * TILE;
               break;
             }
@@ -334,9 +338,11 @@ export interface Support {
   readonly platform: number;
   /** Exact height of the surface (snap target). */
   readonly y: number;
+  /** Ground gradient dy/dx under the body: 0 on flat ground, otherwise the supporting slope's. */
+  readonly gradient: number;
 }
 
-const NO_SUPPORT: Support = { any: false, solid: false, ice: false, platform: -1, y: 0 };
+const NO_SUPPORT: Support = { any: false, solid: false, ice: false, platform: -1, y: 0, gradient: 0 };
 
 /** What the body stands on, if anything. */
 export function findSupport(
@@ -351,30 +357,42 @@ export function findSupport(
   let any = false;
   let solid = false;
   let ice = false;
-  let surfaceY = feetY;
-  const row = Math.round(feetY / TILE);
-  if (Math.abs(feetY - row * TILE) <= TILE_SUPPORT_EPS) {
-    const c0 = Math.floor(left / TILE);
-    const c1 = Math.ceil(right / TILE) - 1;
+  let flat = false;
+  let gradient = 0;
+  const c0 = Math.floor(left / TILE);
+  const c1 = Math.ceil(right / TILE) - 1;
+  const r0 = Math.floor((feetY - TILE_SUPPORT_EPS) / TILE);
+  const r1 = Math.floor((feetY + TILE_SUPPORT_EPS) / TILE);
+  for (let row = r0; row <= r1; row += 1) {
     for (let col = c0; col <= c1; col += 1) {
       const flags = tileFlags(world.level, col, row);
       if ((flags & TileFlag.Solid) !== 0) {
+        if (Math.abs(solidTopOver(world.level, col, row, left, right) - feetY) > TILE_SUPPORT_EPS) continue;
         any = true;
         solid = true;
         if ((flags & TileFlag.Ice) !== 0) ice = true;
-      } else if ((flags & TileFlag.OneWay) !== 0 && !ignoreOneWay) {
+        const shape = slopeAt(world.level, col, row);
+        if (shape) gradient = slopeGradient(shape);
+        else flat = true;
+      } else if (
+        !ignoreOneWay &&
+        Math.abs(row * TILE - feetY) <= TILE_SUPPORT_EPS &&
+        isOneWayTop(world.level, col, row)
+      ) {
         any = true;
+        flat = true;
       }
     }
-    if (any) surfaceY = row * TILE;
   }
   const staticGround = any;
+  let surfaceY = feetY;
   let platform = -1;
   world.platforms.forEach((p, i) => {
     const def = world.level.platforms[i];
     if (!def || (def.oneWay && ignoreOneWay)) return;
     if (Math.abs(feetY - p.y) > C.platformSupportU || !(left < p.x + def.w && right > p.x)) return;
     any = true;
+    flat = true;
     if (!def.oneWay) solid = true;
     if (!staticGround && platform === -1) {
       platform = i;
@@ -382,7 +400,23 @@ export function findSupport(
     }
   });
   if (!any) return NO_SUPPORT;
-  return { any, solid, ice, platform, y: surfaceY };
+  return { any, solid, ice, platform, y: surfaceY, gradient: flat ? 0 : gradient };
+}
+
+/**
+ * Keeps a grounded body on the ground after a horizontal move: the highest surface at most `downU` below
+ * the feet (walking down a ramp, a small step down), or null when there is none (it walked off an edge).
+ */
+export function snapDown(
+  world: CollisionWorld,
+  x: number,
+  feetY: number,
+  downU: number,
+  ignoreOneWay: boolean,
+  size: BodySize = PLAYER_SIZE,
+): { readonly y: number; readonly platform: number } | null {
+  const my = moveY(world, x, feetY, downU, { ignoreOneWay, cornerCorrection: false, preferDir: 1, size });
+  return my.landed ? { y: my.y, platform: my.platform } : null;
 }
 
 /** Solid contact on each side within `probeU` (one-way surfaces are never walls). */
@@ -400,4 +434,16 @@ export function wallContact(
     left: solidExtents(world, l - probeU, top, l, feetY, -1).hit,
     right: solidExtents(world, r, top, r + probeU, feetY, -1).hit,
   };
+}
+
+/** True when the open box is free of solid shapes and solid platforms. */
+export function boxFree(
+  world: CollisionWorld,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+  ignorePlatform = -1,
+): boolean {
+  return !solidExtents(world, left, top, right, bottom, ignorePlatform).hit;
 }

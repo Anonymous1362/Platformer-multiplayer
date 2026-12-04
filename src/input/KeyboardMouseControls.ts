@@ -13,7 +13,7 @@ export type { KeyAction } from './Bindings';
 const ACTION_BITS: Partial<Readonly<Record<KeyAction, number>>> = {
   jump: Button.Jump,
   shoot: Button.Shoot,
-  dash: Button.Dash,
+  dash: Button.Roll,
   parry: Button.Parry,
   gadget: Button.Gadget,
 };
@@ -116,8 +116,10 @@ export class KeyboardMouseControls implements InputSource {
       for (const action of this.codeToActions.get(code) ?? []) held |= ACTION_BITS[action] ?? 0;
     }
     for (const button of this.mouseDown) held |= MOUSE_BITS[button] ?? 0;
-    let x = (this.isActionDown('right') ? 1 : 0) - (this.isActionDown('left') ? 1 : 0);
-    let y = this.isActionDown('down') ? 1 : 0;
+    // Holding Walk moves at half deflection, which the simulation reads as walking (GAME_DESIGN §3.2).
+    const pace = this.isActionDown('walk') ? 0.5 : 1;
+    let x = ((this.isActionDown('right') ? 1 : 0) - (this.isActionDown('left') ? 1 : 0)) * pace;
+    let y = (this.isActionDown('down') ? 1 : 0) - (this.isActionDown('up') ? 1 : 0);
     const length = Math.hypot(x, y);
     if (length > 1) {
       // Diagonals are never faster (spec 14.3).

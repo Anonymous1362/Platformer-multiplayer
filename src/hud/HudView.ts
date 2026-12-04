@@ -35,7 +35,8 @@ function bar(width: number, height: number): { track: HTMLElement; fill: HTMLEle
 
 /**
  * The in-level HUD (spec 8.7) as a DOM layer over the canvas: HP pill (280 × 18) with the shield
- * overlaid, the jetpack fuel gauge below, and the shard counter top-right (left of the pause button).
+ * overlaid, and the shard counter top-right (left of the pause button). (The jetpack's fuel gauge went
+ * with the jetpack, GAME_DESIGN §14; HUD v2 comes in its own step.)
  * Values are whole percentages and each element is written only when its value changes; fills animate
  * with `transform` only. `pointer-events: none`, so touches still reach the canvas.
  */
@@ -43,8 +44,6 @@ export class HudView {
   private readonly root: HTMLElement;
   private readonly hpFill: HTMLElement;
   private readonly shieldFill: HTMLElement;
-  private readonly fuelFill: HTMLElement;
-  private readonly fuelTrack: HTMLElement;
   private readonly shardBox: HTMLElement;
   private readonly shardCount: HTMLElement;
   private readonly reducedMotion: boolean;
@@ -97,12 +96,7 @@ export class HudView {
     );
     hp.track.append(this.shieldFill);
     this.tracks.push(hp.track);
-    const fuel = bar(180, 8);
-    fuel.track.dataset['hud'] = 'fuel';
-    this.fuelTrack = fuel.track;
-    this.fuelFill = fuel.fill;
-    this.tracks.push(fuel.track);
-    vitals.append(hp.track, fuel.track);
+    vitals.append(hp.track);
 
     this.shardBox = el(
       'div',
@@ -166,7 +160,6 @@ export class HudView {
     }
     this.shieldFill.style.background = c.accent;
     this.shieldFill.style.boxShadow = hc ? 'none' : `0 0 8px ${c.accent}`;
-    this.fuelFill.style.background = c.currencyShard;
     this.shardIcon.style.background = c.currencyShard;
     this.shardIcon.style.boxShadow = hc ? `0 0 0 2px ${UiTokens.textPrimary}` : `0 0 8px ${c.currencyShard}`;
     this.shardBox.style.background = hc ? UiTokens.bgPanelOpaque : UiTokens.bgPanel;
@@ -191,10 +184,6 @@ export class HudView {
     if (prev?.lowHp !== s.lowHp) this.paintHp(s.lowHp);
     if (prev?.shieldPct !== s.shieldPct)
       this.shieldFill.style.transform = `scaleX(${String(s.shieldPct / 100)})`;
-    if (prev?.fuelPct !== s.fuelPct) {
-      this.fuelFill.style.transform = `scaleX(${String(s.fuelPct / 100)})`;
-      this.fuelTrack.style.opacity = s.fuelPct >= 100 ? '0.55' : '1';
-    }
     if (prev?.shards !== s.shards) {
       this.shardCount.textContent = String(s.shards);
       if (prev && s.shards > prev.shards) this.bump();

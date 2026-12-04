@@ -44,15 +44,40 @@ export type HeroAnim = keyof typeof HERO_ANIMS;
 /** Running speed (u/s) at which the run cycle plays at its nominal rate. */
 const RUN_NOMINAL_SPEED = 420;
 
-/** Which clip shows a player state (render-only; reads the state, never writes it). */
+/**
+ * Which clip shows a player state (render-only; reads the state, never writes it). Until Kes's rig and its
+ * clips arrive (ROADMAP step 5), the moves borrow the nearest baked clip: rolls and vaults the lunge, hangs,
+ * ladders and pull-ups the raised arm, skids the braced stance; crouching squashes the idle and run clips
+ * (`heroSquash`). The jet clip is no longer shown.
+ */
 export function heroAnimFor(p: PlayerState): HeroAnim {
-  if (p.mode === 'dead' || p.mode === 'hazardRespawn') return 'hurt';
+  switch (p.mode) {
+    case 'dead':
+    case 'hazardRespawn':
+      return 'hurt';
+    case 'roll':
+    case 'vault':
+      return 'dash';
+    case 'hang':
+    case 'hangBar':
+    case 'ladder':
+    case 'climbUp':
+      return 'rise';
+    case 'hardLanding':
+      return 'idle';
+    default:
+      break;
+  }
   if (p.invulnTicks > 0 && p.controlLockTicks > 0) return 'hurt'; // knockback after a hit
-  if (p.mode === 'dash') return 'dash';
-  if (p.mode === 'wallSlide') return 'wall';
-  if (p.jetpacking) return 'jet';
   if (!p.grounded) return p.vy < 0 ? 'rise' : 'fall';
+  if (p.skidTicks > 0) return 'wall';
   return Math.abs(p.vx) > 20 ? 'run' : 'idle';
+}
+
+/** Vertical scale for poses the baked clips lack: crouching and the hard-landing recovery. */
+export function heroSquash(p: PlayerState): number {
+  if (p.mode === 'hardLanding') return 0.78;
+  return p.crouching && (p.mode === 'ground' || p.mode === 'air') ? 0.68 : 1;
 }
 
 /** The frame name for a player at a render time; the run cycle speeds up with running speed. */
@@ -61,6 +86,9 @@ export function heroFrame(p: PlayerState, timeMs: number): string {
   const clip = HERO_ANIMS[anim];
   let rate = clip.fps;
   if (anim === 'run') rate *= Math.min(1.6, Math.max(0.6, Math.abs(p.vx) / RUN_NOMINAL_SPEED));
+  // Hanging or holding still on a ladder holds the first frame; moving along it cycles.
+  const holding = p.mode === 'hang' || p.mode === 'hangBar' || p.mode === 'ladder';
+  if (holding && Math.abs(p.vx) < 1 && Math.abs(p.vy) < 1) return String(clip.start);
   const i = Math.floor((timeMs / 1000) * rate) % clip.count;
   return String(clip.start + i);
 }

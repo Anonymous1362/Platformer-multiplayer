@@ -12,7 +12,8 @@ export interface InputFrame {
 
 export const Button = {
   Jump: 1 << 0,
-  Dash: 1 << 1,
+  /** Roll (GAME_DESIGN §3.2); the bit the dash used. */
+  Roll: 1 << 1,
   Shoot: 1 << 2,
   Parry: 1 << 3,
   Gadget: 1 << 4,

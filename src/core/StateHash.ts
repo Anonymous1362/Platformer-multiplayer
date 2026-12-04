@@ -36,21 +36,23 @@ export function hashWorld(state: WorldState): string {
     h.u8(sign(p.facing)).u8(PLAYER_MODES.indexOf(p.mode)).u32(p.modeTicks);
     h.u8(p.grounded ? 1 : 0)
       .u8(sign(p.groundPlatform))
+      .f64(p.groundGradient)
       .u8(p.held)
       .u8(p.prevHeld);
     h.u32(p.airTicks)
       .u8(p.coyoteAvailable ? 1 : 0)
       .u32(p.jumpBufferTicks)
-      .u32(p.jumpTicks);
-    h.u8(p.jumpCutAvailable ? 1 : 0)
-      .u32(p.controlLockTicks)
-      .u8(sign(p.wallSide));
-    h.f64(p.fuelS).u8(p.jetpacking ? 1 : 0);
-    h.u8(sign(p.dashDir))
-      .u32(p.dashCooldownTicks)
-      .u8(p.airDashUsed ? 1 : 0)
-      .u32(p.iframeTicks);
-    h.u32(p.dropGraceTicks).f64(p.hp).f64(p.shield).u32(p.invulnTicks).u32(p.ticksSinceHit);
+      .f64(p.airBaseVx);
+    h.u8(p.crouching ? 1 : 0)
+      .u32(p.skidTicks)
+      .u32(p.controlLockTicks);
+    h.u32(p.rollBufferTicks)
+      .u8(sign(p.rollDir))
+      .u32(p.rollCooldownTicks)
+      .u32(p.grabLockTicks)
+      .u32(p.dropGraceTicks);
+    h.f64(p.edgeX).f64(p.edgeY).f64(p.pathX0).f64(p.pathY0).f64(p.pathX1).f64(p.pathY1);
+    h.f64(p.hp).f64(p.shield).u32(p.invulnTicks).u32(p.ticksSinceHit);
     h.f64(p.safeX).f64(p.safeY).f64(p.pendingSafeX).f64(p.pendingSafeY).f64(p.pendingSafeTick);
     h.u32(p.fireCooldownTicks).f64(p.heat).u32(p.ventTicks);
   }

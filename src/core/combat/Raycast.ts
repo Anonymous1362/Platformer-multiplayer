@@ -1,6 +1,6 @@
-import { tileFlags } from '../Collision';
 import { GameConfig } from '../GameConfig';
 import { TileFlag, type Level } from '../level/LevelTypes';
+import { slopeAt, surfaceAt, tileFlags } from '../level/TileShapes';
 
 /**
  * Segment queries for projectiles and line of sight (spec 4.2, N3). Projectiles are swept: every tick
@@ -12,14 +12,13 @@ const TILE = GameConfig.world.tileSizeU;
 const MAX_TILE_STEPS = 512;
 
 /**
- * Fraction t in [0, 1] along (x0, y0) → (x1, y1) where the segment first enters a solid tile, or null.
- * A start point inside a solid tile returns 0. Grid walk (Amanatides–Woo), exact for straight lines.
+ * Fraction t in [0, 1] along (x0, y0) → (x1, y1) where the segment first enters solid ground, or null.
+ * A start point inside solid ground returns 0. Grid walk (Amanatides–Woo), exact for straight lines; in a
+ * slope cell the segment is tested against the ramp's surface, so shots pass over a ramp.
  */
 export function raycastTiles(level: Level, x0: number, y0: number, x1: number, y1: number): number | null {
   let col = Math.floor(x0 / TILE);
   let row = Math.floor(y0 / TILE);
-  const solid = (c: number, r: number): boolean => (tileFlags(level, c, r) & TileFlag.Solid) !== 0;
-  if (solid(col, row)) return 0;
   const dx = x1 - x0;
   const dy = y1 - y0;
   const stepC = dx > 0 ? 1 : dx < 0 ? -1 : 0;
@@ -30,6 +29,21 @@ export function raycastTiles(level: Level, x0: number, y0: number, x1: number, y
     stepC === 0 ? Number.POSITIVE_INFINITY : ((stepC > 0 ? (col + 1) * TILE : col * TILE) - x0) / dx;
   let tMaxY =
     stepR === 0 ? Number.POSITIVE_INFINITY : ((stepR > 0 ? (row + 1) * TILE : row * TILE) - y0) / dy;
+  /** Where the segment enters the solid part of cell (c, r), which it crosses from `tIn` to the cell's exit. */
+  const entry = (c: number, r: number, tIn: number): number | null => {
+    if ((tileFlags(level, c, r) & TileFlag.Solid) === 0) return null;
+    if (!slopeAt(level, c, r)) return tIn;
+    const tOut = Math.min(tMaxX, tMaxY, 1);
+    // Depth below the ramp's surface along the segment: linear in t, solid where positive.
+    const depth = (t: number): number => y0 + dy * t - surfaceAt(level, c, r, x0 + dx * t);
+    const a = depth(tIn);
+    const b = depth(tOut);
+    if (a > 0) return tIn;
+    if (b > 0) return tIn + (-a / (b - a)) * (tOut - tIn);
+    return null;
+  };
+  const start = entry(col, row, 0);
+  if (start !== null) return start;
   for (let i = 0; i < MAX_TILE_STEPS; i += 1) {
     let t: number;
     if (tMaxX < tMaxY) {
@@ -42,7 +56,8 @@ export function raycastTiles(level: Level, x0: number, y0: number, x1: number, y
       tMaxY += tDeltaY;
     }
     if (t > 1) return null;
-    if (solid(col, row)) return Math.max(0, t);
+    const hit = entry(col, row, t);
+    if (hit !== null) return Math.max(0, hit);
   }
   return null;
 }

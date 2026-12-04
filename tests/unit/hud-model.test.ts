@@ -15,36 +15,33 @@ describe('HUD model (spec 8.7)', () => {
     expect(hudState(w.players[0], w.run)).toEqual({
       hpPct: 100,
       shieldPct: 100,
-      fuelPct: 100,
       shards: 0,
       lowHp: false,
       heatPct: 0,
       venting: false,
-      dashCooldownPct: 0,
+      rollCooldownPct: 0,
     });
   });
 
-  it('reports whole percentages, low HP below 25%, heat, vent, and dash cooldown', () => {
+  it('reports whole percentages, low HP below 25%, heat, vent, and roll cooldown', () => {
     const w = world();
     const p = w.players[0];
     if (!p) throw new Error('no player');
     p.hp = 24;
     p.shield = GameConfig.health.baseShield / 2;
-    p.fuelS = GameConfig.player.jetpack.baseFuelS / 3;
     p.heat = 50;
     p.ventTicks = 10;
-    p.dashCooldownTicks = Ticks.dashCooldown;
+    p.rollCooldownTicks = Ticks.rollCooldown;
     w.run.shardsBanked = 3;
     w.run.shardsCarried = 2;
     expect(hudState(p, w.run)).toEqual({
       hpPct: 24,
       shieldPct: 50,
-      fuelPct: 33,
       shards: 5,
       lowHp: true,
       heatPct: 50,
       venting: true,
-      dashCooldownPct: 100,
+      rollCooldownPct: 100,
     });
   });
 

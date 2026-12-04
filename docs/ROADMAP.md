@@ -45,7 +45,7 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 ### Phase C: the game's core (each step ends with something you can play)
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
-| 4 | ▶ **Moves and camera**: walk, run, fixed jump, ledge grab and climb, vault, crouch, roll, ladders and roots, slopes, hard landings and deadly falls; camera zones; the test arena rebuilt as a "gym"; new golden replays | **Max** (feel) | No |
+| 4 | ▶ **Moves and camera**: walk, run, fixed jump, ledge grab and climb, vault, crouch, roll, ladders and roots, slopes, hard landings and deadly falls; camera zones; the test arena rebuilt as a "gym"; new golden replays. **Done, waiting for your OK**: the game opens on the gym | **Max** (feel) | No |
 | 5 | **Kes's rig and animation**: Blender armature, a 3-clip spike through the whole pipeline (memory and speed measured), then the first clip set (about 700 frames); the engine's animation controller with events | Max for the rig, then Extra | **Yes** (clip batches) |
 | 6 | **Hands on the world**: push, pull, carry, throw; levers, power cells and sockets, lifts, pressure plates, crates as physics bodies; a puzzle gym | Extra | No |
 | 7 | **Fighting**: blaster stance, aim, heat and charge shot; strike, kick, counter, takedown; cover and stealth (sight, sound); the Crawler and the Seeker reworked, rigged and animated | **Max** (feel) | No |

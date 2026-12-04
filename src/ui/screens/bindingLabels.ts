@@ -1,4 +1,4 @@
-import type { PadFamily } from '../../input/Bindings';
+import type { KeyAction, PadAction, PadFamily } from '../../input/Bindings';
 import type { TFunction } from '../context';
 
 /** Display names for key codes (spec 8.11: every visible word is a translation key). */
@@ -91,10 +91,13 @@ export const FAMILY_KEYS: Readonly<Record<PadFamily, string>> = {
   generic: 'pad.family.generic',
 };
 
-export const ACTION_KEYS: Readonly<Record<string, string>> = {
+/** Every keyboard and controller action has a label (the compiler checks new actions get one). */
+export const ACTION_KEYS: Readonly<Record<KeyAction | PadAction, string>> = {
   left: 'action.left',
   right: 'action.right',
+  up: 'action.up',
   down: 'action.down',
+  walk: 'action.walk',
   jump: 'action.jump',
   shoot: 'action.shoot',
   dash: 'action.dash',

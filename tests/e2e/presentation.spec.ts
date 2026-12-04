@@ -33,7 +33,7 @@ async function boot(page: Page): Promise<string[]> {
   return errors;
 }
 
-test('the HUD shows full HP, shield, fuel, and zero shards at the start', async ({ page }) => {
+test('the HUD shows full HP, shield, and zero shards at the start', async ({ page }) => {
   const errors = await boot(page);
   await expect(page.locator('[data-role="hud"]')).toHaveCount(1);
   await expect(page.locator('[data-hud="hp"]')).toBeVisible();

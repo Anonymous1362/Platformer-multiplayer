@@ -1,7 +1,8 @@
-import { moveX, moveY, overlapsSolid, PLAYER_SIZE, type CollisionWorld } from './Collision';
+import { moveX, moveY, overlapsSolid, type CollisionWorld } from './Collision';
 import { DT } from './GameConfig';
 import type { Level, PlatformDef } from './level/LevelTypes';
 import { hitHazard } from './player/Hazards';
+import { bodySize, letGo } from './player/PlayerBody';
 import type { SimContext } from './SimContext';
 import type { PlatformState, PlayerState } from './SimulationTypes';
 
@@ -59,9 +60,10 @@ function isActive(player: PlayerState): boolean {
 }
 
 function overlapsPlatform(player: PlayerState, p: PlatformState, def: PlatformDef): boolean {
-  const left = player.x - PLAYER_SIZE.halfW;
-  const right = player.x + PLAYER_SIZE.halfW;
-  const top = player.y - PLAYER_SIZE.height;
+  const size = bodySize(player);
+  const left = player.x - size.halfW;
+  const right = player.x + size.halfW;
+  const top = player.y - size.height;
   return left < p.x + def.w && right > p.x && top < p.y + def.h && player.y > p.y;
 }
 
@@ -72,19 +74,21 @@ function carryRider(
   p: PlatformState,
   def: PlatformDef,
 ): boolean {
+  const size = bodySize(player);
   const dx = p.x - p.prevX;
   const dy = p.y - p.prevY;
   if (dx !== 0) {
-    const mx = moveX(world, player.x, player.y, dx, { ledgeForgiveness: false, ignorePlatform: i });
+    const mx = moveX(world, player.x, player.y, dx, { stepUpU: 0, ignorePlatform: i, size });
     player.x = mx.x;
   }
-  const stillOver = player.x + PLAYER_SIZE.halfW > p.x && player.x - PLAYER_SIZE.halfW < p.x + def.w;
+  const stillOver = player.x + size.halfW > p.x && player.x - size.halfW < p.x + def.w;
   if (dy < 0) {
     const my = moveY(world, player.x, player.y, dy, {
       ignoreOneWay: true,
       cornerCorrection: false,
       preferDir: player.facing,
       ignorePlatform: i,
+      size,
     });
     if (my.bonked) return false;
     player.y = stillOver ? p.y : my.y;
@@ -94,6 +98,7 @@ function carryRider(
       cornerCorrection: false,
       preferDir: player.facing,
       ignorePlatform: i,
+      size,
     });
     if (my.landed && my.y < p.y) {
       // Static ground stopped the rider on the way down: it stands there now.
@@ -107,6 +112,13 @@ function carryRider(
   return true;
 }
 
+/** Hanging, climbing or on a ladder: a platform shoving Kes knocks him loose first. */
+function detach(player: PlayerState): void {
+  const m = player.mode;
+  if (m === 'hang' || m === 'hangBar' || m === 'climbUp' || m === 'vault' || m === 'ladder')
+    letGo(player, 0, 0);
+}
+
 /** A solid platform moved into a non-rider: lift, push down, or shove sideways; false if squeezed. */
 function pushBody(
   world: CollisionWorld,
@@ -115,33 +127,33 @@ function pushBody(
   p: PlatformState,
   def: PlatformDef,
 ): boolean {
+  detach(player);
+  const size = bodySize(player);
   if (player.y <= p.prevY) {
     player.y = p.y;
     player.grounded = true;
     player.groundPlatform = i;
     if (player.vy > 0) player.vy = 0;
-  } else if (player.y - PLAYER_SIZE.height >= p.prevY + def.h) {
-    const needed = p.y + def.h + PLAYER_SIZE.height - player.y;
+  } else if (player.y - size.height >= p.prevY + def.h) {
+    const needed = p.y + def.h + size.height - player.y;
     const my = moveY(world, player.x, player.y, needed, {
       ignoreOneWay: false,
       cornerCorrection: false,
       preferDir: player.facing,
       ignorePlatform: i,
+      size,
     });
     if (my.landed) return false;
     player.y = my.y;
     if (player.vy < 0) player.vy = 0;
   } else {
     const centre = p.prevX + def.w / 2;
-    const targetX = player.x < centre ? p.x - PLAYER_SIZE.halfW : p.x + def.w + PLAYER_SIZE.halfW;
-    const mx = moveX(world, player.x, player.y, targetX - player.x, {
-      ledgeForgiveness: false,
-      ignorePlatform: i,
-    });
+    const targetX = player.x < centre ? p.x - size.halfW : p.x + def.w + size.halfW;
+    const mx = moveX(world, player.x, player.y, targetX - player.x, { stepUpU: 0, ignorePlatform: i, size });
     if (mx.blocked) return false;
     player.x = mx.x;
   }
-  return !overlapsSolid(world, player.x, player.y);
+  return !overlapsSolid(world, player.x, player.y, size);
 }
 
 /** Step 2 of the tick order (spec 13.4): move kinematics and carry their riders. */
@@ -159,7 +171,8 @@ export function stepPlatforms(ctx: SimContext): void {
       if (player.grounded && player.groundPlatform === i) ok = carryRider(world, player, i, p, def);
       else if (!def.oneWay && overlapsPlatform(player, p, def)) ok = pushBody(world, player, i, p, def);
       else continue;
-      if (!ok || overlapsSolid(world, player.x, player.y)) hitHazard(player, 'crush', ctx, events, tick);
+      if (!ok || overlapsSolid(world, player.x, player.y, bodySize(player)))
+        hitHazard(player, 'crush', ctx, events, tick);
     }
   });
 }

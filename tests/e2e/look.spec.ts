@@ -26,7 +26,7 @@ async function boot(page: Page, graphics: Record<string, unknown>): Promise<stri
     localStorage.setItem('cd.settings', s);
   }, JSON.stringify({ graphics }));
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=kepler_slice');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await expect.poll(async () => (await probe(page)).tick, { timeout: 15_000 }).toBeGreaterThan(3);
   return errors;

@@ -12,14 +12,50 @@ export const TileFlag = {
   Spikes: 1 << 2,
   Lava: 1 << 3,
   Ice: 1 << 4,
+  /** Ladders and roots: climbable, never solid. The top of a column stands like a one-way top. */
+  Climb: 1 << 5,
+  /** Look only: a climb cell drawn as roots rather than a ladder. */
+  Roots: 1 << 6,
 } as const;
 
 export const HAZARD_FLAGS = TileFlag.Spikes | TileFlag.Lava;
 
 /**
+ * A floor slope (GAME_DESIGN §3.1 and §14 item 6, 45° and 26.6°): the cell is solid below a straight
+ * surface from `left` to `right`, the surface's height at the cell's left and right edges in local units
+ * (0 is the cell's top, 64 its bottom). Its bottom edge is always the full cell width.
+ */
+export interface SlopeShape {
+  readonly left: number;
+  readonly right: number;
+}
+
+/** Index 0 is "no slope"; `Level.slopes` stores these indexes per cell. */
+export const SLOPES: readonly (SlopeShape | null)[] = [
+  null,
+  { left: 64, right: 0 }, // '/'  45°, rising to the right
+  { left: 0, right: 64 }, // '\' 45°, rising to the left
+  { left: 64, right: 32 }, // 'a'  26.6°, rising to the right, lower half
+  { left: 32, right: 0 }, // 'A'  26.6°, rising to the right, upper half
+  { left: 0, right: 32 }, // 'D'  26.6°, rising to the left, upper half
+  { left: 32, right: 64 }, // 'd'  26.6°, rising to the left, lower half
+];
+
+/** Slope characters and their `SLOPES` index; a ramp reads `aA` (up to the right) or `Dd` (down). */
+export const SLOPE_LEGEND: Readonly<Record<string, number>> = {
+  '/': 1,
+  '\\': 2,
+  a: 3,
+  A: 4,
+  D: 5,
+  d: 6,
+};
+
+/**
  * Tile legend (spec section 5.2) for the characters the simulation implements so far. Crumbling (`x`)
- * and cracked (`c`) tiles are rejected by the parser until their behavior exists (Pass 3), so no level
- * can silently depend on a missing mechanic.
+ * and cracked (`c`) tiles are rejected by the parser until their behavior exists, so no level can
+ * silently depend on a missing mechanic. Slopes are solid cells whose exact shape is in `Level.slopes`;
+ * `H` (ladder) and `R` (roots) climb the same way and only look different.
  */
 export const TILE_LEGEND: Readonly<Record<string, number>> = {
   '.': 0,
@@ -28,10 +64,36 @@ export const TILE_LEGEND: Readonly<Record<string, number>> = {
   '^': TileFlag.Spikes,
   '~': TileFlag.Lava,
   '%': TileFlag.Solid | TileFlag.Ice,
+  '/': TileFlag.Solid,
+  '\\': TileFlag.Solid,
+  a: TileFlag.Solid,
+  A: TileFlag.Solid,
+  D: TileFlag.Solid,
+  d: TileFlag.Solid,
+  H: TileFlag.Climb,
+  R: TileFlag.Climb | TileFlag.Roots,
 };
 
-export const ZONE_TYPES = ['camera_bounds', 'section', 'kill_plane', 'no_safe_ground'] as const;
+/**
+ * Zone types (spec 5.2). Camera zones (GAME_DESIGN §3.3) frame the shot while the player is inside:
+ * `camera_lock` holds the zone's centre, `camera_rail` keeps the view's height on the zone's centre line
+ * while following along it, `camera_zoom` only changes the zoom. Each may carry a `zoom` (0.5–1.25).
+ */
+export const ZONE_TYPES = [
+  'camera_bounds',
+  'section',
+  'kill_plane',
+  'no_safe_ground',
+  'camera_lock',
+  'camera_rail',
+  'camera_zoom',
+] as const;
 export type ZoneType = (typeof ZONE_TYPES)[number];
+
+export const CAMERA_ZONE_TYPES: readonly ZoneType[] = ['camera_lock', 'camera_rail', 'camera_zoom'];
+
+/** Camera zone zoom limits (1 = the normal 1080 u tall view; below 1 shows more). */
+export const CAMERA_ZOOM_LIMITS = { min: 0.5, max: 1.25 } as const;
 
 /** Axis-aligned rectangle in world units (left, top, width, height). */
 export interface RectU {
@@ -44,6 +106,8 @@ export interface RectU {
 export interface LevelZone extends RectU {
   readonly id: string;
   readonly type: ZoneType;
+  /** Camera zones only: the zoom while inside, or null for the normal view. */
+  readonly zoom: number | null;
 }
 
 /** A kinematic platform (spec section 5.2 `moving_platform`). Path points are top-left corners. */
@@ -89,6 +153,8 @@ export interface Level {
   readonly rows: readonly string[];
   /** Row-major tile flags, `widthTiles * heightTiles` entries. */
   readonly tiles: Uint8Array;
+  /** Row-major `SLOPES` indexes (0 = none), same layout as `tiles`. */
+  readonly slopes: Uint8Array;
   /** Player spawn, feet position in world units. */
   readonly spawn: { readonly x: number; readonly y: number };
   readonly platforms: readonly PlatformDef[];

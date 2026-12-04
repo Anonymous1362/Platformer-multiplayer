@@ -31,7 +31,7 @@ const STILLS_ONLY = args.includes('--stills-only');
 /** Run the autopilot only (no screenshots, no files), to check the route. */
 const DRY = args.includes('--dry');
 const VIDEO_ONLY = args.includes('--video-only');
-const ASSISTS = { invulnerable: true, infiniteFuel: true, hazardNoDamage: true };
+const ASSISTS = { invulnerable: true, hazardNoDamage: true };
 
 async function open(browser, { width, height, preset, assists = false }) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
@@ -120,29 +120,29 @@ async function board(shots) {
 }
 
 /**
- * The autopilot on the Kepler slice (content/levels/kepler/kepler_slice.json): which keys to hold this frame. No
- * shooting (spec §0.9: threats are avoided): walk, jump onto the catwalk, take the shard, drop to the island, hop
- * the Crawler, jump to the second ledge, walk to the cliff.
+ * The autopilot on the Kepler slice (content/levels/kepler/kepler_slice.json) with the Step 4 moves: which keys to
+ * hold this frame. No shooting (spec §0.9: threats are avoided): walk, jump off the ledge's broken end and catch
+ * the catwalk, shimmy along it and pull up, jump down to the island, hop the Crawler, jump to the second ledge,
+ * walk to the cliff.
  */
 function pilot(p, crawlerX, frame, held) {
   const keys = new Set();
-  const { x, grounded } = p;
+  const { x, y, grounded, mode } = p;
   if (frame < 36) return keys; // a breath at the start: the crystals, the motes, the star
   if (x > 4280) return keys;
-  keys.add('KeyD');
-  // Hold jump through the rise for a full jump (a released jump is cut short), but let go before the apex: held
-  // past it, the jump becomes the jetpack, and this run never flies.
-  if (!grounded) {
-    if (held.has('Space') && p.vy < -80) keys.add('Space');
+  if (mode === 'hangBar' || mode === 'hang') {
+    // Shimmy to the catwalk's far end (x 1472), then pull up.
+    keys.add(mode === 'hangBar' && x < 1424 ? 'KeyD' : 'KeyW');
     return keys;
   }
-  const jumpAt = [
-    [1000, 1040], // near the ledge's broken end, up onto the catwalk
-    [1330, 1400], // up through the shard, then down to the island
-    [2150, 2215], // the island's edge, up to the second ledge
-  ];
-  if (jumpAt.some(([a, b]) => x >= a && x <= b)) keys.add('Space');
-  if (crawlerX !== null && crawlerX - x > 60 && crawlerX - x < 170) keys.add('Space'); // over the Crawler
+  keys.add('KeyD');
+  // The jump is a fixed arc: one press, then let go before the next.
+  if (!grounded || held.has('Space')) return keys;
+  const on = (top) => Math.abs(y - top) < 2;
+  if (on(1088) && x >= 1075 && x < 1108) keys.add('Space'); // off the ledge's end, under the catwalk
+  if (on(960) && x >= 1442) keys.add('Space'); // off the catwalk's end, down to the island
+  if (on(1152) && x >= 2200) keys.add('Space'); // the island's edge, up to the second ledge
+  if (on(1152) && crawlerX !== null && crawlerX - x > 60 && crawlerX - x < 170) keys.add('Space'); // over the Crawler
   return keys;
 }
 

@@ -71,7 +71,7 @@ describe('touch controls (spec section 14.5)', () => {
     touch.end(1); // cancelled
     const frame = router.nextFrame();
     expect(frame.moveX).toBe(0);
-    expect(frame.held).toBe(Button.Dash);
+    expect(frame.held).toBe(Button.Roll);
   });
 
   it('a finger that slides across another control keeps the control it started on', () => {

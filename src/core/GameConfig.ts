@@ -21,38 +21,63 @@ export const GameConfig = {
   input: {
     /** Stick axes are quantized to this many steps per direction (matches the i8 network encoding). */
     axisSteps: 127,
-    /** Six buttons (jump, dash, shoot, parry, gadget, interact) plus the AimManual flag. */
+    /** Six buttons (jump, roll, shoot, parry, gadget, interact) plus the AimManual flag. */
     heldMask: 0b1111111,
     aimLimitMrad: 3142,
     downThreshold: 0.6,
   },
+  /** Kes's moves (docs/GAME_DESIGN.md §3.1, approved 2026-12-04; replaces spec §4.1). */
   player: {
+    /** Standing collider (Kes is 104 u tall with the helmet; the collider stops below it). */
     colliderU: { width: 40, height: 88 },
+    /** Crouching fits 1-tile gaps; rolling fits 48 u gaps. */
+    crouchHeightU: 56,
+    rollHeightU: 48,
     hurtboxU: { width: 32, height: 76 },
-    maxRunSpeedUps: 420,
-    groundAccelUps2: 3600,
-    groundDecelUps2: 4200,
-    airAccelUps2: 2400,
-    airDecelUps2: 1800,
-    gravityRiseUps2: 2600,
-    gravityFallUps2: 4160,
-    terminalFallUps: 1500,
-    jumpVelocityUps: 1040,
-    jumpCutFactor: 0.45,
-    jumpCutMinHoldMs: 50,
-    coyoteMs: 110,
-    jumpBufferMs: 130,
+    walkSpeedUps: 140,
+    runSpeedUps: 330,
+    crouchSpeedUps: 100,
+    /** |moveX| at or above this runs, below it walks (a stick part-way, the keyboard Walk key). */
+    runStickThreshold: 0.65,
+    /** |moveX| below this is no horizontal intent. */
+    stickDeadzone: 0.2,
+    /** 0 to run in 0.15 s; run to a stop in 0.13 s. */
+    groundAccelUps2: 2200,
+    groundDecelUps2: 2540,
+    /** Reversing above `minSpeedUps` skids: 0.12 s from a run. */
+    skid: { minSpeedUps: 240, decelUps2: 2750, ms: 120 },
+    /** Uphill speed on 45° and 26.6° slopes; downhill keeps full speed. */
+    uphillFactor: { steep: 0.75, gentle: 0.9 },
+    gravityRiseUps2: 2500,
+    gravityFallUps2: 3250,
+    terminalFallUps: 2100,
+    /** The fixed jump's apex, the same on every planet (the take-off speed follows from it). */
+    jumpApexU: 72,
+    /** Air steering: up to this share of run speed either way around the take-off speed. */
+    airSteerFraction: 0.35,
+    airAccelUps2: 1500,
+    coyoteMs: 90,
+    jumpBufferMs: 120,
     cornerCorrectionU: 10,
-    ledgeForgivenessU: 14,
-    wallSlideMaxFallUps: 260,
-    /** vyUps is the 1.0x-gravity value; it scales with sqrt(planet gravity) like the jump (DECISIONS). */
-    wallJump: { vxUps: 520, vyUps: -980, inputLockMs: 120, contactProbeU: 6 },
-    /** Wall-slide contact probe: the collider must touch the wall. */
-    wallSlideProbeU: 1,
-    /** rechargePerS is the jetpack_recharge Lv0 rate (spec section 4.8). */
-    jetpack: { targetVyUps: -140, accelUps2: 2400, baseFuelS: 1, drainPerS: 1, rechargePerS: 0.55 },
-    dash: { speedUps: 1100, durationMs: 160, cooldownMs: 950, iframesMs: 140 },
-    slam: { vyUps: 1600, shockwaveRadiusU: 120, damage: 20, stunMs: 400, landingRecoveryMs: 120 },
+    /** Walking or rolling lifts the feet onto anything this low; in the air only small lips. */
+    stepUpGroundU: 48,
+    stepUpAirU: 14,
+    /** Walking down slopes and small drops keeps the feet on the ground within this distance. */
+    snapDownU: 16,
+    /** Running into an obstacle up to 1 tile tall climbs onto it. */
+    vault: { maxHeightU: 64, ms: 350 },
+    /**
+     * Ledges: the hands reach `reachU` above the feet; an edge is caught when the falling hands pass it
+     * (or are up to `catchU` below it), within `sideReachU` of a wall Kes faces. `regrabLockMs` after a drop.
+     */
+    ledge: { reachU: 128, catchU: 24, sideReachU: 8, climbMs: 550, shimmyUps: 70, regrabLockMs: 250 },
+    /** Landing speeds, as fall heights in tiles at 1.0 g (low gravity forgives more). */
+    hardLanding: { fromTiles: 4.5, ms: 500 },
+    fallDeathFromTiles: 7.5,
+    /** Ground only; dodges attacks between `iframesFromMs` and `iframesToMs`; never falls or traps. */
+    roll: { distanceU: 190, ms: 400, iframesFromMs: 60, iframesToMs: 300, cooldownMs: 350 },
+    /** Ladders, roots and chains. `grabHalfWidthU`: how far from a column's middle Up still grabs it. */
+    climb: { upUps: 120, downUps: 180, grabHalfWidthU: 24, leapVxUps: 200 },
     dropThroughGraceMs: 150,
     platformInheritCapUps: 300,
   },
@@ -128,11 +153,11 @@ export const GameConfig = {
     platformSupportU: 0.01,
   },
   planets: {
-    kepler: { gravity: 0.58, airDecelFactor: 0.85 },
-    vulcanis: { gravity: 1.05, airDecelFactor: 1 },
-    cryos: { gravity: 0.95, airDecelFactor: 1 },
-    aether: { gravity: 0.75, airDecelFactor: 1 },
-    obsidian: { gravity: 1, airDecelFactor: 1 },
+    kepler: { gravity: 0.58 },
+    vulcanis: { gravity: 1.05 },
+    cryos: { gravity: 0.95 },
+    aether: { gravity: 0.75 },
+    obsidian: { gravity: 1 },
   },
   environment: {
     ice: { accelFactor: 0.5, decelFactor: 0.25 },
@@ -204,11 +229,15 @@ export function msToTicks(ms: number): number {
 export const Ticks = {
   coyote: msToTicks(GameConfig.player.coyoteMs),
   jumpBuffer: msToTicks(GameConfig.player.jumpBufferMs),
-  jumpCutMinHold: msToTicks(GameConfig.player.jumpCutMinHoldMs),
-  wallJumpLock: msToTicks(GameConfig.player.wallJump.inputLockMs),
-  dash: msToTicks(GameConfig.player.dash.durationMs),
-  dashCooldown: msToTicks(GameConfig.player.dash.cooldownMs),
-  dashIframes: msToTicks(GameConfig.player.dash.iframesMs),
+  skid: msToTicks(GameConfig.player.skid.ms),
+  vault: msToTicks(GameConfig.player.vault.ms),
+  climbUp: msToTicks(GameConfig.player.ledge.climbMs),
+  regrabLock: msToTicks(GameConfig.player.ledge.regrabLockMs),
+  hardLanding: msToTicks(GameConfig.player.hardLanding.ms),
+  roll: msToTicks(GameConfig.player.roll.ms),
+  rollIframesFrom: msToTicks(GameConfig.player.roll.iframesFromMs),
+  rollIframesTo: msToTicks(GameConfig.player.roll.iframesToMs),
+  rollCooldown: msToTicks(GameConfig.player.roll.cooldownMs),
   dropThroughGrace: msToTicks(GameConfig.player.dropThroughGraceMs),
   hurtInvuln: msToTicks(GameConfig.health.hurtInvulnMs),
   knockbackLock: msToTicks(GameConfig.combat.knockback.controlLockMs),
@@ -222,9 +251,28 @@ export const Ticks = {
   deathSequence: msToTicks(GameConfig.health.deathSequenceMs),
   hazardRespawn: msToTicks(GameConfig.hazard.respawnFadeMs),
   safeGroundMinAge: msToTicks(GameConfig.hazard.safeGroundMinAgeMs),
-  slamStun: msToTicks(GameConfig.player.slam.stunMs),
-  slamRecovery: msToTicks(GameConfig.player.slam.landingRecoveryMs),
 } as const;
+
+const P = GameConfig.player;
+const FALL_U_PER_TILE = GameConfig.world.tileSizeU;
+
+/**
+ * Landing speeds (u/s) derived once: the speed of a fall of so many tiles at 1.0 g. Thresholds are speeds,
+ * so a planet's lower gravity lets Kes survive longer falls (GAME_DESIGN §3.1).
+ */
+export const LandingSpeeds = {
+  hard: Math.sqrt(2 * P.gravityFallUps2 * P.hardLanding.fromTiles * FALL_U_PER_TILE),
+  death: Math.sqrt(2 * P.gravityFallUps2 * P.fallDeathFromTiles * FALL_U_PER_TILE),
+} as const;
+
+/**
+ * Take-off speed of the fixed jump on a planet. Semi-implicit Euler loses about v·dt/2 of height, so
+ * v = sqrt(2·g·apex) + g·dt/2 puts the discrete apex on `jumpApexU` at every gravity.
+ */
+export function jumpVelocity(planetGravity: number): number {
+  const g = P.gravityRiseUps2 * planetGravity;
+  return Math.sqrt(2 * g * P.jumpApexU) + (g * DT) / 2;
+}
 
 /** FNV-1a over the canonical JSON of a config. */
 export function configHashOf(config: unknown): string {

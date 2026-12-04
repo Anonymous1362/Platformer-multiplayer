@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GameConfig } from '../../core/GameConfig';
-import { groundDistance } from '../../core/Ground';
+import { groundDistance, slopeSink } from '../../core/Ground';
 import type { Level } from '../../core/level/LevelTypes';
 import type { WorldState } from '../../core/SimulationTypes';
 import { Palette, DEFAULT_WORLD_COLORS, type WorldColors } from '../../theme/ThemePalette';
@@ -14,6 +14,8 @@ import { SpritePool } from './SpritePool';
 import { sheetScale } from './SpriteSheets';
 import { TerrainView } from './TerrainView';
 
+/** A body on a 45° ramp rests this far above the surface under its centre at most (its half-width). */
+const RAMP_SINK_MAX_U = GameConfig.player.colliderU.width / 2 + 2;
 /** Per-foot contact shadows (Art Bible §3): feet sit this far either side of the centre line. */
 const FOOT_SPREAD_U = 9;
 
@@ -276,7 +278,10 @@ export class LevelView {
     this.players.forEach((sprite, i) => {
       const p = world.players[i];
       if (!p) return;
-      sprite.update(lerpPose(prev.entities.get(p.id), p, alpha), p, fx, timeMs, light);
+      const pose = lerpPose(prev.entities.get(p.id), p, alpha);
+      const onGround = p.grounded && (p.mode === 'ground' || p.mode === 'roll' || p.mode === 'hardLanding');
+      const sink = onGround ? slopeSink(this.level, pose.x, pose.y, RAMP_SINK_MAX_U) : 0;
+      sprite.update(pose, p, fx, timeMs, light, sink);
       if (i === 0) focus = sprite.current;
       if (p.mode !== 'dead') this.feetShadow(sprite.current.x, sprite.current.y, p.facing, world);
     });
