@@ -96,6 +96,8 @@ export interface BackdropOptions {
   readonly reducedMotion?: boolean;
   /** Camera centre x (world) at which the wreck sits as framed; null: no wreck in this level. */
   readonly wreckAtX?: number | null;
+  /** Camera centre x (world) at which the layers sit as framed in the lookdev; null: they start at x 0. */
+  readonly backdropAt?: number | null;
 }
 
 export class BackdropView {
@@ -115,6 +117,7 @@ export class BackdropView {
   private readonly nearMotes: Mote[] = [];
   private readonly wreck: Phaser.GameObjects.Image | null;
   private readonly wreckAtX: number;
+  private readonly backdropAt: number | null;
   private timeS = 0;
 
   constructor(scene: Phaser.Scene, levelHeightU: number, tier: QualityTier, options: BackdropOptions = {}) {
@@ -158,6 +161,7 @@ export class BackdropView {
     }
 
     this.wreckAtX = options.wreckAtX ?? 0;
+    this.backdropAt = options.backdropAt ?? null;
     this.wreck =
       options.wreckAtX == null || few
         ? null
@@ -213,6 +217,23 @@ export class BackdropView {
       );
     }
     return { def, segments, periodU: PERIOD_U, images };
+  }
+
+  /**
+   * Left edge of the first visible copy of a wrapping layer. With `backdropAt`, the middle of each period (where
+   * the lookdev camera looked) sits at the screen centre when the camera centre is there.
+   */
+  private layerStart(
+    left: number,
+    cx: number,
+    midX: number,
+    f: number,
+    period: number,
+    scrollX: number,
+  ): number {
+    if (this.backdropAt === null) return left + wrapStart(scrollX, f, period);
+    const anchor = cx - period / 2 - (midX - this.backdropAt) * f;
+    return left + ((((anchor - left) % period) + period) % period) - period;
   }
 
   private addMist(factor: number, depth: number, color: number, top: number, amount: number): void {
@@ -291,7 +312,7 @@ export class BackdropView {
 
     for (const layer of this.layers) {
       const f = layer.def.factor;
-      const start = left + wrapStart(camera.scrollX, f, layer.periodU);
+      const start = this.layerStart(left, cx, midX, f, layer.periodU, camera.scrollX);
       const bottom = frameBottom + (maxScrollY - camera.scrollY) * f + 2;
       layer.images.forEach((copy, c) => {
         copy.forEach((img, i) => {

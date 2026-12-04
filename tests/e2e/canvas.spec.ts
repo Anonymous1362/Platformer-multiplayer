@@ -18,7 +18,7 @@ for (const vp of viewports) {
     page.on('pageerror', (e) => errors.push(e.message));
 
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.goto('/?test=1');
+    await page.goto('/?test=1&level=test_arena');
     await page.waitForSelector('#game-root[data-ready="true"]');
 
     const expected = computeStageSize(vp.width, vp.height);
@@ -39,7 +39,7 @@ for (const vp of viewports) {
 
 test('stage resizes when the window changes', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
 
   await page.setViewportSize({ width: 1600, height: 1200 });

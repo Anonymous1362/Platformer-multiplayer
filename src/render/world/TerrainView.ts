@@ -3,6 +3,7 @@ import { GameConfig } from '../../core/GameConfig';
 import { TileFlag, type Level } from '../../core/level/LevelTypes';
 import { Palette } from '../../theme/ThemePalette';
 import { Depth } from './Depth';
+import type { PlayPiece } from './Dressing';
 
 const TILE = GameConfig.world.tileSizeU;
 /** The baked rock (tools/blender/kepler_b.py) repeats every 512 u across and down. */
@@ -49,10 +50,25 @@ export class TerrainView {
   private readonly sides: SideFace[] = [];
   private readonly danger: number;
 
-  /** `danger` is the hazard colour (the colorblind palette's danger). */
-  constructor(scene: Phaser.Scene, level: Level, danger: number = Palette.danger) {
+  /**
+   * `danger` is the hazard colour (the colorblind palette's danger). `art`: the level's play plane is a rendered
+   * 2.5D set (spec §0.9); its chunks are drawn instead of rock and catwalks, over the invisible collision.
+   */
+  constructor(
+    scene: Phaser.Scene,
+    level: Level,
+    danger: number = Palette.danger,
+    art: readonly PlayPiece[] | null = null,
+  ) {
     this.danger = danger;
     const hazards = scene.add.graphics().setDepth(Depth.TerrainFront + 0.05);
+    if (art) {
+      for (const piece of art) {
+        scene.add.image(piece.x, piece.y, piece.key).setOrigin(0, 0).setDepth(Depth.TerrainFront);
+      }
+      this.drawSpecialTiles(level, hazards, false);
+      return;
+    }
     for (let row = 0; row < level.heightTiles; row += 1) {
       let col = 0;
       while (col < level.widthTiles) {
@@ -65,7 +81,7 @@ export class TerrainView {
         this.drawRun(scene, level, row, start, col - 1);
       }
     }
-    this.drawSpecialTiles(level, hazards);
+    this.drawSpecialTiles(level, hazards, true);
   }
 
   private tile(
@@ -170,7 +186,7 @@ export class TerrainView {
     for (let px = x + 4; px < x + w; px += 32) g.lineBetween(px, y - 20, px, y);
   }
 
-  private drawSpecialTiles(level: Level, g: Phaser.GameObjects.Graphics): void {
+  private drawSpecialTiles(level: Level, g: Phaser.GameObjects.Graphics, catwalks: boolean): void {
     for (let row = 0; row < level.heightTiles; row += 1) {
       let col = 0;
       while (col < level.widthTiles) {
@@ -178,7 +194,7 @@ export class TerrainView {
         if ((f & TileFlag.OneWay) !== 0) {
           const s = col;
           while (col < level.widthTiles && (flagsAt(level, col, row) & TileFlag.OneWay) !== 0) col += 1;
-          TerrainView.catwalk(g, s * TILE, row * TILE, (col - s) * TILE, true);
+          if (catwalks) TerrainView.catwalk(g, s * TILE, row * TILE, (col - s) * TILE, true);
           continue;
         }
         const x = col * TILE;

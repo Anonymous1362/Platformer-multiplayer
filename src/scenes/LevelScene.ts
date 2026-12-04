@@ -1,6 +1,4 @@
 import Phaser from 'phaser';
-import arenaJson from '../../content/levels/dev/test_arena.json?raw';
-import arenaDressing from '../../content/dressing/test_arena.json';
 import {
   BOOT_READY_EVENT,
   type GameServices,
@@ -40,6 +38,7 @@ import { ForegroundView, type KeepClear } from '../render/world/ForegroundView';
 import { HEARTSTAR, lookFor } from '../render/world/LookB';
 import { PostChain } from '../render/fx/PostChain';
 import { registerRimLight } from '../render/fx/RimLight';
+import { LEVELS, levelFromSearch } from './Levels';
 import { capturePoses, type PrevPoses } from '../render/world/Poses';
 import { LEVEL_TEXTURES, PARALLAX_TEXTURES } from '../render/world/TextureKeys';
 import { Palette, UiTokens, semanticColors, worldColors } from '../theme/ThemePalette';
@@ -64,6 +63,7 @@ interface Run {
   readonly front: ForegroundView;
   readonly post: PostChain;
   readonly rim: boolean;
+  readonly set: boolean;
   readonly rig: CameraRig;
   readonly effects: Effects;
   readonly screen: ScreenFx;
@@ -143,8 +143,10 @@ export class LevelScene extends Phaser.Scene {
     this.recovery = null;
     this.services.input.touchView?.setSuppressed(false);
 
-    const parsed = parseLevel(JSON.parse(arenaJson) as unknown);
-    if (!parsed.ok) throw new Error(`test_arena failed validation: ${parsed.errors.join('; ')}`);
+    const levelId = levelFromSearch(window.location.search);
+    const entry = LEVELS[levelId];
+    const parsed = parseLevel(JSON.parse(entry.raw) as unknown);
+    if (!parsed.ok) throw new Error(`${levelId} failed validation: ${parsed.errors.join('; ')}`);
     const level = parsed.level;
     const replay = isLevelSceneData(data) ? (data.replay ?? null) : null;
     // A new run takes difficulty and assists from Settings (spec 3.4: they apply at the next restart);
@@ -192,14 +194,24 @@ export class LevelScene extends Phaser.Scene {
     // Look B (Art Bible): what this tier draws, and the level's render-only dressing.
     const look = lookFor(tier, settings.graphics.postEffects);
     const rim = look.rim && registerRimLight(this.game.renderer);
-    const dressing = parseDressing(arenaDressing);
+    const dressing = parseDressing(entry.dressing);
     if (dressing.error) this.services.log.warn('level', `dressing ignored: ${dressing.error}`);
+    // A rendered set (spec §0.9) replaces the tile rock only when every chunk of it really loaded.
+    const play = dressing.dressing.play ?? [];
+    this.services.assets.ensure(play.map((p) => p.key));
+    const art =
+      dressing.dressing.terrain === 'art' &&
+      play.length > 0 &&
+      play.every((p) => this.services.assets.statusOf(p.key) === 'loaded')
+        ? play
+        : null;
     const backdrop = new BackdropView(this, heightU, tier, {
       layers: settings.graphics.parallaxLayers,
       intensity: settings.graphics.backgroundIntensity / 100,
       postEffects: settings.graphics.postEffects,
       reducedMotion,
       wreckAtX: dressing.dressing.wreck?.x ?? null,
+      backdropAt: dressing.dressing.backdropAt ?? null,
     });
     let fx = fxPrefs(settings);
     // The colorblind palette recolors in-world effects from the next level start; the HUD, touch
@@ -215,7 +227,7 @@ export class LevelScene extends Phaser.Scene {
       applyHudStyle();
     });
     const readFx = (): FxPrefs => fx;
-    const view = new LevelView(this, level, world, reducedMotion, colors, rim);
+    const view = new LevelView(this, level, world, reducedMotion, colors, rim, art);
     const rig = new CameraRig(camera, reducedMotion, readFx);
     const screen = new ScreenFx(this, reducedMotion, readFx, colors);
     const particleTier = particleTierFor(settings.graphics.particles, tier);
@@ -280,6 +292,7 @@ export class LevelScene extends Phaser.Scene {
       front,
       post,
       rim,
+      set: art !== null,
       rig,
       effects,
       screen,
@@ -700,6 +713,7 @@ export class LevelScene extends Phaser.Scene {
       assists: assistBits(run?.world.setup.assists),
       contextLost: this.contextLost,
       lastFrame: this.services.input.router.lastFrame,
+      enemies: (run?.world.enemies ?? []).map((e) => ({ x: e.x, y: e.y, mode: e.mode })),
       counts: {
         enemies: run?.world.enemies.length ?? 0,
         projectiles: run?.world.projectiles.length ?? 0,
@@ -723,6 +737,7 @@ export class LevelScene extends Phaser.Scene {
         occluders: run?.front.count ?? 0,
         postPasses: run?.post.passes ?? 0,
         rim: run?.rim ?? false,
+        set: run?.set ?? false,
       },
       players: (run?.world.players ?? []).map((p) => ({
         x: p.x,

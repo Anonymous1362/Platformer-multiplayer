@@ -12,7 +12,7 @@ async function boot(
   audio: Record<string, unknown> = {},
 ): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await page.evaluate(
     ({ accessibility, audio }) => {

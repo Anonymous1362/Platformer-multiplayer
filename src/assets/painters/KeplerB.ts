@@ -350,7 +350,15 @@ const wreck: Painter = (ctx, w, h) => {
   ctx.fillRect(w * 0.5, h * 0.52, 4, 4);
 };
 
+/** A set level's play-plane chunk that failed to load: empty, and the level falls back to the tile rock. */
+const blank: Painter = (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+};
+
 export const KEPLER_B_PAINTERS: Readonly<Record<string, PainterSpec>> = {
+  play_kepler_slice_0: { width: 16, height: 16, paint: blank },
+  play_kepler_slice_1: { width: 16, height: 16, paint: blank },
+  play_kepler_slice_2: { width: 16, height: 16, paint: blank },
   bg_sky: { width: 256, height: 1024, paint: sky },
   bg_kepler_stars: { width: 1024, height: 512, paint: stars },
   fx_heartstar: { width: 512, height: 512, paint: heartstar },

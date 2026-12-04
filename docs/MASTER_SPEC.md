@@ -83,6 +83,15 @@ The owner decided the following after Pass 2B and the Art & UI B style test. Whe
 10. **Settings stay, but simpler to read:** the first Settings page shows the essentials (volumes, difficulty, graphics quality, controls layout, shake and flashes, language, hints); everything else, including all accessibility options, moves under "More options". Built in Art & UI B (B2d).
 11. **Tension and feel additions:** helmet breathing and heartbeat with music drop-out in close encounters, layered foley, a parry glint cue before enemy attacks, enemy shell debris on death, stalker and searchlight set pieces, camera threat framing and fall look-ahead. Each lands in the milestone named in `docs/ROADMAP.md`.
 
+
+### 0.9 Owner direction (2026-12-04): a cinematic 2.5D game like Inside and Limbo — overrides §0.8 and everything below where they conflict
+
+The owner: "not a platformer like the test map where you jump on walls; real 2.5D assets; like Inside, Limbo, Little Nightmares; this is now the gameplay and the assets."
+
+1. **Genre:** a cinematic 2.5D puzzle-adventure, grounded and tense, not a jump-and-wall-climb action platformer. Feel references (nothing copied): Inside, Limbo, Little Nightmares.
+2. **Art:** every scene is built as real 2.5D set pieces in Blender (modelled, lit, rendered as the play plane, the depth layers in front and behind, and placed props), not a tile grid with repeating textures. Collision stays simple, invisible level data under the art. Look B (docs/ART_BIBLE.md) is unchanged.
+3. **Not yet decided (the next design step, owner approval before any game-code change):** the moveset (run, a modest jump, climb onto ledges, push and pull, grab, hide; whether jetpack, wall jump, dash, shooting and parry stay in any form), how threats work (avoid, hide, flee instead of fight), the HUD (Inside has none), currencies, upgrades and Contracts, bosses, co-op in the Friends Edition, and how much of Parts I–III changes. Until then the current simulation is untouched (golden replays stay valid).
+
 ---
 
 # PART I — PRODUCT

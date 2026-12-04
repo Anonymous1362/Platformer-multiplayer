@@ -952,6 +952,51 @@
         "fps": 1,
         "loop": false
       }
+    },
+    {
+      "key": "play_kepler_slice_0",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/play_kepler_slice_0.webp",
+          "sha256": "dc758e0466100662a394c7a5726ec6bd4e8a9d05edd5d416f1c1a90c2d8bb4e5",
+          "width": 1536,
+          "height": 848
+        }
+      ]
+    },
+    {
+      "key": "play_kepler_slice_1",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/play_kepler_slice_1.webp",
+          "sha256": "363ca3fa8e5b6c65ff677872dccf5dc51620ed39d46c426366dcae4bd77d58c1",
+          "width": 1536,
+          "height": 848
+        }
+      ]
+    },
+    {
+      "key": "play_kepler_slice_2",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/play_kepler_slice_2.webp",
+          "sha256": "d3c60734eb7be82799794cc2a1ebcceaebacc77c85133d814a7752cffd0f90c7",
+          "width": 1536,
+          "height": 848
+        }
+      ]
     }
   ]
 }

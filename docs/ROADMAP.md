@@ -1,9 +1,12 @@
-# Cosmic Drift: Roadmap (v3, 2026-11-29)
+# Cosmic Drift: Roadmap (v4, 2026-12-04)
 
 The owner's order of work after Pass 2B. The spec's owner amendments are in `docs/MASTER_SPEC.md` §0.8; status lives in `docs/PROGRESS.md`.
 
 **Model:** Opus 5.5 all the way. Only the effort level changes per step.
 **Rhythm (manual mode):** each step ends green in CI and pushed. Then I stop, report, and tell you which effort to set for the next step.
+
+## Owner direction (2026-12-04, spec §0.9)
+**The game becomes a cinematic 2.5D puzzle-adventure like Inside, Limbo and Little Nightmares**, not a jump-and-wall-climb platformer, with real 2.5D set art per scene. Step 3 shows it on a hand-built Kepler slice. **Step 3b** designs the new gameplay with you before any game code changes; the steps after it are re-planned from that design (marked ⟳ below).
 
 ## Owner decisions (recorded in spec §0.8 by Step 1)
 - **v1.0 is single-player.** The **Friends Edition "lite"** (co-op, 2–4 players, same code, free) comes right after Chapter 1.
@@ -36,15 +39,17 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
 | 2 | ✅ **Craft pass** (images, in docs/art/craft-pass/; v5: you approved v4 (real rock, nine foggy parallax layers, dim sun, Kes in dusk, athletic stance); the far giant became the thing in the fog with its world moment preview (eyes in the fog, "...What was that?"), which Step 12 builds into the game; approved 2026-11-29): first version had a designed platform in 2 finishes, rocks and shards in front, male Kes in darker B0 colours, crystal flicker and burst, idle GIF, Gemini's fixes. | Max | No |
-| 3 | ▶ **B1b engine proof** (in progress): the real game in the new look, with a video | Extra (Max if stuck) | No |
-| 4 | B2a characters: male Kes model and rig, smooth animations (idle 16, run 16, …), Crawler | Extra | **Yes** |
-| 5 | B2b environment kit (tile variants, rocks, crystals, wreck, pylon) and ambient life (mites, giant, smoke) | Extra | **Yes** |
-| 6 | B2c effects and post: rim, fog, shafts, crystal system, shard flight, enemy debris | Extra | **Yes** |
-| 7 | B2d UI: simple settings (8 essentials plus "More options"), HUD, menus, 4-button touch layout | Extra | **Yes** |
-| 8 | B2e sound: ambience bed with echo, layered foley, heartbeat and breathing, original distant-melody music bed | Extra | **Yes** |
+| 3 | ▶ **B1b engine proof** (in progress): the real game in the new look, with a video. After your direction: shown on the **Kepler slice**, a hand-built 2.5D set (the approved craft scene, extended into three screens) instead of the test map | Extra (Max if stuck) | No |
+| 3b | **Gameplay redesign** (new): Inside/Limbo-style moveset (walk, run, modest jump, climb onto ledges, push and pull, grab, hide), threats you avoid instead of fight, HUD (none?), what stays of jetpack, blaster, parry, shards, upgrades, bosses and co-op; spec Parts I–III rewritten; you approve before code | **Max** | No |
+| 4 | ⟳ B2a characters: male Kes model and rig, smooth animations (idle 16, run 16, …), Crawler | Extra | **Yes** |
+| 5 | ⟳ B2b environment kit (tile variants, rocks, crystals, wreck, pylon) and ambient life (mites, giant, smoke) | Extra | **Yes** |
+| 6 | ⟳ B2c effects and post: rim, fog, shafts, crystal system, shard flight, enemy debris | Extra | **Yes** |
+| 7 | ⟳ B2d UI: simple settings (8 essentials plus "More options"), HUD, menus, 4-button touch layout | Extra | **Yes** |
+| 8 | ⟳ B2e sound: ambience bed with echo, layered foley, heartbeat and breathing, original distant-melody music bed | Extra | **Yes** |
 | 9 | B3 polish and release 0.0.6 | Max | Audit only |
 
 ### Phase C: game framework (rest of Pass 2)
+⟳ Re-planned after Step 3b (moveset, puzzles, threats and the HUD change what 2C–2F and Pass 3 contain).
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
 | 10 | 2C saves: encrypted, invisible checkpoints with autosave, "save code" for itch.io | Extra | No |

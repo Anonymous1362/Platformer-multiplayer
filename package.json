@@ -3,7 +3,7 @@
   "version": "0.0.5",
   "private": true,
   "type": "module",
-  "description": "Cosmic Drift: 2.5D sci-fi platformer with cross-play co-op",
+  "description": "Cosmic Drift: cinematic 2.5D sci-fi puzzle-adventure",
   "engines": {
     "node": ">=24"
   },
@@ -67,6 +67,9 @@
     "art:bake": "python3 -I tools/blender/bake.py",
     "art:lookdev": "python3 -I tools/blender/lookdev/look_lock.py",
     "art:craft": "python3 -I tools/blender/lookdev/craft_pass.py",
+    "art:kit": "python3 -I tools/blender/kepler_b.py",
+    "art:slice": "python3 -I tools/blender/kepler_slice.py",
+    "art:proof": "node tools/look-proof/capture.mjs",
     "audio:build": "python3 -I tools/audio-build/build.py"
   }
 }

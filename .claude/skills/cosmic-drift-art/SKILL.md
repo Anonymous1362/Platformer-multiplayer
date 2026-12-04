@@ -23,7 +23,7 @@ The authority is **docs/ART_BIBLE.md** (look B "Ember Dark", locked 2026-11-28; 
 - Friendly tech and ORRIN `#4FF0D8`; shards `#FFC24A`; cores `#A855F7`.
 - **Danger `#FF3B2E` is for threats only.**
 - Kes is a man. His suit returns to the B0 colours (graphite suit, bone armour), darker; the craft pass (docs/ROADMAP.md Step 2) sets the final values. His visor keeps a thin teal ORRIN line that flickers at story moments and is red only in scripted story scenes.
-- Until B1b moves `src/theme/ThemePalette.ts` and `tokens.css` to look B, game code still uses the old palette. Never hard-code colours in game code: use the theme modules.
+- Every colour is in `src/theme/style-tokens.json` (the one style file; Blender's `looks.py` and the game's `ThemePalette.ts`/`tokens.css` read it). Never hard-code colours in game code: use the theme modules.
 
 ## Rules that are easy to break
 - **No all-round outlines or glows on characters.**
@@ -44,6 +44,14 @@ The authority is **docs/ART_BIBLE.md** (look B "Ember Dark", locked 2026-11-28; 
   - Walkable tops are lit; one-way platforms look thin (grates and rails).
   - Telegraphs last at least 300 ms and change shape and value.
   - Every frame reads in grayscale.
+
+## Scenes are real 2.5D sets (owner, 2026-12-04, spec §0.9)
+- The game is a cinematic 2.5D puzzle-adventure (Inside, Limbo, Little Nightmares), not a tile platformer.
+- Each level's play plane is a Blender set rendered with the gameplay camera (orthographic, 10° tilt, 1 u = 1 px,
+  supersampled ×2), over invisible collision: one layout writes the level JSON, the dressing and the art
+  (`tools/blender/kepler_slice.py`). Walkable surfaces sit on the 64 u grid.
+- The engine draws what moves or flickers: crystals (`dec_crystal` + glow), foreground occluders (`fg_kepler`),
+  the depth layers (`bg_kepler_*`), mist, shafts, motes. Leave those out of the set render.
 
 ## Where art comes from (best first)
 1. **Blender with the studio kit** (craft guidance in the `scenario-blender-*` skills; model from an owner reference with `blender-image-to-3d`) (`tools/blender/studio/`: stage, figure, shapes, mats, comp, looks, qa). It is deterministic (seeded; `zlib.crc32`, never Python's `hash`).

@@ -39,7 +39,7 @@ function watch(page: Page): { errors: string[]; foreign: string[] } {
 
 async function boot(page: Page, size = { width: 960, height: 540 }): Promise<void> {
   await page.setViewportSize(size);
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await expect.poll(async () => (await probe(page)).tick, { timeout: 10_000 }).toBeGreaterThan(5);
 }

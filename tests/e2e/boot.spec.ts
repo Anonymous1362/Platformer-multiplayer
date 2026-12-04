@@ -38,7 +38,7 @@ for (const vp of [
   test(`boots cleanly on ${vp.name} with zero failed requests`, async ({ page }) => {
     const seen = watch(page);
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.goto('/?test=1');
+    await page.goto('/?test=1&level=test_arena');
     await page.waitForSelector('#game-root[data-ready="true"]');
 
     const snap = await snapshot(page);
@@ -60,7 +60,7 @@ test('a stalled asset falls back within the timeout and warns once', async ({ pa
   // Never answer: the request hangs, so only the game's 1500 ms per-file timer can settle it.
   await page.route('**/assets/global/bg_starfield.png', () => undefined);
   const started = Date.now();
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]', { timeout: 10_000 });
   const elapsedMs = Date.now() - started;
 
@@ -77,7 +77,7 @@ test('a stalled asset falls back within the timeout and warns once', async ({ pa
 test('a missing asset (404) falls back without errors', async ({ page }) => {
   const seen = watch(page);
   await page.route('**/assets/global/bg_starfield.png', (route) => route.fulfill({ status: 404, body: '' }));
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   expect((await snapshot(page))['bg_starfield']?.status).toBe('fallback');
   expect(seen.errors).toEqual([]);
@@ -88,7 +88,7 @@ test('a corrupt image falls back without errors', async ({ page }) => {
   await page.route('**/assets/global/bg_starfield.png', (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('not really a png') }),
   );
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   expect((await snapshot(page))['bg_starfield']).toEqual({
     status: 'fallback',
@@ -107,7 +107,7 @@ test('a broken manifest still boots with procedural textures', async ({ page }) 
       body: '{"schemaVersion":1,"entries":"oops"}',
     }),
   );
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   const snap = await snapshot(page);
   expect(snap['bg_starfield']?.reason).toBe('not-in-manifest');
@@ -126,7 +126,7 @@ test('shows the WebGL-required screen when WebGL is unavailable', async ({ page 
       },
     });
   });
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   const screen = page.locator('#webgl-required');
   await expect(screen).toBeVisible();
   await expect(screen.getByRole('heading')).toHaveText('Graphics are not available');
@@ -136,7 +136,7 @@ test('shows the WebGL-required screen when WebGL is unavailable', async ({ page 
 });
 
 test('debug badge shows FPS and frame times', async ({ page }) => {
-  await page.goto('/?test=1&debug=1');
+  await page.goto('/?test=1&level=test_arena&debug=1');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await expect(page.locator('#perf-badge')).toHaveText(/^\d+ fps · \d+\.\d ms · p95 \d+\.\d ms$/, {
     timeout: 5000,
@@ -144,7 +144,7 @@ test('debug badge shows FPS and frame times', async ({ page }) => {
 });
 
 test('viewport guards block browser zoom gestures', async ({ page }) => {
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   const result = await page.evaluate(() => {
     const wheel = new WheelEvent('wheel', { ctrlKey: true, cancelable: true, bubbles: true });

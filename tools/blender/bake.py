@@ -33,7 +33,8 @@ def main(argv):
 BAKED = ['char_hero', 'char_hero_accent', 'enemy_crawler', 'pickup_shard']
 KEPLER_B = ['terrain_front', 'terrain_top', 'terrain_under', 'terrain_side', 'bg_kepler_horizon', 'bg_kepler_far',
             'bg_kepler_mid_0', 'bg_kepler_mid_1', 'bg_kepler_near_0', 'bg_kepler_near_1', 'bg_kepler_wreck',
-            'dec_crystal', 'dec_crystal_glow', 'fg_kepler']
+            'dec_crystal', 'dec_crystal_glow', 'fg_kepler', 'play_kepler_slice_0', 'play_kepler_slice_1',
+            'play_kepler_slice_2']  # the slice's play plane: tools/blender/kepler_slice.py
 FRAMES = {'dec_crystal': 4, 'dec_crystal_glow': 4, 'fg_kepler': 4}
 
 

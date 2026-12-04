@@ -25,7 +25,7 @@ const find = async (page: Page, role: string): Promise<Button | undefined> =>
   (await buttons(page)).find((b) => b.role === role);
 
 async function boot(page: Page): Promise<void> {
-  await page.goto('/?test=1');
+  await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await expect
     .poll(() => page.evaluate(() => window.__CD_TEST__?.sim()?.tick ?? 0), { timeout: 10_000 })

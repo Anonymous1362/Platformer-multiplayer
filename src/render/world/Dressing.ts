@@ -31,6 +31,13 @@ const FrontSchema = z.object({
   flip: z.optional(z.boolean()),
 });
 
+const PlayPieceSchema = z.object({
+  /** A play-plane art chunk (tools/blender/kepler_slice.py), drawn at its top-left in world units. */
+  key: z.string(),
+  x: z.number(),
+  y: z.number(),
+});
+
 const WreckSchema = z.object({
   /** Camera centre x (world units) at which the wreck sits where it was framed in the lookdev. */
   x: z.number(),
@@ -39,6 +46,14 @@ const WreckSchema = z.object({
 export const DressingSchema = z.object({
   schemaVersion: z.literal(1),
   level: z.string(),
+  /**
+   * `tiles`: the rock is drawn from the collision tiles (test maps). `art`: the play plane is a real 2.5D set
+   * rendered in Blender (`play`), over invisible collision (spec §0.9).
+   */
+  terrain: z.optional(z.enum(['tiles', 'art'])),
+  play: z.optional(z.array(PlayPieceSchema)),
+  /** Camera centre x (world) at which the backdrop shows as framed in the lookdev. */
+  backdropAt: z.optional(z.number()),
   crystals: z.array(CrystalSchema),
   front: z.array(FrontSchema),
   wreck: z.optional(WreckSchema),
@@ -47,6 +62,7 @@ export const DressingSchema = z.object({
 export type Dressing = z.infer<typeof DressingSchema>;
 export type CrystalPlacement = Dressing['crystals'][number];
 export type FrontPlacement = Dressing['front'][number];
+export type PlayPiece = z.infer<typeof PlayPieceSchema>;
 
 export const EMPTY_DRESSING: Dressing = { schemaVersion: 1, level: '', crystals: [], front: [] };
 

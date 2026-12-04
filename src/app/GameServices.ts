@@ -25,6 +25,8 @@ export interface SimProbe {
   readonly contextLost: boolean;
   readonly lastFrame: InputFrame;
   readonly counts: { readonly enemies: number; readonly projectiles: number; readonly pickups: number };
+  /** Enemy positions and modes (feet), for tests and the capture autopilot. */
+  readonly enemies: readonly { readonly x: number; readonly y: number; readonly mode: string }[];
   /** Render-side counters for the leak and budget checks; never read by the simulation. */
   readonly fx: { readonly particles: number; readonly sprites: number; readonly shake: number };
   readonly shards: { readonly banked: number; readonly carried: number };
@@ -42,6 +44,8 @@ export interface SimProbe {
     readonly occluders: number;
     readonly postPasses: number;
     readonly rim: boolean;
+    /** The play plane is a rendered 2.5D set (spec §0.9), not tiles. */
+    readonly set: boolean;
   };
   /** The run's difficulty and assist bits (from Settings at the level start, or the replay). */
   readonly difficulty: string;

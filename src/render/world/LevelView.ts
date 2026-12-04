@@ -7,6 +7,7 @@ import { Palette, DEFAULT_WORLD_COLORS, type WorldColors } from '../../theme/The
 import type { EntityFx, SpriteSnapshot } from '../fx/EntityFx';
 import type { RimLightFilter } from '../fx/RimLight';
 import { Depth } from './Depth';
+import type { PlayPiece } from './Dressing';
 import { PlayerSprite } from './PlayerSprite';
 import { lerpPose, type PrevPoses, type RenderPose } from './Poses';
 import { SpritePool } from './SpritePool';
@@ -51,6 +52,7 @@ export class LevelView {
   private readonly reducedMotion: boolean;
   private readonly colors: WorldColors;
   private readonly crawlerScale: number;
+  private readonly setLevel: boolean;
   private readonly enemyRims = new Map<Phaser.GameObjects.Image, RimLightFilter>();
   private readonly shardScale: number;
   private markerKey = '';
@@ -63,11 +65,13 @@ export class LevelView {
     reducedMotion: boolean,
     colors: WorldColors = DEFAULT_WORLD_COLORS,
     rim = true,
+    art: readonly PlayPiece[] | null = null,
   ) {
     this.colors = colors;
     this.level = level;
     this.reducedMotion = reducedMotion;
-    this.terrain = new TerrainView(scene, level, colors.danger);
+    this.terrain = new TerrainView(scene, level, colors.danger, art);
+    this.setLevel = art !== null;
     this.markers = scene.add.graphics().setDepth(Depth.Markers);
 
     level.platforms.forEach((def) => {
@@ -123,6 +127,8 @@ export class LevelView {
   }
 
   private drawMarkers(world: WorldState): void {
+    // On a rendered set (spec §0.9) checkpoints and the exit are invisible triggers (Inside style, §0.8).
+    if (this.setLevel) return;
     const key = world.run.checkpointsReached.join('') + String(world.run.completeTick >= 0);
     if (key === this.markerKey) return;
     this.markerKey = key;
