@@ -50,7 +50,6 @@ const FIELDS = {
   gameplay: {
     difficulty: z.enum(['easy', 'normal', 'hard', 'drift_plus']),
     invulnerable: z.boolean(),
-    infiniteFuel: z.boolean(),
     gameSpeed: z.union([z.literal(70), z.literal(80), z.literal(90), z.literal(100)]),
     autoFire: z.boolean(),
     bossCheckpoints: z.boolean(),
@@ -123,7 +122,6 @@ export const DEFAULT_SETTINGS: Settings = {
   gameplay: {
     difficulty: 'normal',
     invulnerable: false,
-    infiniteFuel: false,
     gameSpeed: 100,
     autoFire: false,
     bossCheckpoints: false,

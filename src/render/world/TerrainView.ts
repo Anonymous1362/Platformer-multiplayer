@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { GameConfig } from '../../core/GameConfig';
 import { TileFlag, type Level } from '../../core/level/LevelTypes';
+import { slopeAt } from '../../core/level/TileShapes';
 import { Palette } from '../../theme/ThemePalette';
 import { Depth } from './Depth';
 import type { PlayPiece } from './Dressing';
@@ -17,6 +18,12 @@ const UNDER_U = 32;
 const SIDE_FACTOR = 0.035;
 const SIDE_MAX_U = 24;
 const ICE_TINT = 0x9cc6e4;
+/** Ramps are drawn, not baked, until the sets model them: the rock's average tone and the walk top's. */
+const RAMP_ROCK = 0x07080a;
+const RAMP_TOP = 0x161b1e;
+/** The lit lip along a ramp: this far above its surface to this far below. */
+const RAMP_LIP_ABOVE_U = 4;
+const RAMP_LIP_BELOW_U = 14;
 
 interface SideFace {
   readonly image: Phaser.GameObjects.TileSprite;
@@ -34,6 +41,27 @@ function solidAt(level: Level, col: number, row: number): boolean {
   return (flagsAt(level, col, row) & TileFlag.Solid) !== 0;
 }
 
+/** A full rock cell (ramps are drawn on their own). */
+function fullAt(level: Level, col: number, row: number): boolean {
+  return solidAt(level, col, row) && !slopeAt(level, col, row);
+}
+
+/** A convex quadrilateral a-b-c-d as two triangles (Graphics polygons want Vector2 instances). */
+function quad(
+  g: Phaser.GameObjects.Graphics,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
+): void {
+  g.fillTriangle(ax, ay, bx, by, cx, cy);
+  g.fillTriangle(ax, ay, cx, cy, dx, dy);
+}
+
 function iceAt(level: Level, col: number, row: number): boolean {
   return (flagsAt(level, col, row) & TileFlag.Ice) !== 0;
 }
@@ -43,7 +71,7 @@ function iceAt(level: Level, col: number, row: number): boolean {
  * stacked rows and neighbouring runs continue one another; a lit walk top with a chipped lip above every
  * exposed top (lighter than the faces, Art Bible §7.4); a ragged underside below overhangs; side faces whose
  * drawn width follows the camera (spec 9.3). One-way platforms are thin catwalks that light passes through;
- * spikes and lava carry the danger colour on their edges only. Static geometry is built once; per frame
+ * spikes and lava carry the danger colour on their edges only; ladders and roots are drawn over the rock. Static geometry is built once; per frame
  * only the side faces' widths change.
  */
 export class TerrainView {
@@ -72,16 +100,69 @@ export class TerrainView {
     for (let row = 0; row < level.heightTiles; row += 1) {
       let col = 0;
       while (col < level.widthTiles) {
-        if (!solidAt(level, col, row)) {
+        if (!fullAt(level, col, row)) {
           col += 1;
           continue;
         }
         const start = col;
-        while (col < level.widthTiles && solidAt(level, col, row)) col += 1;
+        while (col < level.widthTiles && fullAt(level, col, row)) col += 1;
         this.drawRun(scene, level, row, start, col - 1);
       }
     }
+    TerrainView.drawRamps(scene.add.graphics().setDepth(Depth.TerrainFront), level);
     this.drawSpecialTiles(level, hazards, true);
+  }
+
+  /**
+   * Ramp cells (GAME_DESIGN §3.1): rock below the surface and a lit lip along it, in the baked rock's tones
+   * (the rendered sets will model their own ramps).
+   */
+  static drawRamps(g: Phaser.GameObjects.Graphics, level: Level): void {
+    for (let row = 0; row < level.heightTiles; row += 1) {
+      for (let col = 0; col < level.widthTiles; col += 1) {
+        const shape = slopeAt(level, col, row);
+        if (!shape) continue;
+        const x0 = col * TILE;
+        const x1 = x0 + TILE;
+        const y = row * TILE;
+        const yl = y + shape.left;
+        const yr = y + shape.right;
+        const below = solidAt(level, col, row + 1) ? y + TILE : y + TILE - 4;
+        g.fillStyle(RAMP_ROCK, 1);
+        quad(g, x0, yl, x1, yr, x1, below, x0, below);
+        // The lip: a lit band following the surface, clipped to the cell's bottom.
+        const lipL = Math.min(below, yl + RAMP_LIP_BELOW_U);
+        const lipR = Math.min(below, yr + RAMP_LIP_BELOW_U);
+        g.fillStyle(RAMP_TOP, 1);
+        quad(g, x0, yl - RAMP_LIP_ABOVE_U, x1, yr - RAMP_LIP_ABOVE_U, x1, lipR, x0, lipL);
+        g.lineStyle(2, Palette.rockEdge, 1).lineBetween(x0, yl - RAMP_LIP_ABOVE_U, x1, yr - RAMP_LIP_ABOVE_U);
+      }
+    }
+  }
+
+  /** A ladder: two rails and rungs every quarter tile (Art Bible §6: metal reads thin and dark). */
+  private static ladder(g: Phaser.GameObjects.Graphics, x: number, y: number, top: boolean): void {
+    g.fillStyle(Palette.metalDark, 1);
+    g.fillRect(x + 12, y + (top ? -10 : 0), 4, TILE + (top ? 10 : 0));
+    g.fillRect(x + TILE - 16, y + (top ? -10 : 0), 4, TILE + (top ? 10 : 0));
+    for (let ry = y + 8; ry < y + TILE; ry += 16) {
+      g.fillStyle(Palette.grate, 1).fillRect(x + 16, ry, TILE - 32, 4);
+      g.fillStyle(Palette.rockEdge, 1).fillRect(x + 16, ry, TILE - 32, 1);
+    }
+  }
+
+  /** Roots: three hanging strands with knots, swaying in place per cell (deterministic, not animated). */
+  private static roots(g: Phaser.GameObjects.Graphics, x: number, y: number, col: number, row: number): void {
+    for (let i = 0; i < 3; i += 1) {
+      const base = x + 18 + i * 14;
+      const phase = (col * 7 + row * 3 + i * 5) % 11;
+      g.lineStyle(i === 1 ? 5 : 3, i === 1 ? Palette.lichen : Palette.moss, 1);
+      const sway = (k: number): number => base + Math.sin((k + phase) * 0.9) * 4;
+      for (let k = 0; k < 8; k += 1) {
+        g.lineBetween(sway(k), y + k * (TILE / 8), sway(k + 1), y + (k + 1) * (TILE / 8));
+      }
+      g.fillStyle(Palette.lichen, 1).fillCircle(base + Math.sin(phase) * 4, y + 20 + i * 12, 3);
+    }
   }
 
   private tile(
@@ -199,6 +280,11 @@ export class TerrainView {
         }
         const x = col * TILE;
         const y = row * TILE;
+        if ((f & TileFlag.Climb) !== 0) {
+          const top = (flagsAt(level, col, row - 1) & TileFlag.Climb) === 0;
+          if ((f & TileFlag.Roots) !== 0) TerrainView.roots(g, x, y, col, row);
+          else TerrainView.ladder(g, x, y, top);
+        }
         if ((f & TileFlag.Spikes) !== 0) this.spikes(g, x, y);
         else if ((f & TileFlag.Lava) !== 0) {
           const lavaAbove = (flagsAt(level, col, row - 1) & TileFlag.Lava) !== 0;

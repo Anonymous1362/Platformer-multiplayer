@@ -13,8 +13,9 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     # Look B (Step 3) costs more per frame in software rendering: the e2e suite (Chromium and WebKit) runs
-    # about 19 minutes on hosted runners, so the job gets 30.
-    timeout-minutes: 30
+    # 18 to 27 minutes on hosted runners (Step 4: slow runners took 28.5 minutes for the whole job), so the
+    # job gets 40.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with:

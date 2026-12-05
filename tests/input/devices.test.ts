@@ -32,7 +32,7 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
     kb.keyDown('ShiftLeft', false, 0);
     const frame = router.nextFrame();
     expect(frame.moveX).toBe(1);
-    expect(frame.held).toBe(Button.Jump | Button.Dash);
+    expect(frame.held).toBe(Button.Jump | Button.Roll);
   });
 
   it('OS key repeat is ignored, and a key cleared by a blur stays released until pressed again', () => {
@@ -84,7 +84,20 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
     const frame = router.nextFrame();
     expect(frame.held).toBe(Button.Shoot | Button.Parry | Button.AimManual);
     expect(frame.aimMrad).toBe(1571);
-    expect(kb.keyDown('KeyQ', false, 0)).toBe(false);
+    expect(kb.keyDown('KeyL', false, 0)).toBe(false);
+  });
+
+  it('W climbs (moveY -1); holding Q walks at half deflection (GAME_DESIGN §3.2)', () => {
+    const kb = new KeyboardMouseControls();
+    const router = new InputRouter([kb]);
+    kb.keyDown('KeyW', false, 0);
+    expect(router.nextFrame().moveY).toBe(-1);
+    kb.keyUp('KeyW');
+    kb.keyDown('KeyD', false, 1);
+    kb.keyDown('KeyQ', false, 1);
+    const frame = router.nextFrame();
+    expect(frame.moveX).toBe(0.5);
+    expect(frame.moveY).toBe(0);
   });
 
   it('Esc and P pause once per press', () => {
@@ -98,11 +111,11 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
 });
 
 describe('gamepad, standard mapping (spec 8.9, 14.4)', () => {
-  it('A jumps, B dashes, X and RT shoot, RB parries, Y is the gadget', () => {
+  it('A jumps, B rolls, X and RT shoot, RB parries, Y is the gadget', () => {
     const gp = new GamepadControls();
     const router = new InputRouter([gp]);
     gp.poll([pad({ buttons: [PadButton.South, PadButton.East, PadButton.RightBumper, PadButton.North] })], 0);
-    expect(router.nextFrame().held).toBe(Button.Jump | Button.Dash | Button.Parry | Button.Gadget);
+    expect(router.nextFrame().held).toBe(Button.Jump | Button.Roll | Button.Parry | Button.Gadget);
     gp.poll([pad({ values: { [PadButton.RightTrigger]: 0.8 } })], 1);
     expect(router.nextFrame().held).toBe(Button.Shoot);
   });

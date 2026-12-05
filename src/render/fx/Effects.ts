@@ -5,7 +5,7 @@ import { Random } from '../../core/Random';
 import type { PlayerState, SimulationEvent, WorldState } from '../../core/SimulationTypes';
 import { DEFAULT_WORLD_COLORS, Palette, slotColor, type WorldColors } from '../../theme/ThemePalette';
 import { Depth } from '../world/Depth';
-import { HERO_ANIMS, sheetScale } from '../world/SpriteSheets';
+import { sheetScale } from '../world/SpriteSheets';
 import type { CameraRig } from './CameraRig';
 import type { EntityFx, SpriteSnapshot } from './EntityFx';
 import { BIG_LANDING_U, DEFAULT_FX_PREFS, HIT_FLASH_MS, HIT_STOP_MS, progress, type FxPrefs } from './FxMath';
@@ -19,9 +19,8 @@ const RECOIL_MS = 70;
 const RECOIL_U = 4;
 const NUMBER_MS = 650;
 const NUMBER_POOL = 10;
-/** Afterimages appear on the dash tick and 3 and 6 ticks later (three in all, spec 13.8). */
-const AFTERIMAGE_TICKS: readonly number[] = [3, 6];
-const AFTERIMAGE_LAST_TICK = 6;
+/** A hard landing (GAME_DESIGN §3.3: shake is rare and earned). */
+const HARD_LANDING_TRAUMA = 0.25;
 
 interface FloatingText {
   readonly text: Phaser.GameObjects.Text;
@@ -53,7 +52,6 @@ export class Effects implements EntityFx {
   private readonly flashUntil = new Map<number, number>();
   private readonly squashStart = new Map<number, number>();
   private readonly recoilStart = new Map<number, number>();
-  private readonly dashTick = new Map<number, number>();
   private readonly numbers: FloatingText[] = [];
   private landings: ReadonlyMap<number, number> = new Map();
 
@@ -141,14 +139,6 @@ export class Effects implements EntityFx {
   onTick(events: readonly SimulationEvent[], world: WorldState, landings: ReadonlyMap<number, number>): void {
     this.landings = landings;
     for (const e of events) this.handle(e, world);
-    for (const p of world.players) {
-      const start = this.dashTick.get(p.id);
-      if (start !== undefined) {
-        const age = world.tick - start;
-        if (AFTERIMAGE_TICKS.includes(age)) this.afterimage(p);
-        if (age >= AFTERIMAGE_LAST_TICK) this.dashTick.delete(p.id);
-      }
-    }
   }
 
   private player(world: WorldState, id: number): PlayerState | undefined {
@@ -162,30 +152,28 @@ export class Effects implements EntityFx {
         if (p) this.dust(p.x, p.y, 3, 0.5);
         break;
       }
-      case 'wallJumped': {
-        const p = this.player(world, e.playerId);
-        if (p) this.dust(p.x - p.facing * 20, p.y - PLAYER_H / 2, 3, 0.5);
-        break;
-      }
       case 'landed': {
         const p = this.player(world, e.playerId);
-        if (p && (this.landings.get(e.playerId) ?? 0) > BIG_LANDING_U) {
+        if (p && (e.hard || (this.landings.get(e.playerId) ?? 0) > BIG_LANDING_U)) {
           this.dust(p.x, p.y, 8, 1);
           this.squashStart.set(p.id, this.now);
+          if (e.hard) this.camera.addTrauma(HARD_LANDING_TRAUMA);
         }
         break;
       }
-      case 'dashed': {
+      case 'rolled': {
         const p = this.player(world, e.playerId);
-        if (!p) break;
-        this.dashTick.set(p.id, world.tick);
-        this.afterimage(p);
-        this.burst(p.x, p.y - PLAYER_H / 2, 4, {
-          tint: this.colors.accent,
-          speed: 160,
-          lifeMs: 200,
-          size: 0.18,
-        });
+        if (p) this.dust(p.x - p.facing * 12, p.y, 3, 0.5);
+        break;
+      }
+      case 'skidded': {
+        const p = this.player(world, e.playerId);
+        if (p) this.dust(p.x + p.facing * 16, p.y, 3, 0.45);
+        break;
+      }
+      case 'grabbed': {
+        const p = this.player(world, e.playerId);
+        if (p && e.kind === 'ledge') this.dust(p.edgeX, p.edgeY, 2, 0.35);
         break;
       }
       case 'shotFired':
@@ -390,24 +378,6 @@ export class Effects implements EntityFx {
         additive: true,
       });
     }
-  }
-
-  private afterimage(p: PlayerState): void {
-    this.spawn({
-      texture: 'char_hero',
-      frame: String(HERO_ANIMS.dash.start),
-      scale0: this.heroScale,
-      scale1: this.heroScale,
-      x: p.x,
-      y: p.y,
-      originY: 1,
-      flipX: p.facing < 0,
-      lifeMs: 200,
-      alpha0: 0.45,
-      tint: slotColor(p.slot),
-      additive: true,
-      depth: Depth.Players - 0.5,
-    });
   }
 
   /** Enemy defeat: a hit-stop beat, then the body dissolves into shard light (spec 13.8). */

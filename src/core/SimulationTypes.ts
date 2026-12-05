@@ -10,10 +10,24 @@ import type { RandomState } from './Random';
  */
 
 /**
- * Player state machine (spec section 4.1). `ground`, `air`, and `wallSlide` follow from contact each
- * tick; `dash`, `hazardRespawn`, and `dead` are timed states that ignore normal control.
+ * Player state machine (GAME_DESIGN §3.1, replacing spec section 4.1). `ground` and `air` follow from
+ * contact each tick (crouching and skids are flags on `ground`); `hang` (a wall ledge) and `hangBar` (the
+ * edge of a one-way catwalk above, with shimmy) hold Kes still; `climbUp` and `vault` are timed paths;
+ * `ladder` climbs ladders and roots; `roll`, `hardLanding`, `hazardRespawn` and `dead` are timed states.
  */
-export const PLAYER_MODES = ['ground', 'air', 'wallSlide', 'dash', 'hazardRespawn', 'dead'] as const;
+export const PLAYER_MODES = [
+  'ground',
+  'air',
+  'hang',
+  'hangBar',
+  'climbUp',
+  'vault',
+  'ladder',
+  'roll',
+  'hardLanding',
+  'hazardRespawn',
+  'dead',
+] as const;
 export type PlayerMode = (typeof PLAYER_MODES)[number];
 
 export interface PlayerState {
@@ -26,11 +40,13 @@ export interface PlayerState {
   vy: number;
   facing: 1 | -1;
   mode: PlayerMode;
-  /** Ticks spent in the current timed mode (dash, hazardRespawn, dead). */
+  /** Ticks spent in the current mode; timed modes count 1 on their first tick. */
   modeTicks: number;
   grounded: boolean;
   /** Index of the moving platform the player stands on, or -1. */
   groundPlatform: number;
+  /** Ground gradient dy/dx under the feet: 0 on flat ground, ±0.5 or ±1 on slopes (+y is down). */
+  groundGradient: number;
   /** Buttons held this tick and last tick; the simulation derives press/release edges from these. */
   held: number;
   prevHeld: number;
@@ -38,25 +54,32 @@ export interface PlayerState {
   airTicks: number;
   /** A coyote jump is still possible (left the ground without jumping or dropping through). */
   coyoteAvailable: boolean;
-  /** Ticks left in the jump buffer (spec 4.1: 130 ms). */
+  /** Ticks left in the jump buffer (120 ms). */
   jumpBufferTicks: number;
-  /** Ticks since the last jump or wall jump took off. */
-  jumpTicks: number;
-  /** The variable-jump cut has not been used for the current jump yet. */
-  jumpCutAvailable: boolean;
-  /** Horizontal input is ignored while this counts down (wall jump, knockback). */
+  /** Horizontal speed at take-off; air steering moves around it (±35% of run speed). */
+  airBaseVx: number;
+  /** The crouch collider is in use (kept in the air too when there is no room to stand). */
+  crouching: boolean;
+  /** Ticks left in a skid (reversing at speed). */
+  skidTicks: number;
+  /** Horizontal input is ignored while this counts down (knockback). */
   controlLockTicks: number;
-  /** Wall being slid on: -1 left, 1 right, 0 none (for rendering and dash direction). */
-  wallSide: -1 | 0 | 1;
-  /** Jetpack fuel in seconds of burn. */
-  fuelS: number;
-  jetpacking: boolean;
-  dashDir: 1 | -1;
-  dashCooldownTicks: number;
-  airDashUsed: boolean;
-  iframeTicks: number;
-  /** Ticks left in which one-way platforms are ignored after a drop-through. */
+  /** Ticks left in the roll buffer (a press shortly before landing still rolls). */
+  rollBufferTicks: number;
+  rollDir: 1 | -1;
+  rollCooldownTicks: number;
+  /** No ledge, bar or ladder grabs while this counts down (after letting go or leaping off). */
+  grabLockTicks: number;
+  /** Ticks left in which one-way tops are ignored after a drop-through. */
   dropGraceTicks: number;
+  /** The grabbed edge: a ledge's wall face x (unused on bars and ladders) and the edge's top y. */
+  edgeX: number;
+  edgeY: number;
+  /** Feet points at the start and end of a climb-up or vault. */
+  pathX0: number;
+  pathY0: number;
+  pathX1: number;
+  pathY1: number;
   hp: number;
   shield: number;
   invulnTicks: number;
@@ -181,16 +204,18 @@ export interface RunState {
  */
 export interface Assists {
   readonly invulnerable: boolean;
-  readonly infiniteFuel: boolean;
   readonly hazardNoDamage: boolean;
 }
 
-export const NO_ASSISTS: Assists = { invulnerable: false, infiniteFuel: false, hazardNoDamage: false };
+export const NO_ASSISTS: Assists = { invulnerable: false, hazardNoDamage: false };
 
-/** Bit mask of the active assists (0 when none, which keeps older replays' hashes unchanged). */
+/**
+ * Bit mask of the active assists (0 when none, which keeps a run without assists hashing the same).
+ * Bit 2 was infinite jetpack fuel (removed with the jetpack, GAME_DESIGN §14).
+ */
 export function assistBits(assists: Assists | undefined): number {
   if (!assists) return 0;
-  return (assists.invulnerable ? 1 : 0) | (assists.infiniteFuel ? 2 : 0) | (assists.hazardNoDamage ? 4 : 0);
+  return (assists.invulnerable ? 1 : 0) | (assists.hazardNoDamage ? 4 : 0);
 }
 
 /** Everything that, with a level, fully determines a world's starting state. */
@@ -221,13 +246,35 @@ export interface WorldState {
 
 export type HazardCause = 'spikes' | 'lava' | 'pit' | 'crush';
 export type DamageSource = 'enemy' | 'hazard';
+/** What killed Kes (the death animation follows it, GAME_DESIGN §4.4). */
+export type DeathCause = 'enemy' | 'hazard' | 'fall';
+export type GrabKind = 'ledge' | 'bar' | 'ladder';
 
 export type SimulationEvent =
   | { readonly type: 'jumped'; readonly playerId: EntityId; readonly tick: number }
-  | { readonly type: 'wallJumped'; readonly playerId: EntityId; readonly tick: number }
-  | { readonly type: 'landed'; readonly playerId: EntityId; readonly tick: number }
+  | {
+      readonly type: 'landed';
+      readonly playerId: EntityId;
+      readonly tick: number;
+      /** Fell fast enough for a hard landing (or a deadly fall). */
+      readonly hard: boolean;
+    }
   | { readonly type: 'droppedThrough'; readonly playerId: EntityId; readonly tick: number }
-  | { readonly type: 'dashed'; readonly playerId: EntityId; readonly tick: number }
+  | { readonly type: 'rolled'; readonly playerId: EntityId; readonly tick: number }
+  | { readonly type: 'skidded'; readonly playerId: EntityId; readonly tick: number }
+  | {
+      readonly type: 'grabbed';
+      readonly playerId: EntityId;
+      readonly tick: number;
+      readonly kind: GrabKind;
+    }
+  | {
+      readonly type: 'climbed';
+      readonly playerId: EntityId;
+      readonly tick: number;
+      /** `ledge`: pulling up from a hang; `vault`: onto a low obstacle. */
+      readonly kind: 'ledge' | 'vault';
+    }
   | {
       readonly type: 'hazardHit';
       readonly playerId: EntityId;
@@ -242,7 +289,12 @@ export type SimulationEvent =
       /** True after a death (back at the checkpoint), false after a hazard fade. */
       readonly fromDeath: boolean;
     }
-  | { readonly type: 'died'; readonly playerId: EntityId; readonly tick: number }
+  | {
+      readonly type: 'died';
+      readonly playerId: EntityId;
+      readonly tick: number;
+      readonly cause: DeathCause;
+    }
   | {
       readonly type: 'playerHurt';
       readonly playerId: EntityId;

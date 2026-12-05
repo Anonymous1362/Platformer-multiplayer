@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { overlapsSolid } from '../../src/core/Collision';
-import { DT, GameConfig, msToTicks } from '../../src/core/GameConfig';
+import { DT, GameConfig, jumpVelocity, msToTicks } from '../../src/core/GameConfig';
 import { Button } from '../../src/core/InputTypes';
 import { Harness, input, makeLevel } from '../fixtures/levels';
 
@@ -66,8 +66,8 @@ describe('moving platforms (spec 4.1, 13.5)', () => {
     h.run(10);
     const vx = 120;
     h.step(input({ held: Button.Jump }));
-    // Inherited 120 u/s, then one tick of air deceleration toward the neutral stick.
-    expect(h.player.vx).toBeCloseTo(vx - P.airDecelUps2 * DT, 6);
+    // Inherited 120 u/s, kept in the air with the stick released (GAME_DESIGN §3.1 air steering).
+    expect(h.player.vx).toBeCloseTo(vx, 6);
   });
 
   it('inherited velocity is capped at 300 u/s', () => {
@@ -89,7 +89,7 @@ describe('moving platforms (spec 4.1, 13.5)', () => {
     h.run(5);
     expect(h.player.groundPlatform).toBe(0);
     h.step(input({ held: Button.Jump }));
-    expect(h.player.vx).toBeCloseTo(P.platformInheritCapUps - P.airDecelUps2 * DT, 6);
+    expect(h.player.vx).toBeCloseTo(P.platformInheritCapUps, 6);
   });
 
   it('a rising elevator lifts its rider, and the jump inherits the lift', () => {
@@ -115,7 +115,7 @@ describe('moving platforms (spec 4.1, 13.5)', () => {
     expect(h.player.y).toBe(p?.y);
     expect(h.player.y).toBeLessThan(9.5 * 64 - 60);
     h.step(input({ held: Button.Jump }));
-    expect(h.player.vy).toBeCloseTo(-P.jumpVelocityUps - 150 + P.gravityRiseUps2 * DT, 6);
+    expect(h.player.vy).toBeCloseTo(-jumpVelocity(1) - 150 + P.gravityRiseUps2 * DT, 6);
   });
 
   it('a platform pressing a player into the floor crushes: hazard respawn, never stuck', () => {
@@ -171,13 +171,24 @@ describe('moving platforms (spec 4.1, 13.5)', () => {
   });
 
   it('one-way platforms catch from above and let jumps through from below', () => {
-    const h = new Harness(SHUTTLE);
+    // A platform 1 tile up (its top 64 u above the floor): the 72 u jump passes up through it and lands on it.
+    const low = platformLevel({
+      x: 3,
+      y: 9,
+      path: [
+        [3, 9],
+        [10, 9],
+      ],
+      speedUps: 60,
+      waitMs: 300,
+      oneWay: true,
+      w: 3,
+      h: 0.5,
+    });
+    const h = new Harness(low);
     h.standAt(4 * 64 + 32, 640);
     h.step(input({ held: Button.Jump }));
-    const landed = h.until(
-      (s) => s.player.grounded,
-      (s) => input({ held: s.player.vy < 0 ? Button.Jump : 0 }),
-    );
+    const landed = h.until((s) => s.player.grounded, input());
     expect(landed).toBeGreaterThan(5);
     expect(h.player.groundPlatform).toBe(0);
     expect(h.eventsOf('hazardHit')).toHaveLength(0);

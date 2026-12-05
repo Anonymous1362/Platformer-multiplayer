@@ -433,7 +433,6 @@ function GameplayTab(props: { readonly s: Settings; readonly store: SettingsStor
   const toggle = (
     key:
       | 'invulnerable'
-      | 'infiniteFuel'
       | 'autoFire'
       | 'bossCheckpoints'
       | 'hazardNoDamage'
@@ -467,7 +466,6 @@ function GameplayTab(props: { readonly s: Settings; readonly store: SettingsStor
       </Row>
       <h3 class="cd-setting-heading">{t('settings.gameplay.assists')}</h3>
       {toggle('invulnerable', t('settings.gameplay.invulnerable'), restart)}
-      {toggle('infiniteFuel', t('settings.gameplay.infiniteFuel'), restart)}
       <Row label={t('settings.gameplay.gameSpeed')}>
         <Segmented
           label={t('settings.gameplay.gameSpeed')}

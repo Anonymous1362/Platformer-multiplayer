@@ -144,7 +144,7 @@ export class TouchControlView {
       label.textContent = labelFor(b.role, this.translate);
       el.append(label);
       if (b.role === 'shoot' || b.role === 'dash') {
-        // Heat ring on Shoot, cooldown ring on Dash (spec 8.7): a conic fill masked to a thin ring.
+        // Heat ring on Shoot, cooldown ring on Roll (spec 8.7): a conic fill masked to a thin ring.
         const ring = document.createElement('div');
         ring.dataset['ring'] = b.role;
         const mask = 'radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px))';
@@ -166,8 +166,8 @@ export class TouchControlView {
   }
 
   /** Ring values from the HUD model (whole percentages); drawn on the next `update`. */
-  setRings(heatPct: number, venting: boolean, dashCooldownPct: number): void {
-    this.ringValues = { heatPct, venting, dashPct: dashCooldownPct };
+  setRings(heatPct: number, venting: boolean, rollCooldownPct: number): void {
+    this.ringValues = { heatPct, venting, dashPct: rollCooldownPct };
   }
 
   private drawRing(role: 'shoot' | 'dash', pct: number, color: string): void {

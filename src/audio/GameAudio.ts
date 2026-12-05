@@ -23,14 +23,13 @@ const BIG_LANDING_U = 128;
 
 /**
  * Turns each tick's simulation events into sounds (spec 10.3, 13.8), exactly once per tick, and keeps
- * the continuous sounds (jetpack loop, low-HP heartbeat) in step with the state. Positions pan and
+ * the continuous sounds (footsteps, the low-HP heartbeat) in step with the state. Positions pan and
  * attenuate relative to the camera. Render-side only: nothing here reaches the simulation.
  */
 export class GameAudio {
   private readonly engine: SfxPlayer;
   private readonly level: Level;
   private readonly shards = new PitchChain();
-  private readonly jetpackVoice = new Map<number, number>();
   private readonly stepMs = new Map<number, number>();
   private heartbeatMs = 0;
   private clockMs = 0;
@@ -48,12 +47,11 @@ export class GameAudio {
         case 'jumped':
           e.play('sfx_jump', { x: playerX(ev.playerId) });
           break;
-        case 'wallJumped':
-          e.play('sfx_jump', { x: playerX(ev.playerId), pitch: 1.12 });
-          break;
         case 'landed': {
           const fall = landings.get(ev.playerId) ?? 0;
-          if (fall >= MIN_LANDING_U) {
+          if (ev.hard) {
+            e.play('sfx_land', { x: playerX(ev.playerId), gain: 1, pitch: 0.8 });
+          } else if (fall >= MIN_LANDING_U) {
             e.play('sfx_land', {
               x: playerX(ev.playerId),
               gain: Math.min(1, 0.35 + (0.65 * fall) / BIG_LANDING_U),
@@ -61,8 +59,22 @@ export class GameAudio {
           }
           break;
         }
-        case 'dashed':
-          e.play('sfx_dash', { x: playerX(ev.playerId) });
+        // Placeholders from the existing set until the Step 10 sound pass (GAME_DESIGN §9.2).
+        case 'rolled':
+          e.play('sfx_dash', { x: playerX(ev.playerId), pitch: 0.75, gain: 0.7 });
+          break;
+        case 'skidded':
+          e.play('sfx_footstep', { x: playerX(ev.playerId), pitch: 0.7, gain: 0.9 });
+          break;
+        case 'grabbed':
+          e.play('sfx_footstep', {
+            x: playerX(ev.playerId),
+            pitch: ev.kind === 'ladder' ? 1.4 : 1.15,
+            gain: ev.kind === 'ladder' ? 0.5 : 0.85,
+          });
+          break;
+        case 'climbed':
+          e.play('sfx_jump', { x: playerX(ev.playerId), pitch: 0.8, gain: 0.55 });
           break;
         case 'shotFired':
           e.play('sfx_shoot_pulse_blaster', { x: ev.x });
@@ -116,16 +128,17 @@ export class GameAudio {
   }
 
   /**
-   * Per rendered frame: listener position, jetpack loops, and the low-HP heartbeat. `dtMs` is 0 while
-   * paused (loops are stopped by `pause`).
+   * Per rendered frame: listener position, footsteps (also on ladders), and the low-HP heartbeat. `dtMs` is
+   * 0 while paused.
    */
   frame(world: WorldState, listenerX: number, viewWidthU: number, lowHp: boolean, dtMs: number): void {
     this.clockMs += dtMs;
     this.engine.setListener(listenerX, viewWidthU);
     if (dtMs <= 0) return;
     for (const p of world.players) {
-      const speed = Math.abs(p.vx);
-      if (p.mode === 'ground' && p.grounded && speed > STEP_MIN_SPEED_U) {
+      const climbing = p.mode === 'ladder';
+      const speed = Math.abs(climbing ? p.vy : p.vx);
+      if (((p.mode === 'ground' && p.grounded) || climbing) && speed > STEP_MIN_SPEED_U) {
         const left = (this.stepMs.get(p.id) ?? 0) - dtMs;
         if (left <= 0) {
           this.engine.play('sfx_footstep', { x: p.x, gain: 0.7 });
@@ -136,15 +149,6 @@ export class GameAudio {
         }
       } else {
         this.stepMs.set(p.id, 0);
-      }
-      const voice = this.jetpackVoice.get(p.id);
-      const on = p.jetpacking && p.mode !== 'dead';
-      if (on && voice === undefined) {
-        const id = this.engine.play('sfx_jetpack_loop', { x: p.x });
-        if (id !== null) this.jetpackVoice.set(p.id, id);
-      } else if (!on && voice !== undefined) {
-        this.engine.stop(voice);
-        this.jetpackVoice.delete(p.id);
       }
     }
     if (lowHp) {
@@ -158,10 +162,8 @@ export class GameAudio {
     }
   }
 
-  /** Pause and scene changes: stop loops (they restart from the state on resume). */
+  /** Pause and scene changes: the heartbeat restarts from the state on resume. */
   pause(): void {
-    for (const id of this.jetpackVoice.values()) this.engine.stop(id);
-    this.jetpackVoice.clear();
     this.heartbeatMs = 0;
   }
 }

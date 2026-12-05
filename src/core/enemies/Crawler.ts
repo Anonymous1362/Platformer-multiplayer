@@ -1,4 +1,4 @@
-import { findSupport, moveX, moveY, tileFlags, wallContact } from '../Collision';
+import { findSupport, moveX, moveY, snapDown, tileFlags, wallContact } from '../Collision';
 import { lineOfSight } from '../combat/Raycast';
 import { DT, GameConfig, Ticks } from '../GameConfig';
 import { TileFlag } from '../level/LevelTypes';
@@ -21,6 +21,8 @@ const EYE_U = C.colliderU.height / 2;
 /** Probe distances for walls and the drop ahead of the leading foot. */
 const WALL_PROBE_U = 2;
 const EDGE_PROBE_U = 4;
+/** Crawlers walk up and down ramps (and small steps) but never climb a tile. */
+const STEP_U = 16;
 
 function canBeTargeted(p: PlayerState): boolean {
   return p.mode !== 'dead' && p.mode !== 'hazardRespawn';
@@ -152,13 +154,19 @@ function think(ctx: SimContext, enemy: EnemyState): void {
 
 function move(ctx: SimContext, enemy: EnemyState): void {
   const size = enemySize(enemy);
-  const mx = moveX(ctx.world, enemy.x, enemy.y, enemy.vx * DT, { ledgeForgiveness: false, size });
+  const mx = moveX(ctx.world, enemy.x, enemy.y, enemy.vx * DT, {
+    stepUpU: enemy.grounded ? STEP_U : 0,
+    size,
+  });
   if (enemy.mode === 'attack') enemy.chargeU += Math.abs(mx.x - enemy.x);
   enemy.x = mx.x;
+  enemy.y = mx.y;
   if (mx.blocked) enemy.vx = 0;
   if (enemy.grounded) {
     const s = findSupport(ctx.world, enemy.x, enemy.y, false, size);
+    const snap = s.any ? null : snapDown(ctx.world, enemy.x, enemy.y, STEP_U, false, size);
     if (s.any) enemy.y = s.y;
+    else if (snap) enemy.y = snap.y;
     else enemy.grounded = false;
   }
   if (!enemy.grounded) {

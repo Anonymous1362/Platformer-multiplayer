@@ -43,7 +43,7 @@ export const PadButton = {
 const ACTION_BITS: Readonly<Record<Exclude<PadAction, 'pause'>, number>> = {
   jump: Button.Jump,
   shoot: Button.Shoot,
-  dash: Button.Dash,
+  dash: Button.Roll,
   parry: Button.Parry,
   gadget: Button.Gadget,
 };
@@ -198,7 +198,7 @@ export class GamepadControls implements InputSource {
 
       const stick = applyStick(pad.axes[0] ?? 0, pad.axes[1] ?? 0, 1, this.tuning);
       const dx = (isDown(pad, PadButton.DpadRight) ? 1 : 0) - (isDown(pad, PadButton.DpadLeft) ? 1 : 0);
-      const dy = isDown(pad, PadButton.DpadDown) ? 1 : 0;
+      const dy = (isDown(pad, PadButton.DpadDown) ? 1 : 0) - (isDown(pad, PadButton.DpadUp) ? 1 : 0);
       const dLen = Math.hypot(dx, dy);
       const dpad = dLen > 0 ? { x: dx / dLen, y: dy / dLen, m: 1 } : { x: 0, y: 0, m: 0 };
       for (const v of [{ x: stick.x, y: stick.y, m: stick.magnitude }, dpad]) if (v.m > best.m) best = v;

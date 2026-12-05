@@ -1,6 +1,6 @@
 # Cosmic Drift: Game Design v2 (Step 3b, 2026-12-04)
 
-**Status:** draft for the owner's approval. When approved it is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). The story, world and cast (spec §2) stay. Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
+**Status:** approved by the owner on 2026-12-04, with all seven decisions in §14 as recommended; ten follow-up decisions from the same evening are in §14.1. It is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). The story, world and cast (spec §2) stay. Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
 
 **Where it comes from:** the owner's direction of 2026-12-04: "not a jump and wall-climb platformer like everyone makes; real 2.5D assets; like Inside, Limbo and Little Nightmares, but not always avoiding threats: fighting, or with weapon shots; traps and things trying to kill me; moving and carrying things to progress; a custom animation rig; proper UI and UX with bars top left; proper VFX; real levels that take many minutes."
 
@@ -25,7 +25,7 @@ Mockups: `docs/art/hud/hud.jpg` (bars, prompt, secret toast, save icon), `touch.
 - *"Level 1 completed"* and the shard effect were placeholders from the first engine milestones. Both go (§8.6, §9.3).
 - *"No VFX at all, why?"* The test run had no fight, so the effects that exist (muzzle flash, sparks, dust) never fired, and they are still the early placeholder set. §9 is the full VFX language; Step 10 builds it.
 
-**Decisions for you are in §14.**
+**The decisions in §14 are approved** (owner, 2026-12-04).
 
 ---
 
@@ -41,7 +41,7 @@ Mockups: `docs/art/hud/hud.jpg` (bars, prompt, secret toast, save icon), `touch.
 | P2 | **The world fights back** | Traps, hazards, predators and collapses. Every trap telegraphs by sight and sound; deaths are fair and restart in under 2 s, a few seconds back. | Every death type has a telegraph ≥ 0.5 s (traps) or ≥ 0.3 s (attacks); median time lost per death ≤ 20 s. |
 | P3 | **Hands on the world** | Progress by changing the world: carry, push, pull, throw, power, light, lure. | Every level has ≥ 4 puzzle beats; the skip-bot proves none can be bypassed. |
 | P4 | **Fight with purpose** | Fights are short and tense: stance, cover, flanking, a counter, takedowns. Some threats can't be fought, only outwitted. | Fights last 10–60 s; testers rate "fights felt fair and tense" ≥ 4/5. |
-| P5 | **Told without words** | World moments, ORRIN's few lines, the environment. Cinematics in-engine, short. | No text box longer than two lines; no cutscene over 90 s (bosses 25 s). |
+| P5 | **Told without words** | World moments and the environment. ORRIN speaks rarely: no exposition, about one line per section, hints only when stuck (§14.1). Cinematics in-engine, short. | No text box longer than two lines; ORRIN about one line per section, hints aside; no cutscene over 90 s (bosses 25 s). |
 | P6 | **Premium look and sound** | Look B, real 2.5D sets, rich VFX, layered sound, read at a glance on a phone. | Grayscale and phone-size reviews per level (Art Bible §7). |
 
 Respect the player (fair checkpoints, autosave, accessibility, no dark patterns) stays as a rule for every pillar.
@@ -94,7 +94,8 @@ Rebinding, layouts and the layout editor (Pass 2B) stay; the four right-side but
 
 ### 3.3 Camera
 
-- Kes sits about 40% from the side he faces; the walk line sits low (about 70% down the screen) so sets and skies have room.
+- Kes sits about 40% across the view from the side behind him, so about 60% of the view lies ahead of him (built this way in Step 4; the owner approves it if it feels like Inside and Limbo on the phone, so Step 5's camera test compares it with 55% ahead and centred); the walk line sits low (about 70% down the screen) so sets and skies have room.
+- **Camera distance** (§14.1 item 2): Kes is about 10% of the screen height (104 u in a 1080 u view). Step 5 starts with gym options that compare 1.0×, 1.3× and 1.6×, and the framing above (60% ahead, 55%, centred), on the owner's phone; the pick becomes the base zoom, and the clips are baked at that size. 2× would need the sets baked at twice the resolution (phone memory).
 - **Camera zones** per section (level data): follow, locked framing, a slow rail along a vista, zoom-out for scale, chase framing that keeps the pursuer in shot, and takeovers for world moments.
 - Threat framing: a revealed enemy or trap pulls the frame a little toward it. Falls look ahead downward.
 - Shake is rare and earned (landings from height, explosions, the titan), capped by the Shake setting.
@@ -131,6 +132,7 @@ One weapon in Chapter 1. Each later chapter adds one story weapon or gadget (no 
 - **Being heard:** run 300 u, hard landing 500 u, shot 900 u, crouch and walk 0.
 - **Enemy awareness:** unaware → suspicious (the eye flickers, 1 s; Kes can still slip away) → alert (the danger light flares, a sound, a caption) → searching (6 s) → back to patrol.
 - Most fights in Chapter 1 can be avoided, set up (lure into a trap, drop a crate) or fought straight. Some threats can only be avoided (§5.1 Stalker).
+- **Depth moves** (§14.1 item 8): Kes steps into the depth only at scripted spots, such as a doorway or a hiding spot, shown by a prompt. There is no free movement in depth. Built in Step 7.
 
 ### 4.4 Health, damage, death (replaces spec §4.3)
 
@@ -204,12 +206,13 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
 | Scrap (throw) | A noise lure: pull Crawlers away, or onto a plate, or into a trap |
 | Pressure plates | Held by a crate, a cell, or an enemy |
 | ORRIN terminals (hold Action 2 s) | Open doors, blind a Seeker, turn a turret around |
+| Ropes (§14.1) | Hang from a rope, swing and let go across a gap, climb up or down |
 
 ### 6.2 Rules
 
 - At most three elements in a Chapter 1 puzzle; every element visible on the screen where it is needed (no pixel hunting).
 - A puzzle is never solved by movement tricks: the skip-bot in LevelLint tries every route (now easier: no jetpack or wall jumps to break puzzles).
-- ORRIN offers a hint after 90 s stuck (the "Hints" setting, spec §0.8), never the answer at once.
+- ORRIN offers a hint after 90 s stuck (the "Hints" setting, spec §0.8), never the answer at once. Otherwise ORRIN stays quiet: no exposition, about one line per section (§14.1).
 - Physical objects behave the same every time (deterministic simulation): crates slide, fall and stack the same way, so replays and co-op stay in sync.
 
 ---
@@ -222,7 +225,7 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
 4. **Upgrades at Bram's workbench** (from Level 3): shards buy suit upgrades: +1 vitals segment (twice), faster suit recharge, heat sink, quicker charge shot, longer counter window, quieter steps. The game is completable without any.
 5. **Story weapons and gadgets**, one per chapter, never bought (§12).
 6. **Achievements** stay (store platforms). A few suit colours come from secrets.
-7. **Dropped** (owner to confirm, §14): timed power-ups, Nebula Cores, the weapon shop and tiers, Contracts, Crew Requests, par times, the jetpack as a core move.
+7. **Dropped** (owner, 2026-12-04, §14): timed power-ups, Nebula Cores, the weapon shop and tiers, Contracts, Crew Requests, par times, the jetpack as a core move.
 
 ---
 
@@ -292,7 +295,7 @@ A floating stick on the left; on the right, Jump (largest), Action (its icon is 
 
 ### 9.2 Sound
 
-Every VFX event has a sound; ambience beds with echo; tension (helmet breathing, heartbeat, music dropping out near danger, spec §0.8 #11); a distant, original melody. Built in the sound step.
+Every VFX event has a sound; ambience beds with echo; tension (helmet breathing, heartbeat, music dropping out near danger, spec §0.8 #11). Music is mostly ambience and drones; a distant, original melody plays only at world moments and on the end card (§14.1). Built in the sound step.
 
 ### 9.3 Star Shard pickup (the owner didn't like the old one)
 
@@ -351,12 +354,14 @@ No burst, no coin chime. The shard floats in its hiding place, turning slowly, h
 | --- | --- | --- |
 | 1 | The pod (0–2 min) | Kes wakes in his crashed escape pod; ORRIN boots (the visor line flickers); walk, look, climb out of the crater (ledge grab taught by the set, not text). |
 | 2 | Crystal shelves (2–4) | Jumps and ledges; a mite is killed by a crystal burst (the first trap shows itself); a crumbling ledge. |
-| 3 | The cliff (4–6) | The approved frame: the broken ledge, the pylon, the truss catwalk over the chasm. A Crawler patrols the island: crouch behind rocks and wait; no weapon yet. |
+| 3 | The cliff (4–6) | The approved frame: the broken ledge, the pylon, the truss catwalk over the chasm. A Crawler patrols the far ledge (a rock spur standing in the chasm, §14.1): crouch behind rocks and wait; no weapon yet. |
 | 4 | The cargo pod (6–9) | Kes finds his blaster in a smashed cargo crate; shoots a crystal lock open; the noise brings a Crawler: the first fight (flank it, ORRIN teaches the counter glint). |
 | 5 | Dead gate (9–12) | The Meridian survey station's gate has no power: carry a power cell from the wreck to the socket while a Seeker's light sweeps the path; push a crate to climb to the cell. |
 | 6 | The fog (12–14) | World moment: two yellow lights drift together far out in the fog; the titan crosses; Kes: "…What was that?" A long descent by roots. |
 | 7 | The cracks (14–17) | Darkness and mites; carry a glow crystal; a Lurker ambush; a laser grid of an abandoned survey camp (cut its power). |
 | 8 | The fall (17–20) | The cliff path collapses: a short chase by falling rock; a leap to the station door; Tavi's voice crackles on the radio. Fade; end card. |
+
+**Grounded sets** (§14.1 item 3): the slice's floating island becomes a rock spur standing in the chasm when Level 1 is built. **The story twist** (§14.1 item 7): the owner picks one of three options before Level 1 is built.
 
 Secrets in Level 1: four Star Shards (behind an explosive crystal, in a side cave under the catwalk, at the end of a risky ledge, inside the survey camp) and Echo 1 is in Level 2.
 
@@ -389,12 +394,31 @@ The new step order is in `docs/ROADMAP.md` (v5).
 
 ## 14. Decisions for the owner
 
-| # | Decision | Recommendation |
+The owner approved all seven as recommended on 2026-12-04 ("approve").
+
+| # | Decision | Recommendation | Owner |
+| --- | --- | --- | --- |
+| 1 | Animation approach (§10.1) | **A: a Blender rig with baked clips**, starting with a 3-clip spike; B (real-time 3D) only if memory fails | Approved |
+| 2 | Jetpack and wall jumps | **Gone from the core moves**; each chapter adds one story gadget instead (§12) | Approved |
+| 3 | Star Shards | **Hidden secrets (4 per level) that buy suit upgrades at Bram's workbench** | Approved |
+| 4 | Drop timed power-ups, Nebula Cores, the weapon shop, Contracts, Crew Requests, par times | **Drop them**: they belong to an arcade platformer, not this game | Approved |
+| 5 | Friends Edition | **2-player story co-op after Chapter 1** (co-op puzzles, shared checkpoints); party modes later or never | Approved |
+| 6 | Slopes in the ground collision | **Yes** (45° and 26.6°): real sets need natural ground | Approved |
+| 7 | HUD when calm | **Fades out after 4 s of calm**, back on any threat (setting: Always) | Approved |
+
+### 14.1 Follow-up decisions (2026-12-04 evening)
+
+The owner sent screenshots of a design chat about the feel of Limbo, Inside and Little Nightmares. Ten recommendations went back, and the owner approved all ten ("approve"). We take the feel of those games (genre, mood, mechanics), never their content: no characters, levels, art or story beats.
+
+| # | Decision | Where it lands |
 | --- | --- | --- |
-| 1 | Animation approach (§10.1) | **A: a Blender rig with baked clips**, starting with a 3-clip spike; B (real-time 3D) only if memory fails |
-| 2 | Jetpack and wall jumps | **Gone from the core moves**; each chapter adds one story gadget instead (§12) |
-| 3 | Star Shards | **Hidden secrets (4 per level) that buy suit upgrades at Bram's workbench** |
-| 4 | Drop timed power-ups, Nebula Cores, the weapon shop, Contracts, Crew Requests, par times | **Drop them**: they belong to an arcade platformer, not this game |
-| 5 | Friends Edition | **2-player story co-op after Chapter 1** (co-op puzzles, shared checkpoints); party modes later or never |
-| 6 | Slopes in the ground collision | **Yes** (45° and 26.6°): real sets need natural ground |
-| 7 | HUD when calm | **Fades out after 4 s of calm**, back on any threat (setting: Always) |
+| 1 | **The engine stays** (Phaser 4 and the deterministic simulation, on the web and Android). No UPBGE: it builds desktop games only. Blender stays the art tool. | Part IV unchanged |
+| 2 | **Camera distance is tried, then locked.** Kes is about 10% of the screen height today. A gym option compares 1.0×, 1.3× and 1.6× on the owner's phone, with the framing (60% of the view ahead of Kes, 55% or centred; the owner wants the feel of Inside and Limbo); the picks become the base zoom and framing. 2× would need the sets baked at twice the resolution (phone memory). | §3.3; the start of Step 5, before any clip is baked |
+| 3 | **Grounded sets:** no floating sky islands in any level or chapter; depth comes from cliffs, rock spurs, far structures and fog. The Kepler slice's floating island is replaced when Level 1 is built; Aether-V's floating stones and distant islands (spec §5.4) get grounded equivalents when Chapter 4 is designed. | §11; Art Bible §6, §11 |
+| 4 | **Kes's suit:** the approved dusk colours, matte, nothing white or gold. | Art Bible §6; Step 5 |
+| 5 | **Music:** mostly ambience and drones; a melody only at world moments and on the end card. | §9.2; Step 10 |
+| 6 | **ORRIN talks less:** no exposition, about one line per section, hints only when stuck. | P5, §6.2 |
+| 7 | **A story twist of our own:** three options that fit the lore (the Aurai, the Echoes, the titan, ORRIN) for the owner to pick before the Chapter 1 levels are built. | §11; before Step 12 |
+| 8 | **Depth moves only at scripted spots** (stepping into a doorway or a hiding spot). Free movement in depth would need a different engine. | §4.3; Step 7 |
+| 9 | **Ropes to swing on** join the Chapter 1 kit. | §6.1; Step 6 |
+| 10 | **CC0 props and textures** (Poly Haven, ambientCG, Kenney) later, a batch at a time with the owner's OK. | Art Bible §10; ROADMAP "Outside sites" |

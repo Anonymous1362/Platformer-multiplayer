@@ -72,7 +72,7 @@ function fall(ctx: SimContext, pickup: PickupState): void {
     pickup.vy + GameConfig.player.gravityFallUps2 * ctx.planet.gravity * DT,
     GameConfig.player.terminalFallUps,
   );
-  const mx = moveX(ctx.world, pickup.x, feet, pickup.vx * DT, { ledgeForgiveness: false, size: SHARD });
+  const mx = moveX(ctx.world, pickup.x, feet, pickup.vx * DT, { stepUpU: 0, size: SHARD });
   if (mx.blocked) pickup.vx = 0;
   const my = moveY(ctx.world, mx.x, feet, pickup.vy * DT, {
     ignoreOneWay: false,

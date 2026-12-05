@@ -129,12 +129,23 @@ describe('Crawler (spec 4.4)', () => {
   it('jumping over the charge avoids it', () => {
     const h = new Harness(crawlerLevel({ x: 10, y: 9, facing: -1 }, { spawn: [4, 9] }));
     const e = crawler(h);
-    // Jump when the charge is 140 u away, and hold Jump (full jump, then the jetpack hovers).
-    h.until(() => e.mode === 'attack' && e.x - h.player.x < 140, input(), 300);
-    h.step(input({ held: Button.Jump }));
-    h.until(() => e.mode !== 'attack', input({ held: Button.Jump }), 240);
+    // The fixed jump keeps the feet above the 40 u Crawler for about 0.3 s: jump toward the charge when it
+    // is 90 u away, so the two pass each other in that window.
+    h.until(() => e.mode === 'attack' && e.x - h.player.x < 90, input(), 300);
+    h.step(input({ moveX: 1, held: Button.Jump }));
+    h.until(() => e.mode !== 'attack', input({ moveX: 1 }), 240);
     expect(h.eventsOf('playerHurt')).toHaveLength(0);
     expect(e.x).toBeLessThan(h.player.x); // it went underneath
+  });
+
+  it('a roll through the charge dodges it', () => {
+    const h = new Harness(crawlerLevel({ x: 10, y: 9, facing: -1 }, { spawn: [4, 9] }));
+    const e = crawler(h);
+    h.until(() => e.mode === 'attack' && e.x - h.player.x < 120, input(), 300);
+    h.step(input({ moveX: 1, held: Button.Roll }));
+    h.until(() => e.mode !== 'attack', input(), 240);
+    expect(h.eventsOf('playerHurt')).toHaveLength(0);
+    expect(e.x).toBeLessThan(h.player.x);
   });
 
   it('30 HP: three blaster hits defeat it and it drops 3 shards that land and can be collected', () => {

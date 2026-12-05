@@ -160,7 +160,7 @@ test('difficulty and assists apply at the next restart; the frame cap applies at
   await openSettingsFromPause(page);
   await page.getByRole('tab', { name: 'Gameplay' }).click();
   await page.getByRole('radio', { name: 'Easy' }).click();
-  await page.getByRole('switch', { name: 'Infinite jetpack fuel' }).click();
+  await page.getByRole('switch', { name: 'Hazard respawn without damage' }).click();
   await page.getByRole('tab', { name: 'Graphics' }).click();
   await page.getByRole('radio', { name: '30', exact: true }).click();
   expect(await page.evaluate(() => window.__CD_TEST__?.fpsLimit())).toBe(30);
@@ -171,7 +171,7 @@ test('difficulty and assists apply at the next restart; the frame cap applies at
   await expect.poll(async () => (await probe(page)).run).toBe(before + 1);
   const p = await probe(page);
   expect(p.difficulty).toBe('easy');
-  expect(p.assists).toBe(2);
+  expect(p.assists).toBe(4);
 });
 
 test('shoot toggle: one tap keeps firing until the next tap', async ({ page }) => {

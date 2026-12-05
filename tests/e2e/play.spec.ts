@@ -34,19 +34,22 @@ async function boot(page: Page): Promise<string[]> {
 const JUMP_BIT = 1;
 
 test('keyboard: run, jump, pause and resume', async ({ page }) => {
+  // The fixed jump (Step 4) stays in the air 27 ticks at 1.0 g, and under software WebGL a slow CI runner
+  // manages only a few ticks a second: the waits are long.
+  test.setTimeout(120_000);
   const errors = await boot(page);
   const start = await probe(page);
   const x0 = start.players[0]?.x ?? 0;
   await page.keyboard.down('KeyD');
   await expect
-    .poll(async () => (await probe(page)).players[0]?.x ?? 0, { timeout: 10_000 })
+    .poll(async () => (await probe(page)).players[0]?.x ?? 0, { timeout: 30_000 })
     .toBeGreaterThan(x0 + 40);
   await page.keyboard.up('KeyD');
 
   await page.keyboard.down('Space');
-  await expect.poll(async () => (await probe(page)).players[0]?.grounded, { timeout: 10_000 }).toBe(false);
+  await expect.poll(async () => (await probe(page)).players[0]?.grounded, { timeout: 30_000 }).toBe(false);
   await page.keyboard.up('Space');
-  await expect.poll(async () => (await probe(page)).players[0]?.grounded, { timeout: 10_000 }).toBe(true);
+  await expect.poll(async () => (await probe(page)).players[0]?.grounded, { timeout: 30_000 }).toBe(true);
 
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await probe(page)).paused).toBe(true);

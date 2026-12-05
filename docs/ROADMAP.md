@@ -8,8 +8,10 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 ## Owner direction (2026-12-04, spec §0.9)
 **The game is a cinematic 2.5D action-adventure** in the spirit of Inside, Limbo and Little Nightmares, with real 2.5D sets, traps that kill, things to carry and move, and tense fights with a blaster. The design is **`docs/GAME_DESIGN.md`** (Step 3b). The steps below are re-planned from it: core systems first, then the level pipeline and Chapter 1's four levels.
 
+**Follow-ups approved 2026-12-04 (evening):** ten decisions in `docs/GAME_DESIGN.md` §14.1: the engine stays; a camera-distance test before the Step 5 bakes; grounded sets; Kes's matte dusk suit; music mostly ambience and drones; a quieter ORRIN; a story twist of our own; depth moves only at scripted spots; ropes; CC0 props later. The feel of Inside, Limbo and Little Nightmares, never their content.
+
 ## Earlier owner decisions (spec §0.8, Step 1; updated by Step 3b)
-- **v1.0 is single-player.** The **Friends Edition** (co-op, same code, free) comes right after Chapter 1; Step 3b proposes 2-player story co-op.
+- **v1.0 is single-player.** The **Friends Edition** (co-op, same code, free) comes right after Chapter 1, as 2-player story co-op (approved 2026-12-04).
 - **Money:** a free Chapter 1 demo plus a one-time unlock for chapters 2–5. Same app and same save, so nobody restarts.
 - **Kes is a man:** a properly built male body. A female character may come later.
 - **Visor:** a teal line that flickers at story moments; red only in scripted story scenes.
@@ -40,24 +42,24 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 | --- | --- | --- | --- |
 | 2 | ✅ **Craft pass**: real rock, nine foggy depth layers, the dim star, Kes in dusk colours, the thing in the fog and its world moment (approved 2026-11-29) | Max | No |
 | 3 | ✅ **B1b engine proof**: look B in the real game on the Kepler slice, a hand-built 2.5D set; video and board (approved 2026-12-04) | Extra | No |
-| 3b | ▶ **Gameplay redesign** (`docs/GAME_DESIGN.md`): moves, fighting, traps, hands-on puzzles, progress, UI/UX, VFX, the animation rig, Chapter 1's levels. You approve, then code starts | **Max** | No |
+| 3b | ✅ **Gameplay redesign** (`docs/GAME_DESIGN.md`): moves, fighting, traps, hands-on puzzles, progress, UI/UX, VFX, the animation rig, Chapter 1's levels; all seven decisions approved (2026-12-04) | **Max** | No |
 
 ### Phase C: the game's core (each step ends with something you can play)
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
-| 4 | **Moves and camera**: walk, run, fixed jump, ledge grab and climb, vault, crouch, roll, ladders and roots, slopes, hard landings and deadly falls; camera zones; the test arena rebuilt as a "gym"; new golden replays | **Max** (feel) | No |
-| 5 | **Kes's rig and animation**: Blender armature, a 3-clip spike through the whole pipeline (memory and speed measured), then the first clip set (about 700 frames); the engine's animation controller with events | Max for the rig, then Extra | **Yes** (clip batches) |
-| 6 | **Hands on the world**: push, pull, carry, throw; levers, power cells and sockets, lifts, pressure plates, crates as physics bodies; a puzzle gym | Extra | No |
-| 7 | **Fighting**: blaster stance, aim, heat and charge shot; strike, kick, counter, takedown; cover and stealth (sight, sound); the Crawler and the Seeker reworked, rigged and animated | **Max** (feel) | No |
+| 4 | ✅ **Moves and camera**: walk, run, fixed jump, ledge grab and climb, vault, crouch, roll, ladders and roots, slopes, hard landings and deadly falls; camera zones; the test arena rebuilt as a "gym" (the game opens on it); new golden replays (approved 2026-12-04, PR #13) | **Max** (feel) | No |
+| 5 | ▶ **Kes's rig and animation**: first the camera test in the gym (distance 1.0×, 1.3× or 1.6×; framing 60% ahead of Kes, 55% or centred, for the feel of Inside and Limbo; you pick on your phone, and the distance sets the size the clips are baked at); Kes in the dusk suit, matte, nothing white or gold; Blender armature, a 3-clip spike through the whole pipeline (memory and speed measured), then the first clip set (about 700 frames); the engine's animation controller with events | Max for the rig, then Extra | **Yes** (clip batches) |
+| 6 | **Hands on the world**: push, pull, carry, throw; levers, power cells and sockets, lifts, pressure plates, ropes to swing on, crates as physics bodies; a puzzle gym | Extra | No |
+| 7 | **Fighting**: blaster stance, aim, heat and charge shot; strike, kick, counter, takedown; cover and stealth (sight, sound), with depth moves (a doorway, a hiding spot) only at scripted spots; the Crawler and the Seeker reworked, rigged and animated | **Max** (feel) | No |
 | 8 | **Traps, death and saves**: the Chapter 1 trap kit, death animations, the quick-restart flow, invisible checkpoints, encrypted saves and autosave (was 2C) | Extra | No |
 | 9 | **UI and UX**: the vitals plate top left, prompts, title, pause, settings essentials, chapter select, title and end cards, touch layout v2 | Extra | **Yes** (screens) |
-| 10 | **VFX and sound**: the VFX language (`GAME_DESIGN.md` §9), the new Star Shard pickup, ambience, foley, tension audio, an original music bed (was B2c and B2e) | Extra | **Yes** |
+| 10 | **VFX and sound**: the VFX language (`GAME_DESIGN.md` §9), the new Star Shard pickup, ambience, foley, tension audio, an original music bed: mostly ambience and drones, a melody only at world moments and the end card (was B2c and B2e) | Extra | **Yes** |
 
 ### Phase D: Chapter 1, the demo
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
 | 11 | **Level pipeline**: sections built in Blender with collision and markers, exported to level files; triggers, scripted sequences and world moments (was 2E); LevelLint reachability and the puzzle skip-bot (was 2F) | **Max** (design), then Extra | No |
-| 12 | **Level 1, First Light** (18–22 min), complete and polished | **Max** | Optional (dressing) |
+| 12 | **Level 1, First Light** (18–22 min), complete and polished, on grounded sets (no floating islands); before it, you pick one of three story-twist options | **Max** | Optional (dressing) |
 | 13 | **Level 2, Glasswood**: mites and glow crystals, Lurkers, the charge shot, the first Echo, a rising-tide escape | **Max** (design) | **Yes** (dressing, bot playtests) |
 | 14 | **Level 3, Wreckfall**: the Stalker chase, freeing Bram, Bram's workbench and upgrades | **Max** (design) | **Yes** (dressing) |
 | 15 | **Level 4, Drive Bay, and the Hive Warden**; Chapter 1 polish; demo build 0.1.0; store page kit (trailer, screenshots, clips) | **Max** | **Yes** (large audit: bugs, performance, readability) |

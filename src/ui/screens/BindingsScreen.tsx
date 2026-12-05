@@ -75,10 +75,10 @@ export function BindingsScreen(props: BindingsScreenProps): JSX.Element {
     };
   }, [capture]);
 
-  const list = (actions: string[]): string =>
+  const list = (actions: readonly (KeyAction | PadAction)[]): string =>
     new Intl.ListFormat(translator.locale === 'en-XA' ? 'en' : translator.locale, {
       type: 'conjunction',
-    }).format(actions.map((a) => t(ACTION_KEYS[a] ?? a)));
+    }).format(actions.map((a) => t(ACTION_KEYS[a])));
 
   const keyConflicts = conflicts(state.keyboard);
   const padConflicts = conflicts(state.pads[family]);
@@ -102,7 +102,7 @@ export function BindingsScreen(props: BindingsScreenProps): JSX.Element {
         // While capturing, this element owns every key, so the game and the menus ignore them.
         data-keys={active && kind === 'key' ? 'own' : undefined}
         aria-label={t('bindings.slot', {
-          action: t(ACTION_KEYS[action] ?? action),
+          action: t(ACTION_KEYS[action]),
           slot: slotName,
           input: active ? t(kind === 'key' ? 'bindings.pressKey' : 'bindings.pressButton') : label,
         })}
@@ -152,19 +152,14 @@ export function BindingsScreen(props: BindingsScreenProps): JSX.Element {
     kind: 'key' | 'pad',
     action: KeyAction | PadAction,
     labels: readonly [string, string],
-    others: readonly string[] | undefined,
+    others: readonly (KeyAction | PadAction)[] | undefined,
   ): JSX.Element => (
-    <div
-      class="cd-setting cd-binding-row"
-      role="group"
-      aria-label={t(ACTION_KEYS[action] ?? action)}
-      key={action}
-    >
+    <div class="cd-setting cd-binding-row" role="group" aria-label={t(ACTION_KEYS[action])} key={action}>
       <div class="cd-setting-text">
-        <span class="cd-setting-label">{t(ACTION_KEYS[action] ?? action)}</span>
+        <span class="cd-setting-label">{t(ACTION_KEYS[action])}</span>
         {others && others.length > 0 ? (
           <span class="cd-caption cd-binding-conflict" data-conflict={action}>
-            {t('bindings.conflict', { actions: list([...others]) })}
+            {t('bindings.conflict', { actions: list(others) })}
           </span>
         ) : null}
       </div>

@@ -5,7 +5,7 @@ import { isSfxKey, sampleSources } from '../../src/audio/SampleManifest';
 import type { SfxKey } from '../../src/audio/SynthRecipes';
 import type { AssetManifestEntry } from '../../src/assets/AssetTypes';
 import { createWorld, setupFor } from '../../src/core/WorldSimulation';
-import { HERO_ANIMS, heroAnimFor, heroFrame, SHEETS } from '../../src/render/world/SpriteSheets';
+import { HERO_ANIMS, heroAnimFor, heroFrame, heroSquash, SHEETS } from '../../src/render/world/SpriteSheets';
 import { flatLevel } from '../fixtures/levels';
 
 const manifest = JSON.parse(readFileSync('public/assets/ASSET_MANIFEST.json', 'utf8')) as {
@@ -59,14 +59,35 @@ describe('baked frame sheets', () => {
     expect(heroAnimFor(p)).toBe('rise');
     p.vy = 300;
     expect(heroAnimFor(p)).toBe('fall');
-    p.jetpacking = true;
-    expect(heroAnimFor(p)).toBe('jet');
-    p.mode = 'dash';
+    // Until Kes's rig (ROADMAP step 5) the new moves borrow the nearest baked clip.
+    p.mode = 'roll';
     expect(heroAnimFor(p)).toBe('dash');
-    p.mode = 'wallSlide';
+    p.mode = 'hang';
+    expect(heroAnimFor(p)).toBe('rise');
+    p.mode = 'ladder';
+    expect(heroAnimFor(p)).toBe('rise');
+    p.mode = 'ground';
+    p.grounded = true;
+    p.skidTicks = 3;
     expect(heroAnimFor(p)).toBe('wall');
+    p.skidTicks = 0;
+    p.crouching = true;
+    expect(heroSquash(p)).toBeLessThan(1);
+    p.crouching = false;
+    expect(heroSquash(p)).toBe(1);
     p.mode = 'dead';
     expect(heroAnimFor(p)).toBe('hurt');
+  });
+
+  it('holds the first frame while hanging still, and cycles while shimmying', () => {
+    const { p } = player();
+    p.mode = 'hangBar';
+    p.vx = 0;
+    p.vy = 0;
+    expect(heroFrame(p, 0)).toBe(heroFrame(p, 900));
+    p.vx = 70;
+    const frames = new Set([0, 130, 260, 390].map((t) => heroFrame(p, t)));
+    expect(frames.size).toBe(2);
   });
 
   it('frame names stay inside the clip at any time', () => {

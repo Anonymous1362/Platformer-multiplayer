@@ -33,7 +33,7 @@ async function boot(page: Page): Promise<string[]> {
   return errors;
 }
 
-test('the HUD shows full HP, shield, fuel, and zero shards at the start', async ({ page }) => {
+test('the HUD shows full HP, shield, and zero shards at the start', async ({ page }) => {
   const errors = await boot(page);
   await expect(page.locator('[data-role="hud"]')).toHaveCount(1);
   await expect(page.locator('[data-hud="hp"]')).toBeVisible();
@@ -132,7 +132,8 @@ test('reduced motion: detected, the game plays, and camera shake stays capped', 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await boot(page);
   expect(await page.evaluate(() => window.__CD_TEST__?.capabilities.reducedMotion)).toBe(true);
-  // Walk right into the first Crawler's patrol and keep firing for a few seconds.
+  // Run right and keep firing for a few seconds. In the gym the first Crawler is further on, so this checks
+  // the game plays under reduced motion; the shake cap itself is unit-tested (fx-math).
   await page.keyboard.down('KeyD');
   await page.keyboard.down('KeyX');
   let maxShake = 0;

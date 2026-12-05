@@ -57,18 +57,6 @@ describe('assists (spec 3.4)', () => {
     expect(h.player.shield).toBe(H.baseShield);
   });
 
-  it('infinite fuel: the jetpack never drains', () => {
-    const h = new Harness(flatLevel(), 1, 1, 'normal', with_({ infiniteFuel: true }));
-    h.step(JUMP);
-    let thrust = 0;
-    for (let i = 0; i < 200 && !h.player.grounded; i += 1) {
-      h.step(JUMP);
-      if (h.player.jetpacking) thrust += 1;
-    }
-    expect(thrust).toBeGreaterThan(60); // longer than a full tank (60 ticks)
-    expect(h.player.fuelS).toBe(GameConfig.player.jetpack.baseFuelS);
-  });
-
   it('no assists hashes exactly like a setup without the field (older replays keep their hashes)', () => {
     const level = flatLevel();
     const plain = createWorld(setupFor(level, { seed: 3, difficulty: 'normal', playerCount: 1 }), level);
@@ -81,7 +69,7 @@ describe('assists (spec 3.4)', () => {
         seed: 3,
         difficulty: 'normal',
         playerCount: 1,
-        assists: with_({ infiniteFuel: true }),
+        assists: with_({ invulnerable: true }),
       }),
       level,
     );
@@ -95,9 +83,9 @@ describe('assists (spec 3.4)', () => {
       seed: 5,
       difficulty: 'normal',
       playerCount: 1,
-      assists: with_({ infiniteFuel: true }),
+      assists: with_({ invulnerable: true }),
     });
-    const h = new Harness(level, 1, 5, 'normal', with_({ infiniteFuel: true }));
+    const h = new Harness(level, 1, 5, 'normal', with_({ invulnerable: true }));
     const recorder = new ReplayRecorder(setup);
     for (let i = 0; i < 180; i += 1) {
       const frame = i < 150 ? JUMP : input();
@@ -109,7 +97,7 @@ describe('assists (spec 3.4)', () => {
     const parsed = validateReplay(JSON.parse(JSON.stringify(replay)) as unknown);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    expect(parsed.replay.setup.assists).toEqual(with_({ infiniteFuel: true }));
+    expect(parsed.replay.setup.assists).toEqual(with_({ invulnerable: true }));
     expect(runReplay(parsed.replay, level).finalHash).toBe(replay.finalHash);
   });
 

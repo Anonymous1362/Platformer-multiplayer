@@ -1,8 +1,9 @@
 import { GameConfig, Ticks } from '../GameConfig';
 import { HAZARD_FLAGS, TileFlag, type Level } from '../level/LevelTypes';
-import { overlapsSolid, tileFlags, type CollisionWorld, type Support } from '../Collision';
+import { overlapsSolid, PLAYER_SIZE, tileFlags, type CollisionWorld, type Support } from '../Collision';
 import type { DifficultyId } from '../Ids';
-import type { Assists, HazardCause, PlayerState, SimulationEvent } from '../SimulationTypes';
+import type { Assists, DeathCause, HazardCause, PlayerState, SimulationEvent } from '../SimulationTypes';
+import { bodySize } from './PlayerBody';
 
 /** The rules a damage call needs: difficulty scaling and the run's assists (spec 3.4). */
 export interface DamageRules {
@@ -29,11 +30,15 @@ interface HurtBox {
   readonly bottom: number;
 }
 
-/** Hurtbox: smaller than the collider and the sprite (M5), bottom-center anchored like the collider. */
-export function hurtBox(player: Pick<PlayerState, 'x' | 'y'>): HurtBox {
+/**
+ * Hurtbox: smaller than the collider and the sprite (M5), bottom-center anchored like the collider. Crouching
+ * and rolling lower it with the collider, so low cover shields a crouching Kes (GAME_DESIGN §3.1).
+ */
+export function hurtBox(player: Pick<PlayerState, 'x' | 'y' | 'mode' | 'crouching'>): HurtBox {
+  const height = HURT.height - (PLAYER_SIZE.height - bodySize(player).height);
   return {
     left: player.x - HURT.width / 2,
-    top: player.y - HURT.height,
+    top: player.y - height,
     right: player.x + HURT.width / 2,
     bottom: player.y,
   };
@@ -126,9 +131,21 @@ export function scaledDamage(amount: number, difficulty: DifficultyId): number {
   return Math.round((amount * GameConfig.difficulty[difficulty].damageTakenPct) / 100);
 }
 
+/**
+ * A roll dodges attacks and bolts between 0.06 and 0.30 s (GAME_DESIGN §3.1); never traps, falls or kill
+ * volumes, so hazards ignore it.
+ */
+export function isDodging(player: Pick<PlayerState, 'mode' | 'modeTicks'>): boolean {
+  return (
+    player.mode === 'roll' &&
+    player.modeTicks >= Ticks.rollIframesFrom &&
+    player.modeTicks <= Ticks.rollIframesTo
+  );
+}
+
 /** Shield first, then HP (spec 4.3). Returns the damage actually dealt. */
 export function applyDamage(player: PlayerState, amount: number): number {
-  if (amount <= 0 || player.invulnTicks > 0 || player.iframeTicks > 0) return 0;
+  if (amount <= 0 || player.invulnTicks > 0) return 0;
   const toShield = Math.min(player.shield, amount);
   player.shield -= toShield;
   player.hp = Math.max(0, player.hp - (amount - toShield));
@@ -142,17 +159,23 @@ function freeze(player: PlayerState): void {
   player.vy = 0;
   player.grounded = false;
   player.groundPlatform = -1;
-  player.jetpacking = false;
-  player.wallSide = 0;
+  player.groundGradient = 0;
   player.jumpBufferTicks = 0;
-  player.jumpCutAvailable = false;
+  player.rollBufferTicks = 0;
+  player.skidTicks = 0;
   player.modeTicks = 0;
 }
 
-function die(player: PlayerState, events: SimulationEvent[], tick: number): void {
+/** Death (GAME_DESIGN §4.4): the death sequence, then back at the checkpoint. */
+export function killPlayer(
+  player: PlayerState,
+  cause: DeathCause,
+  events: SimulationEvent[],
+  tick: number,
+): void {
   freeze(player);
   player.mode = 'dead';
-  events.push({ type: 'died', playerId: player.id, tick });
+  events.push({ type: 'died', playerId: player.id, tick, cause });
 }
 
 /**
@@ -170,7 +193,7 @@ export function hitHazard(
   const damage = spared ? 0 : applyDamage(player, scaledDamage(GameConfig.hazard.damage, rules.difficulty));
   events.push({ type: 'hazardHit', playerId: player.id, tick, cause, damage });
   if (player.hp <= 0) {
-    die(player, events, tick);
+    killPlayer(player, 'hazard', events, tick);
     return;
   }
   freeze(player);
@@ -179,8 +202,8 @@ export function hitHazard(
 
 /**
  * An enemy hit (spec 4.3): difficulty-scaled damage, shield first, then knockback away from the
- * source (280 u/s, vy -320) with a short control lock. Ignored while invulnerable or in dash frames.
- * Returns whether damage landed.
+ * source (280 u/s, vy -320) with a short control lock; a hit knocks Kes off a ledge or ladder, while a
+ * roll carries on. Ignored while invulnerable or dodging in a roll. Returns whether damage landed.
  */
 export function hurtPlayer(
   player: PlayerState,
@@ -190,25 +213,27 @@ export function hurtPlayer(
   events: SimulationEvent[],
   tick: number,
 ): boolean {
-  if (rules.assists.invulnerable) return false;
+  if (rules.assists.invulnerable || isDodging(player)) return false;
   const dealt = applyDamage(player, scaledDamage(amount, rules.difficulty));
   if (dealt === 0) return false;
   events.push({ type: 'playerHurt', playerId: player.id, tick, damage: dealt, sourceX });
   if (player.hp <= 0) {
-    die(player, events, tick);
+    killPlayer(player, 'enemy', events, tick);
     return true;
   }
+  if (player.mode === 'roll') return true;
   const away: 1 | -1 = player.x > sourceX ? 1 : player.x < sourceX ? -1 : player.facing === 1 ? -1 : 1;
   const k = GameConfig.combat.knockback;
   player.vx = away * k.vxUps;
   player.vy = k.vyUps;
+  player.airBaseVx = player.vx;
   player.grounded = false;
   player.groundPlatform = -1;
+  player.groundGradient = 0;
   player.coyoteAvailable = false;
-  player.jetpacking = false;
-  player.jumpCutAvailable = false;
+  player.skidTicks = 0;
   player.controlLockTicks = Math.max(player.controlLockTicks, Ticks.knockbackLock);
-  if (player.mode === 'dash' || player.mode === 'ground' || player.mode === 'wallSlide') player.mode = 'air';
+  player.mode = 'air';
   player.modeTicks = 0;
   return true;
 }
@@ -222,8 +247,10 @@ function placeOnGround(player: PlayerState, x: number, y: number): void {
   player.groundPlatform = -1;
   player.airTicks = 0;
   player.coyoteAvailable = true;
-  player.airDashUsed = false;
+  player.airBaseVx = 0;
+  player.crouching = false;
   player.dropGraceTicks = 0;
+  player.grabLockTicks = 0;
 }
 
 /**
@@ -253,7 +280,7 @@ export function stepTimedRespawn(
     placeOnGround(player, checkpoint.x, checkpoint.y);
     player.hp = H.baseHp;
     player.shield = H.baseShield;
-    player.fuelS = GameConfig.player.jetpack.baseFuelS;
+    player.rollCooldownTicks = 0;
     player.heat = 0;
     player.ventTicks = 0;
     player.fireCooldownTicks = 0;

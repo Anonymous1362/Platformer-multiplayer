@@ -157,15 +157,14 @@ describe('hazards and respawn (spec section 4.3)', () => {
     expect(h.player.shield).toBeCloseTo(shield + H.shieldRegenPerS, 6);
   });
 
-  it('dash i-frames block hazard damage (the respawn still happens)', () => {
+  it('a roll never protects from traps: rolling into spikes hurts like walking into them', () => {
     const level = makeLevel(['##########', '#........#', '#.....^..#', '##########'], { spawn: [1, 2] });
-    const dashed = new Harness(level);
-    dashed.standAt(300, 3 * TILE);
-    dashed.step(input({ moveX: 1, held: Button.Dash }));
-    dashed.until((s) => s.player.mode === 'hazardRespawn', input(), 20);
-    const hit = dashed.eventsOf('hazardHit')[0];
-    expect(hit?.type === 'hazardHit' && hit.damage).toBe(0);
-    expect(dashed.player.shield).toBe(H.baseShield);
+    const rolled = new Harness(level);
+    rolled.standAt(300, 3 * TILE);
+    rolled.step(input({ moveX: 1, held: Button.Roll }));
+    rolled.until((s) => s.player.mode === 'hazardRespawn', input(), 20);
+    const hit = rolled.eventsOf('hazardHit')[0];
+    expect(hit?.type === 'hazardHit' && hit.damage).toBe(GameConfig.hazard.damage);
 
     const walked = new Harness(level);
     walked.standAt(300, 3 * TILE);

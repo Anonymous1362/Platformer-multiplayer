@@ -87,12 +87,13 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 ## 6. Shapes and silhouettes
 
-- **Kes:** an upright man about 7 heads tall, with a clearly male build (broader shoulders, narrower hips, heavier arms and neck). Helmet with a crest and a narrow visor carrying ORRIN's light line, twin pack pods, a blaster. His pose is always planted or in motion; never floating. His visor carries a thin teal line (ORRIN) that flickers at story moments and turns red only in scripted story scenes.
+- **Kes:** an upright man about 7 heads tall, with a clearly male build (broader shoulders, narrower hips, heavier arms and neck). Helmet with a crest and a narrow visor carrying ORRIN's light line, twin pack pods, a blaster. His pose is always planted or in motion; never floating. His visor carries a thin teal line (ORRIN) that flickers at story moments and turns red only in scripted story scenes. **His suit** (owner, 2026-12-04): the approved dusk key (`kes.py` `SCHEMES['dusk']`: graphite suit `#22262A`, warm grey plates `#958F84` worn to `#B2AB9D`, dark parts `#24282C`, a rust accent `#9A5329`), matte everywhere but the visor glass, and nothing white or gold (gold is for pickups, §7).
 - **Custodians:** low, segmented, plated shells with one horizontal sensor slit. Danger light leaks from the seams. Always lower and wider than Kes.
 - **Meridian tech:** hard and angular: grates, struts, amber lamps.
 - **Aurai and crystal:** faceted clusters and hanging crystal roots.
 - **The Lantern (Kes's ship):** a boxy courier hull with a cockpit canopy, a dorsal spine with the amber "lantern" beacon it is named for, a swept wing, twin engine pods and a tail fin.
 - **Platforms:** solid rock reads heavy (thick, lit top, dark face). One-way platforms read thin: grates and catwalks with rails that light passes through.
+- **Sets are grounded** (owner, 2026-12-04): depth comes from cliffs, rock spurs, far structures and fog; nothing floats in the sky. The Kepler slice's floating island (from the craft frame) is replaced when Level 1 is built (ROADMAP Step 12).
 
 ## 7. Readability rules (checked by the readability review)
 
@@ -153,6 +154,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 - **Budgets:** spec §9.5 still applies (atlases ≤ 2048 px a side, effect caps 300/600/1200).
 - **Tools:** the studio kit `tools/blender/studio/` and `qa.py` for checks. Lookdev is `npm run art:lookdev`.
 - **Scenes are real 2.5D sets** (owner, 2026-12-04, spec §0.9): each level's play plane is modelled, lit and rendered in Blender as set art (`tools/blender/kepler_slice.py`: one layout writes the collision, the dressing and the art), with crystals, occluders and the depth layers drawn by the engine. Tile rock (`kepler_b.py`) stays for test maps and as the fallback when a set chunk fails to load.
+- **CC0 props and textures** (Poly Haven, ambientCG, Kenney) may come later, a batch at a time with the owner's OK (owner, 2026-12-04; ROADMAP "Outside sites"). They are restyled to look B and logged in `LICENSES.csv` like any pack.
 
 ## 11. Never
 
@@ -163,10 +165,13 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 - Red on anything that isn't a threat.
 - Life on walkable tops.
 - AI-generated images.
+- Floating islands or rocks hanging in the sky (§6).
+- White or gold on Kes's suit, or gloss anywhere on it but the visor (§6).
 - Detail that fights the silhouette.
 
 ## 12. Change log
 
+- **v1.4 (2026-12-04 evening, owner):** grounded sets, no floating sky islands (§6, §11); Kes's suit is the dusk key, matte, nothing white or gold (§6, §11); CC0 props and textures later, a batch at a time with the owner's OK (§10).
 - **v1.3 (2026-11-29 to 12-04, Step 3 B1b):** the engine draws look B: shared style tokens, slot colours and colour-blind alternates; the screen-space rim, wrapped depth layers with mist, shafts, motes, crystal flicker and flares, foreground occluders, per-foot shadows and the post chain per tier, all built. After the owner's direction (spec §0.9), scenes are real 2.5D sets rendered in Blender; the Kepler slice's first screen is the approved craft frame.
 
 - **v1.2 (2026-11-28/29, Step 2 craft pass v2–v3):** rock is the B1a ledge in cold charcoal with three deep fractures per screen (no crack web), cracks down the face, a broken lip and weathering, and no gravel (the designed, chiselled version was rejected); darkness from cold fog between depth layers, with a dim Heartstar; dim crystals with depth and the burst event; rocks and shards in front of and behind the walk line; mites on the face. Kes's colours (dusk recommended, night, B0) wait for the owner's pick (docs/art/craft-pass/).
