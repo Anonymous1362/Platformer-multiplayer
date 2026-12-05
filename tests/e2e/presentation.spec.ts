@@ -45,10 +45,15 @@ test('the HUD shows full HP, shield, and zero shards at the start', async ({ pag
 });
 
 test('pause menu: arrows pick Restart, Enter restarts the arena', async ({ page }) => {
+  // Running 60 u takes about 16 ticks, and a slow CI runner manages only a few ticks a second under software
+  // WebGL (CI run 47481444580: 55 u in 5 s), so the walk and the restart get long waits.
+  test.setTimeout(120_000);
   const errors = await boot(page);
   const spawn = (await probe(page)).players[0];
   await page.keyboard.down('KeyD');
-  await expect.poll(async () => (await probe(page)).players[0]?.x ?? 0).toBeGreaterThan((spawn?.x ?? 0) + 60);
+  await expect
+    .poll(async () => (await probe(page)).players[0]?.x ?? 0, { timeout: 30_000 })
+    .toBeGreaterThan((spawn?.x ?? 0) + 60);
   await page.keyboard.up('KeyD');
 
   await page.keyboard.press('Escape');
@@ -61,7 +66,7 @@ test('pause menu: arrows pick Restart, Enter restarts the arena', async ({ page 
   await page.keyboard.press('Enter');
 
   await expect(menu).toHaveCount(0);
-  await expect.poll(async () => (await probe(page)).tick).toBeLessThan(before);
+  await expect.poll(async () => (await probe(page)).tick, { timeout: 30_000 }).toBeLessThan(before);
   const after = await probe(page);
   expect(after.paused).toBe(false);
   expect(Math.abs((after.players[0]?.x ?? 0) - (spawn?.x ?? 0))).toBeLessThan(2);
