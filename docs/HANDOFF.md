@@ -1,10 +1,41 @@
 # Handoff
 
-State: Pass 2A and all of Pass 2B are merged (#4–#8); Art & UI B Steps 1–3b are merged (#9–#12). `docs/GAME_DESIGN.md` is approved with all seven §14 decisions (owner, 2026-12-04) and overrides spec Parts I–III where they disagree (spec §0.9): read it before any gameplay work. **Step 4, moves and camera, is done and approved** (owner, 2026-12-04 evening; PR #13, CI green, run 47397505699). The game now opens on the gym (`test_arena`), a station for every move. **Next: Step 5, Kes's rig and animation**, in a fresh session: the owner sets ultracode and Max first (Max for the rig, then Extra for the clip batches). PR #13 is merged (2026-12-05). CI on `main` after the merges of #12 and #13 failed in browser tests from runner speed only; the fix (90 s per e2e test on CI, clipped page screenshots, a long wait in the pause-menu test; PROGRESS, "CI on main after the merges") is on branch `ccr-f2221422-h9aasd`: if its PR isn't merged yet, ask the owner to merge it before Step 5. Issue #1 (the Pass 0 tracker) is stale: Pass 0 was done long ago; the owner may close it. Step 5 opens with the camera test (GAME_DESIGN §14.1 item 2): distance 1.0×, 1.3×, 1.6× and framing 60% ahead (built), 55%, centred, picked on the phone by the feel of Inside and Limbo; then stop for the pick, because the clips are baked at the size Kes appears on screen; Kes wears the dusk suit, matte, nothing white or gold (item 4). Manual mode. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check. Ask the owner before using any outside site.
+State: Pass 2A, Pass 2B and Art & UI B Steps 1–3b are merged (#4–#12). **Step 4, moves and camera, is merged** (#13), and so is the CI fix (#14); `main` is green (run #112: 210 browser tests and the Android build). Issue #1 is closed. **Step 4b, the grounded turn (docs only), is done and waiting for the owner's OK** (branch `ccr-f2221422-h9aasd`, restarted from `main` after #14). `docs/GAME_DESIGN.md` **v3** is the design: it overrides spec Parts I–III where they disagree (spec §0.9). Read it before any gameplay or art work. The plan page in the artifacts tab (https://claude.ai/artifact/KmDR7xJBhWM81gpNZVcYsb, private to the owner) mirrors GAME_DESIGN, ROADMAP and this file; republish it after each step. Manual mode. Ask the owner before using any outside site. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check.
 
-**Owner decisions (2026-12-04 evening, approved):** after a design chat about the feel of Limbo, Inside and Little Nightmares (the owner's screenshots), the owner approved ten follow-ups, recorded in `docs/GAME_DESIGN.md` §14.1 (notes in §3.3, §4.3, §6, §9.2, §11), Art Bible v1.4, the art skill and DECISIONS: (1) the engine stays (no UPBGE; Blender stays the art tool); (2) camera distance: a gym option to compare 1.0×, 1.3× and 1.6× on the owner's phone, locked before the Step 5 bakes (2× needs the sets baked at 2×); (3) grounded sets, no floating sky islands in any level (the Kepler slice's island goes when Level 1 is built); (4) Kes's suit: the dusk key, matte, nothing white or gold; (5) music: mostly ambience and drones, a melody only at world moments and the end card (Step 10); (6) ORRIN talks less: no exposition, about one line per section, hints only when stuck; (7) a story twist of our own: three options that fit the lore (the Aurai, the Echoes, the titan, ORRIN) for the owner to pick before Level 1 (Step 12); (8) depth moves only at scripted spots (doorways, hiding) in Step 7; (9) ropes in the Step 6 kit; (10) CC0 props (Poly Haven, ambientCG, Kenney) later, a batch at a time with the owner's OK. The feel of those games, never their content.
+**Owner decisions (2026-12-05, "go 4b"; GAME_DESIGN §14.2):** after two rounds of research screenshots (68 from the owner's design chats, 21 from a review of the plan):
 
-**Open owner question (2026-12-05):** gesture controls like the phone versions of Limbo and Inside (drag to move, swipe up to jump, no visible buttons) instead of buttons. Answered in chat: those games have three actions, ours has fighting; decide in Step 9 (touch layout v2) with a phone test, for example a gesture mode for moving and jumping with Fire, Roll and Action kept as buttons. Nothing changes until the owner decides.
+1. no fighting (traps and heavy objects are the only weapons);
+2. one-hit deaths, no bars (back in under 1.5 s, at a checkpoint about 5–10 s back);
+3. no pre-rendered movies (Level 1 opens in the pod, Chapter 1 ends in play);
+4. the story twist: three options (GAME_DESIGN §14.3), picked before Step 12;
+5. creatures: the owner turned down the earlier names and behaviours; v3 proposes four (§5.1: the Follower, the Hands, the Nannies, the Father), **waiting for the owner**;
+6. Star Shards are silent secrets (no shop, no upgrades);
+7. Standard controls by default, Extended as an option; touch Gestures by default, Buttons as an option;
+8. Art Bible v2 now, and the Kepler slice re-graded in Step 4d;
+9. the camera test (1.3×, 1.6×, 2.0×) at the start of Step 4d;
+10. Cosmic Drift stays the working title until the store page;
+11. a store search for name clashes is approved once there are candidates;
+12. effort: 4b Extra, 4c Extra, 4d Max, 4e Extra, ultracode off;
+13. **Kes is a boy of about eleven** (replaces "a man"): same 104 u collider and Step 4 numbers, the world drawn at a child's scale (1 m = 74 u).
+
+The feel of Inside, Limbo and Little Nightmares, never their content: no creature that does one of their signature things.
+
+**Next: Step 4c, strip fighting** (Extra), in a fresh session, after the owner's OK on 4b. Then 4d (camera and look, Max), 4e (controls, Extra), then Step 5 (the rig) opens straight on the boy's rig and the 3-clip spike. Each step stops for the owner's OK.
+
+- **4c starting points:**
+  - Fighting: `src/core/combat/` (Projectiles, Raycast, Weapons), `src/core/enemies/Enemies.ts` (`damageEnemy`).
+  - HP and shield: `PlayerController.ts`, `Hazards.ts`, `Progress.ts`, `StateHash.ts`, `SimulationTypes.ts`.
+  - Heat: `Weapons.ts`, `GameConfig.ts`, `HudModel.ts`, `TouchControlView.ts`, `LevelScene.ts`, `GameServices.ts`.
+  - Settings: `src/settings/SettingsSchema.ts` (aimMode, shoot, autoFire, damageNumbers go).
+  - Input: keep the Shoot (`1 << 2`) and AimManual bits unused so the replay layout keeps its meaning; the Roll input id `dash` becomes the slide (Down while running), so its button goes.
+  - Then the gym's autopilot (`tests/fixtures/autopilot.ts`), `tests/sim/arena-run.test.ts`, `npm run golden:record`.
+- **4d starting points:**
+  - Install Blender as `bpy` (allowed per session; DECISIONS 2026-11-27/28).
+  - `npm run art:kit` (about 6 min) and `npm run art:slice` (about 15 min wall on 4 cores).
+  - Style values live in `src/theme/style-tokens.json`; evidence comes from `npm run art:proof`.
+  - The camera test is a gym option; the slice is baked at the picked size.
+
+**Superseded (2026-12-05):** the earlier open question about gesture controls (now Step 4e); "Step 5 opens with the camera test" (now Step 4d); the Stalker, Crawler, Seeker, Lurker and Mite designs; Kes as a man.
 
 What Step 4 added:
 

@@ -20,6 +20,22 @@
 | 2B-5 | DONE (CI green, run 46126279023; merged as #8). Keyboard and controller rebinding with conflict flags and reset; full controller menu navigation. **Pass 2B complete.** |
 | Art & UI B | IN PROGRESS (owner-requested, out of order; plan in docs/ART_UI_B_PLAN.md). **B0 done** (CI green, run 46137320914; PR #9): the owner picked look B "Ember Dark". **B1a done (CI green, run 46150229638), waiting for the owner:** look B v2 with the owner's feedback (docs/art/look-lock/), Art Bible v1 (docs/ART_BIBLE.md), ADR, art skill rewritten. Owner: approve, pick Kes's colour key, say "go B1b" (engine proof). Then B2a–e (ultracode), B3 (polish, 0.0.6). **Step 1 (owner decisions + skills) done** (CI green, run 46166627809; PR #10), see docs/ROADMAP.md. **Step 2 (craft pass) v5 done: v4 approved, the world moment added; waiting for the owner's OK**, docs/art/craft-pass/ (PR #11). Kes: dusk colours. **Step 2 approved** (owner, 2026-11-29). **Step 3 (B1b engine proof) done, waiting for the owner's OK** (CI green, run 47291922897; PR #12). The owner changed the game's direction during it (spec §0.9: a cinematic 2.5D puzzle-adventure like Inside and Limbo); the proof is the Kepler slice, a real 2.5D set. **Step 3 approved** (owner, 2026-12-04). **Step 3b (gameplay redesign) done** (CI green, run 47329680122): `docs/GAME_DESIGN.md`, HUD mockups in docs/art/hud/, roadmap v5. **Step 3b approved** with all seven §14 decisions (owner, 2026-12-04). **Step 4 (moves and camera) done** (CI green, run 47397505699; PR #13); the game opens on the gym. **Step 4 approved** (owner, 2026-12-04 evening) with ten design follow-ups (`docs/GAME_DESIGN.md` §14.1). Next: Step 5, Kes's rig and animation. |
 
+## Step 4b · the grounded turn, docs (2026-12-05)
+
+- Docs only, no game code. The owner sent two rounds of research screenshots (68 from design chats about Inside, Limbo and Little Nightmares, then 21 from a review of the plan) and answered 12 decisions ("go 4b"), plus a 13th: Kes is a boy.
+- `docs/GAME_DESIGN.md` v3 (the grounded turn):
+  - no fighting, one-hit deaths, no pre-rendered movies;
+  - Kes a boy of about eleven;
+  - creatures beaten only by the world (§5.1, a proposal of four, waiting for the owner);
+  - the story twist as three options (§14.3);
+  - silent shards; Standard/Extended and gesture controls; a near-empty HUD; wordless world moments;
+  - Chapter 1 rewritten without fights.
+- `docs/ROADMAP.md` v6: three short steps before the rig: 4c strip fighting (Extra), 4d camera and look (Max), 4e controls (Extra); Step 5 opens on the boy's rig; Steps 6–15 re-aimed; no pre-rendered cutscenes.
+- `docs/ART_BIBLE.md` v2 and the art skill: cold, rusted, brutalist, no neon or lasers, wet vs dry, grime, creatures without red glows, hidden shards, a child's scale.
+- HANDOFF, DECISIONS (one line each).
+- The plan page in the artifacts tab now holds the docs.
+- Baseline before the change, after `npm ci`: `npm run verify` passed (484 unit tests, 7 golden replays, both levels lint, build). After the edits: `npm run verify` passed again (484 unit tests, 7 golden replays, both levels lint, build).
+
 ## CI on main after the merges (2026-12-05, between Step 4 and Step 5)
 
 - CI runs twice per step: on the PR (green before each merge) and again on `main` after the merge. Both runs on `main` failed, only in browser tests and only from runner speed: run 47341983806 (#12 merged; the live keyboard run and the keyboard jump, fixed by #13) and run 47481444580 (#13 merged; look High's screenshot and the pause-menu walk failed twice, three canvas screenshots passed on retry). Verify, the benchmark and the Android build were green in both; the merges themselves are fine.
