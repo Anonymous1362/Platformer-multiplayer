@@ -1,4 +1,6 @@
-# Cosmic Drift: Roadmap (v6.1, 2026-12-05)
+# Huskfall: Roadmap (v6.2, 2026-12-05)
+
+*Huskfall is the working title (GAME_DESIGN §14.5); the repository and code keep the name Cosmic Drift.*
 
 The owner's order of work after Pass 2B. The spec's owner amendments are in `docs/MASTER_SPEC.md` §0.8–§0.9; status lives in `docs/PROGRESS.md`.
 
@@ -6,7 +8,7 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 **Rhythm (manual mode):** each step ends green in CI and pushed. Then I stop, report, and tell you which effort to set for the next step.
 
 ## Owner direction (2026-12-05: the grounded turn)
-**The game is a cinematic 2.5D survival adventure** in the spirit of Inside, Limbo and Little Nightmares: a boy alone on a cold world, no weapon, one-hit deaths, creatures beaten only by the world, real 2.5D sets, silence. The design is **`docs/GAME_DESIGN.md` v3.1**; its §14.2 lists the 13 decisions of 2026-12-05 (no fighting, one-hit deaths, no pre-rendered movies, silent shards, Standard/Extended and gesture controls, Art Bible v2, Kes is a boy, and the rest), and §14.4 the v3.1 changes from the owner's review (room checkpoints, real difficulty, the family-like creatures cut, Kes sheds the suit in the first two minutes). Waiting for the owner: the creatures (GAME_DESIGN §5.1, a menu of seven, pick five), the story twist (§14.3, three options) and the title (§14.5, a shortlist). The feel of those games, never their content.
+**The game is a cinematic 2.5D survival adventure** in the spirit of Inside, Limbo and Little Nightmares: a boy alone on a cold world, no weapon, one-hit deaths, creatures beaten only by the world, real 2.5D sets, silence. The design is **`docs/GAME_DESIGN.md` v3.2**; its §14.2 lists the 13 decisions of 2026-12-05 (no fighting, one-hit deaths, no pre-rendered movies, silent shards, Standard/Extended and gesture controls, Art Bible v2, Kes is a boy, and the rest), and §14.4 the v3.1 changes from the owner's review (room checkpoints, real difficulty, the family-like creatures cut, Kes sheds the suit in the first two minutes). The owner's picks (late evening, v3.2): the Stilt, Glassbloom, the Sampler, the Moored and the Winch (§5.1); the Lure with Kes's own pod tag (§14.3); the title Huskfall (§14.5); checkpoints about 20–45 s apart. The feel of those games, never their content.
 
 **Earlier direction (2026-12-04, spec §0.9):** real 2.5D sets, traps that kill, things to carry and move (GAME_DESIGN v2, Step 3b), and ten follow-ups (GAME_DESIGN §14.1).
 
@@ -48,9 +50,9 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
 | 4 | ✅ **Moves and camera**: walk, run, fixed jump, ledge grab and climb, vault, crouch, roll, ladders and roots, slopes, hard landings and deadly falls; camera zones; the gym; new golden replays (approved 2026-12-04, PR #13; the CI fix PR #14) | **Max** (feel) | No |
-| 4b | ▶ **The grounded turn, docs** (done 2026-12-05): GAME_DESIGN v3, this roadmap v6, Art Bible v2, the art skill, Handoff, Decisions, Progress; the plan page in the artifacts tab holds the docs. **Patch v3.1** (done 2026-12-05 evening, waiting for your OK and three picks): room checkpoints, difficulty rules, Kes sheds the suit, a creature menu, naming rules, new twist options, a title shortlist | Extra | No |
-| 4c | **Strip fighting**: remove the blaster, aim, heat and projectiles from Kes, the Fire input, the HP, shield and heat HUD, and the settings aimMode, shoot, autoFire and damageNumbers; one-hit deaths with the quick restart; the roll becomes the slide; shards become silent; the gym gets light-catching edges on grabbable ledges and an autopilot that waits for the Crawlers; replays re-recorded | Extra | No |
-| 4d | **Camera and look**: first the camera test (1.3×, 1.6×, 2.0×; framing 55% or 60%) and your pick on the phone; then Art Bible v2 in the style tokens and a re-bake of the Kepler slice at that size (a rock spur instead of the island, the cold grade, wet and dry, grime, darker foreground, beacons, adult-made props at a child's scale); the gym re-tinted; stills and a video | **Max** (taste) | No |
+| 4b | ✅ **The grounded turn, docs** (approved 2026-12-05 late evening): GAME_DESIGN v3, this roadmap v6, Art Bible v2, the art skill, Handoff, Decisions, Progress; the plan page in the artifacts tab holds the docs. **Patch v3.1** (2026-12-05 evening): room checkpoints, difficulty rules, Kes sheds the suit, a creature menu, naming rules, new twist options, a title shortlist. **v3.2** (late evening): your picks written in, one key light per room (Art Bible v2.2) | Extra | No |
+| 4c | ▶ **Strip fighting** (next, in a fresh session): remove the blaster, aim, heat and projectiles from Kes, the Fire input, the HP, shield and heat HUD, and the settings aimMode, shoot, autoFire and damageNumbers; one-hit deaths with the quick restart; the roll becomes the slide; shards become silent; the gym gets light-catching edges on grabbable ledges and an autopilot that waits for the Crawlers; replays re-recorded | Extra | No |
+| 4d | **Camera and look**: first the camera test (1.3×, 1.6×, 2.0×; framing 55% or 60%) and your pick on the phone (in the Inside store shots you sent, the boy is about a tenth of the screen height, nearest 1.3×); then Art Bible v2 in the style tokens and a re-bake of the Kepler slice at that size (a rock spur instead of the island, the cold grade, wet and dry, grime, darker foreground, beacons, adult-made props at a child's scale); the gym re-tinted; stills and a video | **Max** (taste) | No |
 | 4e | **Controls**: Standard and Extended; touch Gestures and Buttons; settings; a phone test | Extra | No |
 | 5 | **Kes's rig and animation**: Kes as a boy (GAME_DESIGN §3.0) in the suit's worn dusk liner, with the neck ring and the receiver; the helmet and shell as removable meshes for the pod; the Blender armature with IK, spine, neck and head-look; a 3-clip spike through the whole pipeline (memory and speed measured), stop for your OK; then the first clip set (about 820 frames) with frame events; the engine's animation controller | Max for the rig, then Extra | **Yes** (clip batches) |
 | 6 | **Hands on the world**: push, pull, carry, throw, strain; levers, power cells and sockets, lifts, plates, planks and weak grates, lamps, valves, bollards, ropes and chains; crawlspaces and vents; ORRIN terminals wake machines; a puzzle gym | Extra | No |
@@ -63,10 +65,10 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
 | 11 | **Level pipeline**: sections built in Blender with collision and markers, exported to level files; 15–20 modular kits and a hero prop per room; triggers, scripted sequences and wordless world moments (was 2E); LevelLint reachability and the puzzle skip-bot (was 2F) | **Max** (design), then Extra | No |
-| 12 | **Level 1, First Light** (18–22 min), complete and polished, on grounded sets; the story twist must be picked by then (GAME_DESIGN §14.3) | **Max** | Optional (dressing) |
+| 12 | **Level 1, First Light** (18–22 min), complete and polished, on grounded sets; with the twist's clues from minute one (GAME_DESIGN §14.3) | **Max** | Optional (dressing) |
 | 13 | **Level 2, Glasswood**: the survey colony, its new creature (recommended: the Sampler), glow crystals, the first Echo, a rising-tide escape | **Max** (design) | **Yes** (dressing, bot playtests) |
 | 14 | **Level 3, Wreckfall**: the flooded hull and its creature (recommended: the Moored), the pursuer's first chase through the hull (recommended: the Winch) | **Max** (design) | **Yes** (dressing) |
-| 15 | **Level 4, The Spire**: the twist's reveal and the finale set piece; Chapter 1 polish; demo build 0.1.0; the game's name locked (with a store search) before the store page kit (trailer, screenshots, clips) | **Max** | **Yes** (large audit: bugs, performance, readability) |
+| 15 | **Level 4, The Spire**: the twist's reveal and the finale set piece; Chapter 1 polish; demo build 0.1.0; the name Huskfall locked (with a store search) before the store page kit (trailer, screenshots, clips) | **Max** | **Yes** (large audit: bugs, performance, readability) |
 | — | **Publish the demo:** itch.io (free); Google Play: developer account ($25 once), a closed test with 12 testers for 14 days, then public. | You | — |
 
 ### Phase E: Friends Edition (you and your friends)

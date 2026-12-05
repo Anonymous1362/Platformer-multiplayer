@@ -17,6 +17,7 @@ The authority is **docs/ART_BIBLE.md** (v2, the grounded look B, 2026-12-05; loo
 - **Never smooth clay:** rock is crisp strata, blocks, fracture creases and grit, flat shaded (`craft.ledge`, `craft.crag`); no smooth shading or soft noise blobs.
 - **Nine depth layers** (spec 9.3 asks 5+), each in its own fog and parallax speed (`craft_pass.DEPTH`).
 - **Sets are grounded** (owner, 2026-12-04): cliffs, rock spurs, far structures and fog; never floating islands in the sky (Art Bible §6).
+- **One key light per room** (Art Bible v2.2 §3): mostly cold, dim neutral frames; one main light that shows the way, the threat or the puzzle's key part; colour only in small accents. In a greyscale copy, the brightest area is where the player should look.
 - **Darkness comes from fog between layers**, not a black vignette: far layers sink into cold slate haze (`craft_pass.DEPTH`), mist sheets between layers, a dim Heartstar glowing through.
 
 ## Palette (Art Bible §2)

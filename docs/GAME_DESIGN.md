@@ -1,6 +1,8 @@
-# Cosmic Drift: Game Design v3.1 (Step 4b patch, 2026-12-05)
+# Huskfall: Game Design v3.2 (Step 4b, approved 2026-12-05)
 
-**Status:** v3.1 answers the owner's review of v3 (the evening of 2026-12-05: the owner's notes and 20 screenshots of a Gemini review; §14.4). **Three picks wait for the owner:** the creatures (§5.1, a menu of seven, pick five), the story twist (§14.3, three options) and the title (§14.5). Until the owner picks, the chapter plan (§11) uses the recommended picks. This is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
+*Huskfall is the working title (§14.5); the repository and code keep the name Cosmic Drift.*
+
+**Status:** v3.1 answered the owner's review of v3 (the evening of 2026-12-05: the owner's notes and 20 screenshots of a Gemini review; §14.4). **v3.2 writes in the owner's picks** (late evening, through Gemini's prompt, 5 more screenshots): the five creatures (§5.1), the Lure with Kes's pod tag (§14.3) and the title Huskfall (§14.5). Step 4b is approved. This is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
 
 **Where it comes from:**
 
@@ -26,7 +28,7 @@
 
 ## 0. The game on one page
 
-**Cosmic Drift is a cinematic 2.5D survival adventure.** Kes, a boy of about eleven, wakes alone in a crashed escape pod on a cold crystal world. In the first two minutes he pulls off his cracked helmet and leaves the heavy suit behind. He has no weapon. A faint child's voice on the pod's radio leads him toward a signal spire in the middle of the ruin. Every scene is a real, hand-built 2.5D set. He walks, runs, climbs and hides, pushes a crate, drags a power cell to a dead door, and holds still while something passes. Things live here that want him (the recommended set; the owner picks in §5.1):
+**Huskfall is a cinematic 2.5D survival adventure.** Kes, a boy of about eleven, wakes alone in a crashed escape pod on a cold crystal world. In the first two minutes he pulls off his cracked helmet and leaves the heavy suit behind. He has no weapon. A faint child's voice on the pod's radio leads him toward a signal spire in the middle of the ruin. Every scene is a real, hand-built 2.5D set. He walks, runs, climbs and hides, pushes a crate, drags a power cell to a dead door, and holds still while something passes. Things live here that want him (§5.1):
 
 - a tall, eyeless animal on stilt legs that feels every step through the floor;
 - glassy spores that settle on anything that stands still;
@@ -61,13 +63,14 @@ Kes survives by reading the world and turning it on them. Then it goes quiet, an
 
 - **Gone:** the Follower, the Hands, the Nannies and the Father (they read as a family, and as people-and-jobs names like Little Nightmares'); the Thirty Years twist; checkpoints 5–10 s back; the helmet all game; suit failures.
 - **Added:** room checkpoints; the difficulty rules (§4.6); a creature menu (§5.1) and naming rules (§5.0); three new twist options (§14.3); the pod's receiver and the voice; Kes without the suit (§3.0); cold beats; the chain run; a title shortlist (§14.5).
+- **v3.2:** the owner's picks are written in: the five creatures (§5.1), the Lure with Kes's pod tag (§14.3), the title Huskfall (§14.5), checkpoints about 20–45 s apart, the suit shed in minute two.
 
 **Plain answers to the owner's questions (2026-12-05):**
 
 - *Pre-rendered movies?* Short films rendered in Blender ahead of time and played like videos between levels (v2 planned some, such as the crash). We make none: every story moment happens in the game itself.
 - *"Level 1 opens in the pod"?* The game starts with Kes waking in his smoking escape pod and you have control at once, with no intro film. Level 1 (Step 12) replaces the test map as the start of the game; until then, Step 4d re-grades the test map so it already looks like this.
 - *"Chapter 1 ends in play"?* The chapter ends while you still control Kes (he walks on into the dark, the picture fades), with no film and no "Level complete" screen.
-- *Checkpoints: a few seconds back, or real saves?* (v3.1, the owner was right) Real saves at the start of each challenge. Dying sends you back to the start of the room, puzzle, trap run or chase stage you died in, with everything in it reset, so a three-step room is redone from step one. That is usually 15–45 s of play, never more than about a minute. Getting back in still takes under 1.5 s, and you never re-walk an empty stretch or re-watch a scene. v3's "5–10 s back" made puzzles trivial.
+- *Checkpoints: a few seconds back, or real saves?* (v3.1, the owner was right) Real saves at the start of each challenge. Dying sends you back to the start of the room, puzzle, trap run or chase stage you died in, with everything in it reset, so a three-step room is redone from step one. That is usually 20–45 s of play, never more than about a minute. Getting back in still takes under 1.5 s, and you never re-walk an empty stretch or re-watch a scene. v3's "5–10 s back" made puzzles trivial.
 - *Are checkpoints scripted?* Yes: a level designer places each one by hand at the start of a challenge. They are invisible and never on a timer.
 - *Does he wear the space suit all game?* No (§3.0). He wakes in a damaged suit too big for him; within two minutes the cracked helmet loses its seal, the air outside turns out to be breathable, and he pulls the helmet off and climbs out of the heavy shell. For the rest of the game he is a bare-headed boy in the suit's padded inner layer.
 - *Will it look exactly like Inside, as if I'm playing it?* It will feel like the same family of games: dark, cold and foggy, with real light and materials, a small figure in huge spaces, and almost nothing on screen. It won't be a copy, and it shouldn't be:
@@ -92,7 +95,7 @@ What is ours: the crash on Kepler, the creatures, the story and its twist, every
 | # | Pillar | Means | Test |
 | --- | --- | --- | --- |
 | P1 | **Weight and intent** | Kes moves like a real child: committed jumps, scrambles up ledges, strains at heavy things, stumbles. Every action is animated. Inputs still answer on the next frame. | Blind playtest: "Kes feels real and responsive" ≥ 4/5. Input-to-photon check (spec §20.5). |
-| P2 | **The world kills, fairly** | One hit kills. Every threat telegraphs by sight and sound; deaths are fair; back in under 1.5 s at the start of the room (§2). A hard room costs 2–4 deaths (§4.6). | Every death type has a telegraph ≥ 0.5 s (traps) or ≥ 0.3 s (creatures); time lost per death usually 15–45 s, never over 60 s. |
+| P2 | **The world kills, fairly** | One hit kills. Every threat telegraphs by sight and sound; deaths are fair; back in under 1.5 s at the start of the room (§2). A hard room costs 2–4 deaths (§4.6). | Every death type has a telegraph ≥ 0.5 s (traps) or ≥ 0.3 s (creatures); time lost per death usually 20–45 s, never over 60 s. |
 | P3 | **Hands on the world** | Progress by changing the world: carry, push, pull, throw, power, light, lure. Heavy things and the world's machines are the only weapons. | Every level has ≥ 4 puzzle beats; the skip-bot proves none can be bypassed. |
 | P4 | **Outwit, don't fight** | Each creature has one rule you could explain in a sentence, like a YouTube guide ("it feels the floor: get off the floor"); you learn it, then use it against it. | After one encounter a tester states the rule in one sentence, and finds a way past it and a way to end it without text. |
 | P5 | **Told without words** | World moments and the environment carry the story. No dialogue boxes; ORRIN gives only the stuck hint (a setting); radio voices are rare and subtitled. | No text on screen in play except subtitles and the stuck hint. |
@@ -102,8 +105,8 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 
 **Story changes** (override spec §2 where they disagree):
 
-- **Kes Arden is a boy of about eleven**, the only child aboard the *Lantern*; the crash leaves him alone. The crew's fate stays open in Chapter 1.
-- He doesn't speak in play, except one word: the "Hello?" he says into the pod's radio in the first minute (§11), which the twist can bring back (§14.3).
+- **Kes Arden is a boy of about eleven.** All game he seems to be the only survivor of the *Lantern*'s crash; the twist shows he never was aboard (§14.3). The crew's fate stays open in Chapter 1.
+- He doesn't speak in play, except one word: the "Hello?" he says into the pod's radio in the first minute (§11), which the twist brings back (§14.3).
 - The tone is dark, quiet and sad, not witty. The rest of the cast and the five worlds stay; each later chapter's story is re-told for a boy and a wordless game when that chapter is designed.
 - **Rating:** a child who can die on screen moves the target from E10+ / PEGI 7 to about Teen / PEGI 12–16. Deaths cut to black at the moment of capture, with no blood or gore. The owner decides at release (Pass 7).
 
@@ -116,7 +119,7 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 - **One continuous journey:** Kes walks out of one set into the next, with no menus or loading screens between levels. No two rooms look alike: about 15–20 modular kits are remixed per room, each room with its own light, fog and one hero prop (Art Bible v2).
 - **Sections:** a level is 6–10 sections. Each section is one set (one to four screens wide) with one idea: a traversal beat, a puzzle, a creature, a trap run, or a set piece.
 - **Pacing per level:** quiet arrival → learn the new thing safely → use it under pressure → a set piece → a breath (vista, world moment) → the next idea. At least one world moment per level; never two chases back to back without a breath.
-- **Checkpoints** (hand-placed and invisible, spec §0.8; v3.1): one at the start of each challenge (a puzzle room, a creature encounter, a trap run, each stage of a chase) and one after every world moment and story beat. A death sends Kes back to the start of that challenge with everything in it reset (creatures, objects, doors, timers), so a three-step room is redone from step one. That usually costs 15–45 s of play, never more than about 60 s; you never re-walk an empty stretch or re-watch a scene. Back in control in under 1.5 s. Each checkpoint autosaves and shows the small save icon. Story difficulty adds one in the middle of long rooms.
+- **Checkpoints** (hand-placed and invisible, spec §0.8; v3.1): one at the start of each challenge (a puzzle room, a creature encounter, a trap run, each stage of a chase) and one after every world moment and story beat. A death sends Kes back to the start of that challenge with everything in it reset (creatures, objects, doors, timers), so a three-step room is redone from step one. That usually costs 20–45 s of play, never more than about 60 s; you never re-walk an empty stretch or re-watch a scene. Back in control in under 1.5 s. Each checkpoint autosaves and shows the small save icon. Story difficulty adds one in the middle of long rooms.
 
 ---
 
@@ -125,7 +128,7 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 ### 3.0 Kes
 
 - **A boy of about eleven**, male, about 5.5–6 heads tall, a child's build.
-- **The first two minutes (Level 1, the pod):** he wakes in a damaged child's pressure suit a little too big for him: a rounded helmet with a cracked visor, a heavy outer shell, a small back pack. The visor's seal fails with a hiss. The air outside is cold, damp and breathable. He pulls the helmet off and wriggles out of the shell, which is pinned under the crushed seat, and leaves both in the pod.
+- **The first two minutes (Level 1, the pod):** he wakes in a damaged child's pressure suit a little too big for him: a rounded helmet with a cracked visor, a heavy outer shell, a small back pack. The visor's seal fails with a hiss. The air outside is cold, damp and breathable. He pulls the helmet off and wriggles out of the shell, which is pinned in the crushed cradle, and leaves both in the pod.
 - **The rest of the game (about 98%):** a bare-headed boy with dark, untidy hair, in the suit's padded inner layer: a quilted liner a size too big (the approved dusk colours, §14.1 item 4), sleeves rolled and cinched with straps, the suit's heavy boots, mud to the knees. Two things make him Kes at a glance:
   - **the neck ring:** the steel collar the helmet locked onto stays bolted to the liner around his neck, a thin, worn ring that catches the light;
   - **the receiver:** the pod's handheld radio, clipped to his chest, its short antenna bent. The voice comes through it (§11).
@@ -179,7 +182,7 @@ Rebinding stays. The Fire, Roll and aim inputs go (Step 4c); the Extended inputs
 
 ### 3.3 Camera
 
-- **Distance** (Step 4d test on the owner's phone): 1.3×, 1.6× and 2.0×, so Kes is about 12%, 15% or 19% of the screen height (he is about 10% at 1.0×). The pick becomes the base zoom, and the sets and clips are baked at that size (2.0× needs the sets baked at twice the size).
+- **Distance** (Step 4d test on the owner's phone): 1.3×, 1.6× and 2.0×, so Kes is about 12%, 15% or 19% of the screen height (he is about 10% at 1.0×). The pick becomes the base zoom, and the sets and clips are baked at that size (2.0× needs the sets baked at twice the size). In the Inside store screenshots the owner sent, the boy is small, roughly a tenth of the picture's height, nearest the 1.3× option; the phone test decides.
 - **Framing:** 60% of the view ahead of Kes (built) or 55%, picked in the same test; the walk line sits low (about 70% down the screen).
 - **Depth:** paths look as if they curve into the depth (set art, rails), but play stays on one plane; scripted spots step in and out (§4.4).
 - **Camera zones** per section (level data): follow, locked, a slow rail along a vista, zoom-out for scale, chase framing that keeps the pursuer in shot, takeovers for world moments.
@@ -192,7 +195,7 @@ Rebinding stays. The Fire, Roll and aim inputs go (Step 4c); the Extended inputs
 
 ### 4.1 How creatures notice Kes
 
-Each creature reacts to **one** thing, and the level teaches it safely before it matters. With the recommended set (§5.1; the table changes with the owner's pick):
+Each creature reacts to **one** thing, and the level teaches it safely before it matters. The picked set (§5.1):
 
 | Threat | What it reacts to | What keeps you safe |
 | --- | --- | --- |
@@ -259,7 +262,7 @@ Normal is as hard as those games: you will die, often, and every death teaches y
   - never shown in the game (players give it their own name, as with "the Huddle");
   - not the name of a known game creature. A web search (2026-12-05) found no game creature called the Moored, the Winch, the Sampler or Glassbloom. Mario games have a "Stilt Guy", a cheerful enemy, which is no clash in this genre. Glassbloom is the one made-up word; "the Bloom" is the plain-word alternative.
 
-### 5.1 The creature menu (v3.1: the owner picks five)
+### 5.1 The creatures (picked: Gemini's five)
 
 Seven candidates: Gemini's five (the Stilt changed, see below) and two of mine. Each has one rule a YouTube guide could explain in a sentence, a way past it, and a way the world ends it.
 
@@ -279,9 +282,9 @@ Seven candidates: Gemini's five (the Stilt changed, see below) and two of mine. 
 
 **How many: five for Chapter 1.** Three creatures, one hazard that grows (Glassbloom or the Clutch) and the pursuer. About 90 minutes holds five if each level brings one new threat and then mixes it with the earlier ones. For scale: Inside uses about six or seven threats across its whole game, Limbo about four. The two left over go to the bank for later chapters (each chapter designs its own, §12).
 
-**Recommended: Gemini's five, with the Stilt changed:** the Stilt, Glassbloom, the Sampler, the Moored, the Winch. Each tests something different: where you stand, moving versus keeping still, light and reaction time, distance and rhythm, the chase. Swap in the Clutch for the Moored if you want a pack that is cheaper to build, or the Moth for the Sampler if you want light puzzles with the glow crystal. If the Moth is picked, the small signpost moths (Art Bible §8) become beetles only.
+**Picked by the owner** (2026-12-05, late evening): **the Stilt, Glassbloom, the Sampler, the Moored and the Winch.** Each tests something different: where you stand, moving versus keeping still, light and reaction time, distance and rhythm, the chase. The Stilt keeps its floor sense (above), so it is not the Janitor; its freeze, its 1.5 s pause and its skid are Gemini's. **The Clutch and the Moth go to the bank** for later chapters (§12).
 
-**Where they appear** (recommended set):
+**Where they appear:**
 
 | Level | New | Mixed with |
 | --- | --- | --- |
@@ -510,20 +513,20 @@ Every clip is keyframed in Blender and rendered from the side with the flip-safe
 
 ## 11. Chapter 1: Kepler-186f (replaces spec §3.1–§3.2 for Kepler)
 
-With the recommended picks (the §5.1 five and twist A); the owner's picks may change it.
+With the owner's picks: the §5.1 five and the Lure with Kes's pod tag (§14.3).
 
 | Level | Name | Length | What happens |
 | --- | --- | --- | --- |
 | 1 | **First Light** | 18–22 min | The pod and the suit; the receiver and the voice; the cliffs; the Stilt; the chain run under the dead gate; the fog; Glassbloom in the cracks (detail below). |
-| 2 | **Glasswood** | 20–24 min | The Meridian survey colony the crystal forest has grown through. Inside: the Sampler in the old labs, Glassbloom in the flooded cellars, the first Echo, a rising-tide escape. Outside: the Stilt again, now in the dark. The spire's light blinks above the trees. |
+| 2 | **Glasswood** | 20–24 min | The Meridian survey colony the crystal forest has grown through. Inside: the Sampler in the old labs, empty pods shaped like his with stamped tags, Glassbloom in the flooded cellars, the first Echo, a rising-tide escape. Outside: the Stilt again, now in the dark. The spire's light blinks above the trees. |
 | 3 | **Wreckfall** | 22–25 min | The *Lantern* and older Meridian hulls torn open across a valley: power routing, cable lifts, carts, crushers in the cargo hold; the Moored in the flooded hull; the Sampler over the cargo rails; **the Winch** hunts Kes through the hull, and he escapes through the vents. |
-| 4 | **The Spire** | 10 min + finale | Up the signal spire: every threat mixed; the Winch's last chase; the vents get smaller and all run one way; the twist's reveal (§14.3). Chapter 1 ends in play, in silence. |
+| 4 | **The Spire** | 10 min + finale | Up the signal spire: every threat mixed; the Winch's last chase; the vents get smaller and all run one way; the reveal at the top: the voice's machine, the rack of tags, the empty pod with his number, the board, his own "Hello?" (§14.3). Chapter 1 ends in play, in silence. |
 
 **Level 1, First Light, in sections** (the approved craft scene is section 3; each section starts at a checkpoint):
 
 | # | Section (time) | Beat |
 | --- | --- | --- |
-| 1 | The pod (0–2 min) | Kes wakes in his smoking escape pod in a too-big pressure suit, with no film before it. The pod's radio crackles: a faint child's voice, a few words through static. Kes presses the handset and says "Hello?", the only word he speaks in the game. No answer. The cracked helmet hisses; he pulls it off, breathes the cold air, wriggles out of the pinned shell, unclips the handset (the receiver) and climbs out of the crater (a ledge scramble taught by the set). |
+| 1 | The pod (0–2 min) | Kes wakes in his smoking escape pod in a too-big pressure suit, with no film before it. The camera holds a moment on the hatch plate's stencilled number (a clue, §14.3). The pod's radio crackles: a faint child's voice, a few words through static. Kes presses the handset and says "Hello?", the only word he speaks in the game. No answer. The cracked helmet hisses; he pulls it off, breathes the cold air, wriggles out of the pinned shell, unclips the handset (the receiver) and climbs out of the crater (a ledge scramble taught by the set). |
 | 2 | Crystal shelves (2–4) | Jumps and ledges; a crystal burst kills a small animal first (the trap shows itself); a crumbling ledge. |
 | 3 | The cliff (4–6) | The approved frame on a rock spur (no floating island). Far off, under the wind, a heavy chain drags across stone (the Winch, never seen here). |
 | 4 | The cargo pod (6–9) | The Stilt. Kes meets it safely first: it passes under a ledge he hangs from, feeling the floor. Then on the ground: freeze, or get off the floor onto crates and pipes; a weak grate holds him and breaks under it. |
@@ -615,36 +618,43 @@ The step order is in `docs/ROADMAP.md` (v6).
 | 7 | **Controls:** Standard by default, Extended as an option; touch Gestures by default, Buttons as an option | §3.2; Step 4e |
 | 8 | **Look:** Art Bible v2 now; the Kepler slice re-graded in Step 4d | Art Bible v2; Step 4d |
 | 9 | **Camera:** compare 1.3×, 1.6× and 2.0× on the owner's phone at the start of Step 4d | §3.3 |
-| 10 | **Name:** Cosmic Drift stays the working title; the name is locked before the store page (Step 15) | ROADMAP |
+| 10 | **Name:** Cosmic Drift stays the working title; the name is locked before the store page (Step 15) | ROADMAP; v3.2: the working title is now Huskfall (§14.5) |
 | 11 | **Name search:** approved (Steam, Google Play, itch.io) once there are candidates | ROADMAP "Outside sites" |
 | 12 | **Effort:** 4b Extra, 4c Extra, 4d Max, 4e Extra; ultracode off | ROADMAP |
 | 13 | **Kes is a boy** of about eleven, male, in the spirit of those games' child heroes, with an Inside-like look; replaces "Kes is a man" (Step 1) | §1, §3.0; Art Bible v2 §6; Step 5 |
 
 v3.1 changes #2 (room checkpoints), #4 (three new options), #5 (the menu) and the look in #13 (Kes sheds the suit): §14.4.
 
-### 14.3 The story twist (v3.1: three new options; the owner picks one)
+### 14.3 The story twist (picked: the Lure, with Kes's own pod tag)
 
-**Why v3's options are gone:** C (Thirty Years) turned the chapter into a family drama, and it needed the Father, who is cut. A (the voice that learned Tavi's) and B (two of him) were hard to follow in a game with no words.
+**Picked by the owner** (2026-12-05, late evening, through Gemini's prompt): the Lure with Kes's pod tag. I had advised against the tag, because a tag can over-explain and needs fair clues; this is how it reads with no words and with clues from minute one. B (the Rescue) and v3's options are dropped.
 
-**What makes a twist work in this genre:**
+**What makes a twist work in this genre** (the bar it has to meet):
 
 1. It can be shown in one wordless scene.
 2. It changes the meaning of something you did all game. Inside's ending works because it turns its own main mechanic around.
 3. Its clues are there from the first minutes but only make sense on a replay.
 
-**Honest note:** the bare idea "the signal was a trap" is a known horror trope, and any AI would suggest it. What would make ours studio-level is the execution: the voice is how you navigate, the vents are how you survive, and the one word Kes ever says comes back at the end.
+**What you believe all game:** Kes survived a crash. He wakes in a smoking escape pod, and a faint child's voice on its radio leads him toward the spire, where someone must be alive.
 
-| | A. The Lure (recommended; Gemini's idea, sharpened) | B. The Rescue (mine) | C. Kes's own tag (Gemini's extra) |
-| --- | --- | --- | --- |
-| **What you believe all game** | A faint child's voice on the receiver leads Kes toward the signal spire: someone is alive up there. | Same voice, same spire; and the Winch is the monster of the chapter. | As in A. |
-| **What you find at the end** | The top of the spire is empty. An old Custodian machine plays a 3-second recording of a child's voice on a loop, to draw survivors into the rows of cold pods around the room. Every vent Kes crawled through all chapter opens into this one room. The loop clicks off. Then it plays a new recording: Kes's own "Hello?" from the pod. | As A, and a pod starts closing around Kes. The Winch tears through the wall, rips the pod open and carries him out, gently this time. Under the rust on its flank is the same evacuation stencil as on Kes's escape pod: it was the colony's rescue machine all along, too strong and too broken, and its grip killed what it tried to save. It sets him down at the shuttle pad, beside rows of its earlier "rescues", frozen in their seats, and powers down. | As A, and on the console beside the machine sits Kes's own pod serial tag: he was never rescued from a crash; the facility grew him to test its defences. |
-| **Clues in Chapter 1** | The voice's words and crackle never change; it never reacts to anything; it never gets closer. Small arrows stencilled at vent mouths all point the same way. The Moored wear old receivers on their chests, crackling with the same voice. A child's shoe and a toy lie in the vents. The Sampler's chutes run toward the spire too. | A's clues, plus: the Winch's stencil matches the pod's (seen in minute one); it never smashes pods or the children's things; being caught by it always shows it lifting Kes, never striking him; near its den, figures sit in rows facing the shuttle pad. | A's clues; nothing in play can point to the tag. |
-| **The ending in play** | Kes lets the receiver fall, backs away and climbs out through a window and down a long ladder into the dark. Behind him the spire starts sending his "Hello?" out into the night. He walks on; the picture fades. | Kes stands alone at the edge of the pad by the still machine. He walks on into the dark; the picture fades. | As A, then the tag is shown. |
-| **What it is** | Horror without a word. It turns the two things you relied on (the voice and the vents) against you. | Tragedy with horror: the thing you feared most was trying to help. | A science-fiction reveal. |
-| **What it changes later** | Kes trusts no voice; the spires become the thread through later chapters; why the pods exist stays a mystery to uncover. | The Winch is gone after Chapter 1; the colony's rescue system is a thread to follow. | Who made Kes becomes the main story. |
-| **My view** | The strongest: simple, wordless, planted from minute one, and built on our own mechanics. | Strong and sad, but it asks more of a scene without words. | Explains too much: without text, a tag can't tell the player "grown to test defences", and it makes the crash you just played a lie with no clues for it. I'd leave it out; it's here so you can choose it if you like it. |
+**The reveal** (Level 4, in play, no words):
 
-**Recommendation: A, the Lure.**
+1. The top of the spire is empty. An old Custodian machine plays a 3-second recording of a child's voice on a loop, to draw survivors into the rows of cold pods around the room. Every vent Kes escaped through opens into this room.
+2. Beside the machine hangs a rack of stamped metal tags, one per pod. One pod is empty and open, the same shape as Kes's escape pod. Its tag carries the number stencilled on his pod's hatch, which the game showed close up in minute one. Above it, a worn board has a strip for every room he crossed, each one marked.
+3. The loop clicks off, then plays a new recording: Kes's own "Hello?" from the pod.
+4. Kes lets the receiver fall and climbs out into the dark as the spire sends his voice into the night. Silence; the picture fades.
+
+**What it means (never said):** there was no rescue, and maybe no crash. Kes came from this room. The facility sent him through its rooms to test its defences (the creatures and the traps), then drew him back with the voice. Players work it out from the tag, the empty pod and the board.
+
+**Fair clues in Chapter 1:**
+
+- **Minute one:** the camera holds on the pod's hatch plate (a stencilled number). The pod's inside is a padded cold cradle, not a seat with controls, and there is no ship debris near it: the *Lantern*'s wreck lies far across the valley (Level 3).
+- **The voice:** the same words and crackle every time; it never reacts and never gets closer.
+- **Pods like his:** empty pods of the same shape turn up along the way (the colony labs, the Sampler's chutes), each with a stamped tag; their numbers run close to Kes's.
+- **The course:** each room's door frame carries a small stencilled mark, the same marks as on the board.
+- **The pull:** small arrows at vent mouths all point the same way; the Moored wear receivers that crackle with the same voice; a child's shoe and a toy lie in the vents.
+
+**What it changes later:** who built the facility, and why it tests children against its defences, becomes the main thread. Kes was never aboard the *Lantern*: the spire's signal brought that ship down too, a thread for later. The later chapters and the cast are re-planned around this as each chapter is designed (§12).
 
 ### 14.4 Decisions of 2026-12-05 evening (v3.1)
 
@@ -652,27 +662,25 @@ From the owner's review of v3 and a Gemini review (20 screenshots: the creatures
 
 | # | Decision | State | Where |
 | --- | --- | --- | --- |
-| 1 | **Room checkpoints:** at the start of each room, puzzle, trap run or chase stage; a death resets the room; usually 15–45 s of play, never over about 60 s; back in under 1.5 s (replaces "5–10 s back") | Applied (the owner's note) | §2, §4.5 |
+| 1 | **Room checkpoints:** at the start of each room, puzzle, trap run or chase stage; a death resets the room; usually 20–45 s of play (v3.2: Gemini's 20–45 s), never over about 60 s; back in under 1.5 s (replaces "5–10 s back") | Applied (the owner's note) | §2, §4.5 |
 | 2 | **Difficulty like those games:** timing and thinking, deaths expected, always a way through | Applied (the owner's note) | §4.6, the chain run in §5.2 |
 | 3 | **The Follower, the Hands, the Nannies and the Father are cut** | Applied (the owner's note) | §5.1 |
-| 4 | **The creature menu:** seven candidates, pick five | **The owner picks** (recommended: Gemini's five, the Stilt changed) | §5.1 |
+| 4 | **The creature menu:** seven candidates, pick five | **Picked** (late evening): the Stilt, Glassbloom, the Sampler, the Moored, the Winch; the Clutch and the Moth to the bank | §5.1 |
 | 5 | **Naming:** "the" plus a plain word; no jobs or family; never shown in the game | Applied | §5.0 |
-| 6 | **Story twist:** Thirty Years and v3's other two dropped; three new options | **The owner picks** (recommended: A, the Lure) | §14.3 |
-| 7 | **Kes sheds the helmet and shell in the first two minutes;** the liner, the neck ring and the receiver; ORRIN on the wrist; cold beats replace suit failures | Applied (the owner's question, Gemini's answer); the owner can say no | §3.0, §5.3, Art Bible v2.1 §6 |
-| 8 | **The title:** a shortlist | **The owner picks** | §14.5 |
-| 9 | **The look:** the same family of games, never a copy | Answered | §0 |
+| 6 | **Story twist:** Thirty Years and v3's other two dropped; three new options | **Picked** (late evening): the Lure with Kes's own pod tag | §14.3 |
+| 7 | **Kes sheds the helmet and shell in the first two minutes;** the liner, the neck ring and the receiver; ORRIN on the wrist; cold beats replace suit failures | Applied; confirmed by the owner (late evening) | §3.0, §5.3, Art Bible v2.1 §6 |
+| 8 | **The title:** a shortlist | **Picked** (late evening): Huskfall, the working title; locked at Step 15 | §14.5 |
+| 9 | **The look:** the same family of games, never a copy | Answered; v3.2 adds the one-key-light rule | §0, Art Bible v2.2 §3 |
+| 10 | **The owner's picks** (late evening, through Gemini's prompt and five more screenshots): rows 1, 4, 6, 7 and 8 | **Step 4b approved;** Step 4c next | ROADMAP |
 
-### 14.5 The title (v3.1: a shortlist; the owner picks)
+### 14.5 The title (picked: Huskfall)
 
-| Title | What it means | Web search (2026-12-05) | My view |
-| --- | --- | --- | --- |
-| **Huskfall** (Gemini) | A husk is an empty shell: the suit Kes leaves behind, the empty Moored, the fallen ship | No game by that name found. A 2017 horror game on Steam is called *Husk*. | Distinctive and easy to find in a store; it sounds a little like a fantasy town. |
-| **Small Voice** (mine) | The child's voice on the radio, Kes's one word, and how small he is | No game by that exact name found. An itch.io game is called *Little Voice*. | Quiet and fits twist A; two common words are harder to find in a store search. |
-| Cosmic Drift (working title) | The old space-adventure name | n/a | No longer fits the grounded game. |
+**Picked by the owner** (2026-12-05, late evening): **Huskfall** is the game's working title from now on. A husk is an empty shell: the suit Kes leaves behind, the empty Moored, the empty pod in the spire.
 
-**Recommendation: Huskfall** as the working title now, if you like it. The name is locked at Step 15 after a direct check of Steam, Google Play and itch.io (the code keeps its `cosmic-drift` names either way).
-
+- A web search (2026-12-05) found no game by that name; a 2017 horror game on Steam is called *Husk*. The name is locked at Step 15 after a direct check of Steam, Google Play and itch.io.
+- The docs say Huskfall. The repository, package name, code names, save keys and settings keys stay `cosmic-drift` and `cd`: renaming them would break saves and settings. The title screen changes with Step 9 (UI), the app's name with the store page (Step 15).
+- Dropped: Small Voice, and Cosmic Drift as the game's name.
 
 ---
 
-*v2 (2026-12-04, Step 3b), v3 and v3.1 (2026-12-05, Step 4b and its patch). History in git.*
+*v2 (2026-12-04, Step 3b), v3, v3.1 and v3.2 (2026-12-05, Step 4b, its patch and the owner's picks). History in git.*

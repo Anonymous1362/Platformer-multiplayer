@@ -1,20 +1,20 @@
 # Handoff
 
-State: Pass 2A, Pass 2B and Art & UI B Steps 1–3b are merged (#4–#12). **Step 4, moves and camera, is merged** (#13), and so is the CI fix (#14); `main` is green (run #112: 210 browser tests and the Android build). Issue #1 is closed. **Step 4b, the grounded turn (docs only), and its patch v3.1 are done and waiting for the owner's OK and three picks** (4b is commit 140c0a4 on `ccr-f2221422-h9aasd`, not merged; the patch is on `ccr-383a9378-fga4ab`, which was fast-forwarded onto 140c0a4, so a PR from it carries both). `docs/GAME_DESIGN.md` **v3.1** is the design: it overrides spec Parts I–III where they disagree (spec §0.9). Read it before any gameplay or art work. The plan page in the artifacts tab (https://claude.ai/artifact/KmDR7xJBhWM81gpNZVcYsb, private to the owner) mirrors GAME_DESIGN, ROADMAP and this file; republish it after each step. Manual mode. Ask the owner before using any outside site. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check.
+State: Pass 2A, Pass 2B and Art & UI B Steps 1–3b are merged (#4–#12). **Step 4, moves and camera, is merged** (#13), and so is the CI fix (#14); `main` is green (run #112: 210 browser tests and the Android build). Issue #1 is closed. **Step 4b, the grounded turn (docs only), with its patch v3.1 and the owner's picks (v3.2), is approved** (2026-12-05 late evening) (4b is commit 140c0a4 on `ccr-f2221422-h9aasd`, not merged; the patch is on `ccr-383a9378-fga4ab`, which was fast-forwarded onto 140c0a4, so a PR from it carries both). `docs/GAME_DESIGN.md` **v3.2** is the design (working title **Huskfall**; the repo, package, code names and save keys stay `cosmic-drift`/`cd`): it overrides spec Parts I–III where they disagree (spec §0.9). Read it before any gameplay or art work. The plan page in the artifacts tab (https://claude.ai/artifact/KmDR7xJBhWM81gpNZVcYsb, private to the owner) mirrors GAME_DESIGN, ROADMAP and this file; republish it after each step. Manual mode. Ask the owner before using any outside site. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check.
 
 **Owner review of v3 (2026-12-05 evening; GAME_DESIGN §14.4, v3.1):** the owner's notes plus 20 screenshots of a Gemini review.
 
-1. checkpoints at the start of each room, puzzle, trap run or chase stage; a death resets the room; usually 15–45 s of play, never over about 60 s; back in under 1.5 s (replaces "about 5–10 s back");
+1. checkpoints at the start of each room, puzzle, trap run or chase stage; a death resets the room; usually 20–45 s of play, never over about 60 s; back in under 1.5 s (replaces "about 5–10 s back");
 2. difficulty like those games: timing and thinking, deaths expected, always a way through (§4.6); the owner's chain example is a trap, the chain run (§5.2);
 3. the Follower, the Hands, the Nannies and the Father are cut (they read as a family);
-4. **the owner picks five creatures** from a menu of seven (§5.1). Recommended, Gemini's five: the Stilt (changed to feel floor tremors, because Gemini's blind sound-hunter is Little Nightmares' Janitor), Glassbloom, the Sampler, the Moored, the Winch. Mine: the Clutch, the Moth;
+4. **picked: the Stilt, Glassbloom, the Sampler, the Moored, the Winch** (§5.1; Gemini's five, the Stilt changed to feel floor tremors, because a blind sound-hunter is Little Nightmares' Janitor); the Clutch and the Moth go to the bank;
 5. naming: "the" plus a plain word, no jobs or family, never shown in the game (§5.0);
-6. **the owner picks the twist** (§14.3): A the Lure (recommended), B the Rescue, C Gemini's tag; Thirty Years and v3's other two are dropped;
-7. Kes sheds the helmet and shell in the first two minutes: the liner, the neck ring, the receiver, ORRIN on the wrist cuff; cold beats replace suit failures (from Gemini's answer to the owner's question; the owner can say no);
-8. **the owner picks the title** (§14.5): Huskfall (recommended) or Small Voice; a web search found no game with either name; the direct store check stays at Step 15;
-9. the look: the same family of games, never a copy (§0).
+6. **picked: the Lure with Kes's own pod tag** (§14.3): the empty spire, the looped voice, the rack of tags, the empty pod with his hatch number, the board of his rooms, his own "Hello?"; clues from minute one; Kes was never aboard the *Lantern*;
+7. Kes sheds the helmet and shell in the first two minutes: the liner, the neck ring, the receiver, ORRIN on the wrist cuff; cold beats replace suit failures (confirmed by the owner);
+8. **picked: Huskfall** (§14.5), the working title in the docs; a web search found no game by that name; the direct store check and the lock come at Step 15; the title screen changes at Step 9;
+9. the look: the same family of games, never a copy (§0); v3.2 adds Art Bible v2.2's one key light per room (mostly cold neutral frames, small colour accents, no single bright garment on Kes).
 
-Until the picks come in, GAME_DESIGN §11 (Chapter 1) uses the recommended ones.
+The picks came late in the evening through Gemini's prompt (5 more screenshots, with Gemini's 8.5/10 scores, taken as opinion: nothing is built yet).
 
 **Owner decisions (2026-12-05, "go 4b"; GAME_DESIGN §14.2):** after two rounds of research screenshots (68 from the owner's design chats, 21 from a review of the plan):
 
@@ -34,7 +34,7 @@ Until the picks come in, GAME_DESIGN §11 (Chapter 1) uses the recommended ones.
 
 The feel of Inside, Limbo and Little Nightmares, never their content: no creature that does one of their signature things.
 
-**Next: Step 4c, strip fighting** (Extra), in a fresh session, after the owner's OK on 4b and v3.1 (the picks can come later; 4c doesn't depend on them). The restart in 4c goes to the latest checkpoint; the room reset comes with Step 8. Then 4d (camera and look, Max), 4e (controls, Extra), then Step 5 (the rig) opens straight on the boy's rig and the 3-clip spike. Each step stops for the owner's OK.
+**Next: Step 4c, strip fighting** (Extra), in a fresh session; the owner said to go ("proceed straight into Step 4c"). The restart in 4c goes to the latest checkpoint; the room reset comes with Step 8. Then 4d (camera and look, Max), 4e (controls, Extra), then Step 5 (the rig) opens straight on the boy's rig and the 3-clip spike. Each step stops for the owner's OK.
 
 - **4c starting points:**
   - Fighting: `src/core/combat/` (Projectiles, Raycast, Weapons), `src/core/enemies/Enemies.ts` (`damageEnemy`).
@@ -49,7 +49,7 @@ The feel of Inside, Limbo and Little Nightmares, never their content: no creatur
   - Style values live in `src/theme/style-tokens.json`; evidence comes from `npm run art:proof`.
   - The camera test is a gym option; the slice is baked at the picked size.
 
-**Superseded (2026-12-05):** the earlier open question about gesture controls (now Step 4e); "Step 5 opens with the camera test" (now Step 4d); the Stalker, Crawler, Seeker, Lurker and Mite designs; Kes as a man. In the evening (v3.1): the Follower, the Hands, the Nannies and the Father; checkpoints 5–10 s back; Kes in the helmet all game; suit failures; v3's three twists; Level 4 "Drive Bay" (now "The Spire").
+**Superseded (2026-12-05):** the earlier open question about gesture controls (now Step 4e); "Step 5 opens with the camera test" (now Step 4d); the Stalker, Crawler, Seeker, Lurker and Mite designs; Kes as a man. In the evening (v3.1): the Follower, the Hands, the Nannies and the Father; checkpoints 5–10 s back; Kes in the helmet all game; suit failures; v3's three twists; Level 4 "Drive Bay" (now "The Spire"). Late evening (v3.2): Cosmic Drift as the game's name (now Huskfall), the Rescue twist, Small Voice, the Clutch and the Moth for Chapter 1 (banked).
 
 What Step 4 added:
 
