@@ -155,3 +155,7 @@
 - 2026-12-05 (owner, late evening): Checkpoints usually 20–45 s of play apart (was 15–45); Kes sheds the suit in the first two minutes, confirmed.
 - 2026-12-05 (Art Bible v2.2, from Gemini's look notes): one key light per room, mostly cold neutral frames, small colour accents; no single bright garment on Kes. Gemini's scores (8.5/10) are opinion on an unbuilt plan and change nothing.
 - 2026-12-05 (owner, late evening): Step 4b approved; Step 4c next.
+- 2026-12-05 (owner, night; GAME_DESIGN v3.3): Checkpoints like Inside: right before each danger and at the start of each puzzle room; most deaths cost 5–15 s, a puzzle room up to about 45 s (replaces 20–45 s).
+- 2026-12-05 (owner, night): Fair timing windows (GAME_DESIGN §4.6): a gap you must use ≥ 1.0 s on Normal (usually 1.5–3 s), a reaction ≥ 0.8 s with cover within about 2 tiles, creature warnings ≥ 0.6 s, trap warnings ≥ 0.5 s. Glassbloom warns at 1.5 s and locks at 3 s (was 1.8 s); the Moored wind up 0.8 s and pull back 2 s; the Winch's hook sticks 2 s; the Sampler focuses 1.0 s; the Stilt skids about 1 s.
+- 2026-12-05 (owner, night): The camera feels handheld, like Inside: idle drift, soft follow, push-ins at story moments, small earned shakes; Shake scales them, Reduce motion turns them off (GAME_DESIGN §3.3, Step 4d).
+- 2026-12-05 (owner question, night): Movement stays left and right with scripted depth spots (already decided 2026-12-04, GAME_DESIGN §4.4); no free depth movement like Little Nightmares.
