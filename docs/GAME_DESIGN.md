@@ -1,6 +1,6 @@
-# Cosmic Drift: Game Design v3 (Step 4b, 2026-12-05)
+# Cosmic Drift: Game Design v3.1 (Step 4b patch, 2026-12-05)
 
-**Status:** v3 writes in the owner's decisions of 2026-12-05 (§14.2). Two parts wait for the owner: the creatures (§5.1, a proposal, because the owner turned down the earlier names and behaviours) and the story twist (§14.3, three options to pick from before Step 12). It is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
+**Status:** v3.1 answers the owner's review of v3 (the evening of 2026-12-05: the owner's notes and 20 screenshots of a Gemini review; §14.4). **Three picks wait for the owner:** the creatures (§5.1, a menu of seven, pick five), the story twist (§14.3, three options) and the title (§14.5). Until the owner picks, the chapter plan (§11) uses the recommended picks. This is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
 
 **Where it comes from:**
 
@@ -12,23 +12,31 @@
   - silent secrets instead of a shop;
   - Inside-like controls with an Extended option;
   - a colder, grounded look.
+- **2026-12-05, evening (v3.1):** the owner's review of v3 and a Gemini review:
+  - checkpoints at the start of each room, not a few seconds back;
+  - real difficulty: timing and thinking, and you die;
+  - creatures that are separate kinds of thing, not a family, each with a rule a YouTube guide could explain;
+  - a twist that isn't a family drama;
+  - Kes takes off the space suit early;
+  - names that aren't AI-sounding.
 
-**The rule for every idea:** the feel of those games (mood, weight, restraint, fairness), never their content. No character, creature, level, story beat or picture of theirs, and no creature that does the signature thing of one of theirs (a spider that cocoons, a parasite that walks you, a figure that moves only when unlit, a pale girl in water).
+**The rule for every idea:** the feel of those games (mood, weight, restraint, fairness), never their content. No character, creature, level, story beat or picture of theirs, and no creature that does the signature thing of one of theirs (a spider that cocoons, a parasite that walks you, a figure that moves only when unlit, a pale girl in water, a blind long-armed thing that hunts by sound).
 
 ---
 
 ## 0. The game on one page
 
-**Cosmic Drift is a cinematic 2.5D survival adventure.** Kes, a boy of about eleven, wakes alone in a crashed escape pod on a cold crystal world. He has no weapon. Every scene is a real, hand-built 2.5D set. He walks, runs, climbs and hides, pushes a crate, drags a power cell to a dead door, and holds still while something passes. Things live here that want him:
+**Cosmic Drift is a cinematic 2.5D survival adventure.** Kes, a boy of about eleven, wakes alone in a crashed escape pod on a cold crystal world. In the first two minutes he pulls off his cracked helmet and leaves the heavy suit behind. He has no weapon. A faint child's voice on the pod's radio leads him toward a signal spire in the middle of the ruin. Every scene is a real, hand-built 2.5D set. He walks, runs, climbs and hides, pushes a crate, drags a power cell to a dead door, and holds still while something passes. Things live here that want him (the recommended set; the owner picks in §5.1):
 
-- a pale animal that walks exactly where he walked;
-- long arms under the floor grates that snatch at shadows;
-- the old colony's caretaker machines, still putting children to bed;
-- a man in a salvage suit who keeps calling a child's name.
+- a tall, eyeless animal on stilt legs that feels every step through the floor;
+- glassy spores that settle on anything that stands still;
+- an old crane that takes samples of whatever its light finds;
+- empty pressure suits, still worked by the air in their hoses;
+- a huge salvage machine dragging a hook on a chain, too big to follow him into the vents.
 
 Kes survives by reading the world and turning it on them. Then it goes quiet, and something huge walks through the fog.
 
-**Minute to minute:** read the scene (a threat, a trap, a puzzle) → act (move, carry, push, hide, lure) → survive → see something new → a silent checkpoint saves you. Every few minutes there's a set piece: a chase, a collapse, a world moment.
+**Minute to minute:** read the room (a threat, a trap, a puzzle) → work out the steps → act (move, carry, push, hide, lure) with good timing → survive, or die and redo the room → see something new. A silent checkpoint waits at the start of each room. Every few minutes there's a set piece: a chase, a collapse, a world moment.
 
 **What changes from v2:**
 
@@ -49,12 +57,23 @@ Kes survives by reading the world and turning it on them. Then it goes quiet, an
   - Standard and Extended controls, and gesture touch controls;
   - the colder Art Bible v2.
 
+**What changes from v3 (v3.1):**
+
+- **Gone:** the Follower, the Hands, the Nannies and the Father (they read as a family, and as people-and-jobs names like Little Nightmares'); the Thirty Years twist; checkpoints 5–10 s back; the helmet all game; suit failures.
+- **Added:** room checkpoints; the difficulty rules (§4.6); a creature menu (§5.1) and naming rules (§5.0); three new twist options (§14.3); the pod's receiver and the voice; Kes without the suit (§3.0); cold beats; the chain run; a title shortlist (§14.5).
+
 **Plain answers to the owner's questions (2026-12-05):**
 
 - *Pre-rendered movies?* Short films rendered in Blender ahead of time and played like videos between levels (v2 planned some, such as the crash). We make none: every story moment happens in the game itself.
 - *"Level 1 opens in the pod"?* The game starts with Kes waking in his smoking escape pod and you have control at once, with no intro film. Level 1 (Step 12) replaces the test map as the start of the game; until then, Step 4d re-grades the test map so it already looks like this.
 - *"Chapter 1 ends in play"?* The chapter ends while you still control Kes (he walks on into the dark, the picture fades), with no film and no "Level complete" screen.
-- *Health: 1.5 s or 5–10 s?* Both. Death to control again takes under 1.5 s. You land back at a checkpoint about 5–10 s of play before the spot where you died.
+- *Checkpoints: a few seconds back, or real saves?* (v3.1, the owner was right) Real saves at the start of each challenge. Dying sends you back to the start of the room, puzzle, trap run or chase stage you died in, with everything in it reset, so a three-step room is redone from step one. That is usually 15–45 s of play, never more than about a minute. Getting back in still takes under 1.5 s, and you never re-walk an empty stretch or re-watch a scene. v3's "5–10 s back" made puzzles trivial.
+- *Are checkpoints scripted?* Yes: a level designer places each one by hand at the start of a challenge. They are invisible and never on a timer.
+- *Does he wear the space suit all game?* No (§3.0). He wakes in a damaged suit too big for him; within two minutes the cracked helmet loses its seal, the air outside turns out to be breathable, and he pulls the helmet off and climbs out of the heavy shell. For the rest of the game he is a bare-headed boy in the suit's padded inner layer.
+- *Will it look exactly like Inside, as if I'm playing it?* It will feel like the same family of games: dark, cold and foggy, with real light and materials, a small figure in huge spaces, and almost nothing on screen. It won't be a copy, and it shouldn't be:
+  - copying another game's look exactly is a legal risk and makes a game read as a knock-off; reviewers and awards reward a look of its own;
+  - it is built differently. Inside is real-time 3D (Unity, a team of about 40, six years). We build every set in 3D in Blender and render it into layers that the phone draws with fog, light shafts and rim light (the approved Step 3 proof). Side-on, on a phone, that gets very close to the mood. The differences: lights in a set are baked (only the engine's lights, fog and shafts move), the camera can't swing around in 3D, and the characters are rendered clips. Gemini's "the exact same 3D look" overstates it;
+  - our own look: Kepler's cold crystal light, rusted colony steel, wet rock and fog (Art Bible v2).
 
 ---
 
@@ -73,9 +92,9 @@ What is ours: the crash on Kepler, the creatures, the story and its twist, every
 | # | Pillar | Means | Test |
 | --- | --- | --- | --- |
 | P1 | **Weight and intent** | Kes moves like a real child: committed jumps, scrambles up ledges, strains at heavy things, stumbles. Every action is animated. Inputs still answer on the next frame. | Blind playtest: "Kes feels real and responsive" ≥ 4/5. Input-to-photon check (spec §20.5). |
-| P2 | **The world kills** | One hit kills. Every threat telegraphs by sight and sound; deaths are fair; back in under 1.5 s, about 5–10 s back. A hard room costs 2–4 deaths. | Every death type has a telegraph ≥ 0.5 s (traps) or ≥ 0.3 s (creatures); median time lost per death ≤ 15 s. |
+| P2 | **The world kills, fairly** | One hit kills. Every threat telegraphs by sight and sound; deaths are fair; back in under 1.5 s at the start of the room (§2). A hard room costs 2–4 deaths (§4.6). | Every death type has a telegraph ≥ 0.5 s (traps) or ≥ 0.3 s (creatures); time lost per death usually 15–45 s, never over 60 s. |
 | P3 | **Hands on the world** | Progress by changing the world: carry, push, pull, throw, power, light, lure. Heavy things and the world's machines are the only weapons. | Every level has ≥ 4 puzzle beats; the skip-bot proves none can be bypassed. |
-| P4 | **Outwit, don't fight** | Each creature tests one thing (your path, your shadow, your noise, your size); you learn it, then use it against them. | Every creature has a way past it and a way to end it that a tester finds without text. |
+| P4 | **Outwit, don't fight** | Each creature has one rule you could explain in a sentence, like a YouTube guide ("it feels the floor: get off the floor"); you learn it, then use it against it. | After one encounter a tester states the rule in one sentence, and finds a way past it and a way to end it without text. |
 | P5 | **Told without words** | World moments and the environment carry the story. No dialogue boxes; ORRIN gives only the stuck hint (a setting); radio voices are rare and subtitled. | No text on screen in play except subtitles and the stuck hint. |
 | P6 | **Premium look and sound** | Art Bible v2 (cold, grounded, real 2.5D sets), 90% silence, heavy foley, read at a glance on a phone. | Grayscale and phone-size reviews per level (Art Bible §7). |
 
@@ -83,8 +102,8 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 
 **Story changes** (override spec §2 where they disagree):
 
-- **Kes Arden is a boy of about eleven**, the only child aboard the *Lantern*. Who he is to the crew is set by the twist the owner picks (§14.3).
-- He doesn't speak in play.
+- **Kes Arden is a boy of about eleven**, the only child aboard the *Lantern*; the crash leaves him alone. The crew's fate stays open in Chapter 1.
+- He doesn't speak in play, except one word: the "Hello?" he says into the pod's radio in the first minute (§11), which the twist can bring back (§14.3).
 - The tone is dark, quiet and sad, not witty. The rest of the cast and the five worlds stay; each later chapter's story is re-told for a boy and a wordless game when that chapter is designed.
 - **Rating:** a child who can die on screen moves the target from E10+ / PEGI 7 to about Teen / PEGI 12–16. Deaths cut to black at the moment of capture, with no blood or gore. The owner decides at release (Pass 7).
 
@@ -97,7 +116,7 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 - **One continuous journey:** Kes walks out of one set into the next, with no menus or loading screens between levels. No two rooms look alike: about 15–20 modular kits are remixed per room, each room with its own light, fog and one hero prop (Art Bible v2).
 - **Sections:** a level is 6–10 sections. Each section is one set (one to four screens wide) with one idea: a traversal beat, a puzzle, a creature, a trap run, or a set piece.
 - **Pacing per level:** quiet arrival → learn the new thing safely → use it under pressure → a set piece → a breath (vista, world moment) → the next idea. At least one world moment per level; never two chases back to back without a breath.
-- **Checkpoints** (invisible, spec §0.8): at every section start and before every danger, so a death costs about 5–10 s of play, never more than 30 s. Each one autosaves and shows the small save icon.
+- **Checkpoints** (hand-placed and invisible, spec §0.8; v3.1): one at the start of each challenge (a puzzle room, a creature encounter, a trap run, each stage of a chase) and one after every world moment and story beat. A death sends Kes back to the start of that challenge with everything in it reset (creatures, objects, doors, timers), so a three-step room is redone from step one. That usually costs 15–45 s of play, never more than about 60 s; you never re-walk an empty stretch or re-watch a scene. Back in control in under 1.5 s. Each checkpoint autosaves and shows the small save icon. Story difficulty adds one in the middle of long rooms.
 
 ---
 
@@ -105,9 +124,17 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 
 ### 3.0 Kes
 
-- **A boy of about eleven**, male, about 5.5–6 heads tall, in a child's pressure suit a little too big for him: sleeves cinched with straps, a rounded helmet slightly large for his body, a narrow dim teal visor slit (ORRIN's line), a small back pack. Matte dusk colours, worn and dirty (Art Bible v2 §6).
+- **A boy of about eleven**, male, about 5.5–6 heads tall, a child's build.
+- **The first two minutes (Level 1, the pod):** he wakes in a damaged child's pressure suit a little too big for him: a rounded helmet with a cracked visor, a heavy outer shell, a small back pack. The visor's seal fails with a hiss. The air outside is cold, damp and breathable. He pulls the helmet off and wriggles out of the shell, which is pinned under the crushed seat, and leaves both in the pod.
+- **The rest of the game (about 98%):** a bare-headed boy with dark, untidy hair, in the suit's padded inner layer: a quilted liner a size too big (the approved dusk colours, §14.1 item 4), sleeves rolled and cinched with straps, the suit's heavy boots, mud to the knees. Two things make him Kes at a glance:
+  - **the neck ring:** the steel collar the helmet locked onto stays bolted to the liner around his neck, a thin, worn ring that catches the light;
+  - **the receiver:** the pod's handheld radio, clipped to his chest, its short antenna bent. The voice comes through it (§11).
+- **ORRIN** moves from the visor to the liner's wrist cuff: a dim teal line that flickers at story moments and gives the stuck hint (§6.2).
+- **His face** is simple but present (eyes and brows read in close world-moment shots), never a blank mask.
+- **Not borrowed:** no single bright garment (such as a red shirt or a yellow raincoat), no hood, no glowing eyes.
 - His size is a mechanic: he fits crawlspaces, vents, lockers and the gaps under beds and machines that adults and big creatures can't; heavy things are heavy for him (strain).
 - **In the simulation nothing changes:** Kes keeps his 104 u collider and every Step 4 number. The world is drawn at a child's scale instead: 1 m = 74 u (Kes ≈ 1.4 m), so adult-made things (doors, railings, crates, machines) are drawn about 1.3× bigger than before and the world feels big around him.
+- **The rig (Step 5):** one boy rig. The helmet and the outer shell are separate meshes on the same armature, shown only in the pod, so the opening needs no second rig.
 
 ### 3.1 Moves (replaces spec §4.1; tile = 64 u, Kes is 104 u tall, 1 m = 74 u)
 
@@ -125,7 +152,7 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 | Climb | Up/Down on ladders, roots, chains, ropes | Up 120 u/s, down 180 u/s; Jump leaps off sideways | |
 | Push and pull | Walk into a crate to push; hold Grab to pull | Light 90 u/s, heavy 55 u/s; heavy ones take a 1.2–1.8 s strain first (Kes trembles and digs in) | No jumping while gripping. Dragging is loud (400 u). |
 | Carry and throw | Grab at a small object (power cell, glow crystal, canister, scrap) | Pick up 0.35 s; carry-run 230 u/s; jump height 60% | Grab again puts it down; letting go while moving throws it (about 420 u arc). The slide drops it. |
-| Use | Grab at a lever, valve, door, bell, terminal | Lever 0.6 s; ORRIN terminal: hold 2 s | The thing glints faintly when Kes can use it (§8.3). |
+| Use | Grab at a lever, valve, door, terminal | Lever 0.6 s; ORRIN terminal: hold 2 s | The thing glints faintly when Kes can use it (§8.3). |
 
 ### 3.2 Controls
 
@@ -165,20 +192,21 @@ Rebinding stays. The Fire, Roll and aim inputs go (Step 4c); the Extended inputs
 
 ### 4.1 How creatures notice Kes
 
-Each creature uses **one** sense, and the level teaches it before it matters:
+Each creature reacts to **one** thing, and the level teaches it safely before it matters. With the recommended set (§5.1; the table changes with the owner's pick):
 
-| Sense | Who | What feeds it | What hides you |
-| --- | --- | --- | --- |
-| Trail | The Follower | Every step Kes takes leaves a trail in time | Water, ropes, cable lifts: anything that breaks the trail |
-| Shadow | The Hands | Kes's shadow moving on a lit grate | Light that throws the shadow elsewhere; darkness |
-| Sound and routine | The Nannies | Running 300 u, landing 500 u, dragging 400 u, a slide on metal 300 u; crouching, walking and hiding make none | Silence, hiding spots, their own bells |
-| Sight (a helmet lamp) and sound | The Father | Being in his lamp's light, or noise | Darkness, spaces too small for him |
+| Threat | What it reacts to | What keeps you safe |
+| --- | --- | --- |
+| The Stilt | Tremors in the floor it stands on: running, landing, dragging, a dropped weight. Walking and crouching make small tremors it feels only within about 2 m; standing still makes none | Get off its floor (hang from a pipe or ledge, climb a chain, stand on a crate); freeze; crouch-walk at a distance |
+| Glassbloom | Not a sense: anything that stands still in its spore cloud | Keep moving; stop only outside the clouds; steam clears a cloud for a few seconds |
+| The Sampler | Its light: anything that moves in its beam | Stay out of the beam; once it locks on, get under cover within 0.8 s |
+| The Moored | Sight, out to the length of its hose | Stay beyond the hose; pass while it is pulled back |
+| The Winch | Sight and noise, across a whole set | Spaces it can't fit (vents, crawlspaces); its 1.2 s hook window |
 
 ### 4.2 States
 
 - **Patrol:** the routine.
 - **Suspicious:** the creature freezes, its head snaps toward the cue, 1.0–1.5 s. Kes can still slip away.
-- **Alert:** its own tell flares (a lamp swings round, a speaker crackles, a snarl), with a sound sting. No "!" icons.
+- **Alert:** its own tell flares (a lamp swings round, a jaw clicks, gears grind), with a sound sting. No "!" icons.
 - **Pursuit:** frantic; it skids on turns.
 - **Searching** (6 s), then back to patrol.
 
@@ -188,12 +216,12 @@ Each creature uses **one** sense, and the level teaches it before it matters:
 - Doors, hatches and barriers close 0.2–0.3 s ahead of the pursuer.
 - A near miss (escaping within 0.3 s) plays a close-call animation and a breath. Being 0.1 s late is a catch at the ankle: still a death, but the animation shows how close it was.
 - Within 2–3 m the ambience mutes and Kes's breathing rises; a heartbeat plays only in chases.
-- A checkpoint every 10–15 s inside a chase.
+- A chase is 2–4 stages of 15–30 s, with one checkpoint at the start of each stage (§2).
 
 ### 4.4 Depth moves and hiding (§14.1 item 8)
 
 - Kes steps into the depth only at scripted spots: a doorway, a locker, under a bed, a vent mouth, behind a machine. A faint glint marks them the first time.
-- Hiding works against sight and sound, not against the Follower's trail (it walks to where you went in).
+- Hiding works against sight (the Sampler, the Winch). It doesn't work against the Stilt if the hiding spot stands on its floor (it feels him climb in), and Glassbloom's spores drift into hiding spots, so nobody hides long in a cloud.
 - No free movement in depth. Built in Step 7.
 
 ### 4.5 Death and restart (replaces spec §4.3)
@@ -201,30 +229,68 @@ Each creature uses **one** sense, and the level teaches it before it matters:
 | Rule | Value |
 | --- | --- |
 | Damage | None: anything that touches Kes with harm kills him. No bars, no healing. |
-| Death | About 0.8 s for the cause (fall, crush, burst, burn, electric, drown, caught), cut to black at the moment of capture; a 45 ms hit-stop and edge darkening on the lethal impact. |
-| Restart | Back in control in under 1.5 s, at a checkpoint about 5–10 s of play earlier. Creatures and carried objects reset. No "Game Over". |
-| Difficulty | Story: creature windows +25%, checkpoints closer. Normal. Hard: windows −20%. The Assist options (spec §3.4) stay, including invulnerability. |
+| Death | About 0.8 s for the cause (fall, crush, burst, burn, electric, drown, encased, caught), cut to black at the moment of capture; a 45 ms hit-stop and edge darkening on the lethal impact. |
+| Restart | Back in control in under 1.5 s, at the start of the room or challenge he died in (§2), with everything in it reset: creatures, objects, doors, timers. No "Game Over". |
+| Difficulty | Story: creature windows +25%, one extra checkpoint in the middle of long rooms. Normal: as designed. Hard: windows −20%. The Assist options (spec §3.4) stay, including invulnerability. |
+
+### 4.6 Difficulty: hard but fair (v3.1)
+
+Normal is as hard as those games: you will die, often, and every death teaches you something.
+
+- **Timing:** threats and traps move in rhythms with gaps: hooks swinging on chains, a crane's sweep, a lunge and its pull-back, a hook stuck in the floor for 1.2 s. You read the rhythm, wait, then commit; near misses are common (§4.3).
+- **Thinking:** a room takes 2–4 steps (lure the Stilt onto the grate → pull the lever → push the crate under the ledge), and it resets when you die, so you plan the whole sequence and then do it cleanly.
+- **Always a way through:** every creature and trap leaves one (a gap, a vent, a timing window, a thing to drop), but you have to see it and time it. No room is luck.
+- **Combinations:** a level first teaches one threat alone and safely, then mixes it with an earlier one. The Stilt makes you freeze; Glassbloom punishes freezing. In a room with both, you freeze for 1.5 s, then dash to the next safe pocket before the crust takes you at 1.8 s.
+- **Budget:** a hard room costs 2–4 deaths; a level 10–25 on a first play, Normal. No death a tester calls unfair.
+- **The owner's example, the chain run (§5.2):** heavy hooks swing on chains, each on its own delay, with gaps between them. Stop in a gap, crouch under a low swing, go when the next one passes, back off if you misjudge it.
 
 ---
 
 ## 5. Things that try to kill you
 
-### 5.1 Chapter 1 creatures (a proposal: the owner approves or changes these at the Step 4b stop)
+### 5.0 Names: how studios name creatures (v3.1)
 
-The owner turned down the earlier sets: the cocoon and the walking parasite were Limbo's ideas, and the made-up names sounded generic. This set follows four rules:
+- **Little Nightmares** names its creatures with plain words, mostly jobs: the Janitor, the Twin Chefs, the Lady, the Teacher, the Doctor, the Hunter, the Thin Man. v3's names (the Nannies, the Father) sat in that same lane of people and roles. That's why they read as a family, and as theirs.
+- **Limbo and Inside** never name their creatures: there is no text in those games. "The spider", "the dogs" and "the Huddle" are what players and wikis call them.
+- So "the" plus one plain word is normal. What sounds like AI is the opposite: invented fantasy words (a "Voidwraith", a "Gloomfang"). A creature becomes famous for what it does, not for its name.
+- **Our rules:**
+  - the working name is "the" plus one plain word for what it is or does;
+  - no jobs or family roles;
+  - never shown in the game (players give it their own name, as with "the Huddle");
+  - not the name of a known game creature. A web search (2026-12-05) found no game creature called the Moored, the Winch, the Sampler or Glassbloom. Mario games have a "Stilt Guy", a cheerful enemy, which is no clash in this genre. Glassbloom is the one made-up word; "the Bloom" is the plain-word alternative.
 
-- each creature tests one different thing;
-- each uses the fact that Kes is a child;
-- each can be ended or escaped only by the world;
-- names are plain working words for our docs and code, like a studio's (the game never shows a name).
+### 5.1 The creature menu (v3.1: the owner picks five)
 
-| Creature | Look | How it hunts (its tell) | The window | How it ends |
-| --- | --- | --- | --- | --- |
-| **The Follower** (Levels 1–2; code `crawler` until Step 7) | A low, long, pale animal the size of a big dog, too many shoulder joints, no eyes; its head is mostly a wide flat nose pressed to the ground | It never sees or hears Kes. It walks **his exact trail**, step for step, about 6 s behind (3 s once it is excited): it climbs where he climbed and jumps where he jumped. Its snuffling comes along his path; his prints show in the ash. | Stand still and it arrives. Break the trail (water, a rope swing, a cable lift) and it stops at the end and casts about in circles for 3–4 s. | It is four times his weight: lead it over a plank, crust or lift that holds a child and breaks under it. Or start a trap on a timer and walk through just in time: it follows your exact timing a few seconds later, into the trap. |
-| **The Hands** (Levels 1 and 3) | Something lives in the dark under the walkway grates; you only ever see long grey arms | They grab at **moving shadows** on the lit grate, then pull down whatever casts them. A lamp behind Kes throws his shadow ahead of him: the shadow is what they reach for (a twitch, 0.5 s, then the snatch). | Walk when a swinging lamp throws your shadow onto solid floor; kill or turn lamps; cross in darkness (but darkness has its own dangers). | Never killed. Throw a hanging crate's shadow over them and they drag the crate down, jamming the grate; a heavy one tears a hole that becomes a way on. |
-| **The Nannies** (Level 2, the survey colony) | The colony's caretaker machines: tall and thin on a single wheel, long padded arms, a cracked speaker for a face | They still run the evening routine room by room: lights down, a lullaby crackling from the speaker, doors closing. A child out of bed is picked up gently and carried to the crèche, where every bed is already full (small crystal-covered shapes under blankets; nothing more is shown). They don't chase: they cut you off, closing the door ahead and waiting at the end of the corridor. | The lullaby grows as one comes; the speaker crackles before it turns a corner. They hear running and dragging, never walking. They check under beds last. | Never killed: you use their routine. The colony's bells drive them: the bedtime bell sends every Nanny to the crèche for 20 s; the wake bell sends them to the kitchens. A room with its lights off counts as done, and they pass it by. |
-| **The Father** (Level 3, the chase through the wreck) | A man in a heavy Meridian salvage suit, huge next to Kes, a helmet lamp, the faceplate cracked and packed with crystal | He walks the hull calling a child's name through his suit speaker, gently, over and over. He seems to think Kes is that child. Fast in a straight line, slow to turn, and he smashes through crate barricades. His lamp is his sight. | When he loses Kes he stops, calls, and sweeps the lamp (3 s). **He can't follow where a child fits:** vents, crawlspaces, under machines. | Never fought. Being caught means being held and not let go (cut to black as the crystal spreads from his gloves). The chase ends in the set piece the twist sets (§14.3). |
-| The thing in the fog | The titan of the world moment (Art Bible §8) | Never attacks, never fought | — | It is the mystery. |
+Seven candidates: Gemini's five (the Stilt changed, see below) and two of mine. Each has one rule a YouTube guide could explain in a sentence, a way past it, and a way the world ends it.
+
+**Groups:** the chapter's pursuer is always alone. The others come alone, in pairs or in small groups of 2–4, depending on the room. A growth like Glassbloom comes in clusters.
+
+| # | Creature (from) | What it is | Alone or in groups | Its rule, as a guide would say it | How you get past it | How the world ends it | To build |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | **The Stilt** (Gemini, changed) | A gaunt, pale animal on four long stilt legs, eyes covered by fused bone plates; its jointed spine lowers it close to the wet ground when it stalks | Alone or pairs; open ruins and caves | **"It feels the floor. When it's near, get off the floor or freeze."** It senses tremors through its legs. | Freeze: it stops for 1.5 s, clicks its jaw, sniffs inches from Kes and walks on. Or climb onto a crate, a pipe or a chain: off its floor, you don't exist. In a chase it skids on wet mud at sharp turns: 0.4 s to slide under low debris. Throw scrap onto its floor to send it somewhere else. | Lure it onto a weak grate or plank (it holds a child, not the Stilt), or drop a hanging crate on it. | High: a four-legged rig and its AI |
+| 2 | **Glassbloom** (Gemini) | Translucent, rib-like growths hanging from damp cave ceilings, pulsing softly, letting fall pale crystal spores that drift in visible clouds | Clusters of 3–8 on a ceiling; dark caves and cellars | **"Don't stand still under it."** Stay in a spore cloud longer than 1.8 s and a crust creeps up from Kes's boots and locks him in place. | Keep moving; stop only in the safe pockets between clouds; open a steam valve to clear a cloud for a few seconds; a carried glow crystal shows where the clouds are. | Never killed; steam or heat clears it for a while. | Low: growths, particles and a crust effect, no rig |
+| 3 | **The Sampler** (Gemini) | A heavy, oil-streaked crane arm on a ceiling rail, a warm halogen lamp for an eye, hydraulic pincers and a drill: the colony's old specimen machine, still taking samples | Alone, one per corridor (two on parallel rails later) | **"Stay out of its light. If it catches you, you have under a second to get under something."** | It sweeps a narrow beam along the corridor on a rhythm: move while it looks away. When the light touches Kes it whirs and focuses for 0.8 s, then slams down: slide under a steel table or into a gap. | Bait its pincers into exposed live cables to short it out, or cut the power to its rail. | Medium: a machine, no creature rig |
+| 4 | **The Moored** (Gemini) | Old pressure suits, slack and waterlogged, the people long gone from inside (only crystal and dark behind the cracked faceplates). Each is tethered to a wall air valve by a thick hose, and the air in the hose works it. | Groups of 2–3; flooded hulls and pump rooms | **"They can only reach as far as their hose."** | Each lunge has a 0.5 s wind-up (the hose hisses and stiffens), snaps taut at the hose's length, then the air drags the suit back to its valve for 1.0 s: bait a lunge, then pass during the pull-back. In a row of three, time them like swinging hooks. | Shut its wall valve (the suit drops, empty), or make it lunge past a steel bollard so the hose catches and pins it short. | Medium: a simple rig; the hose bends around fixed posts, with no free rope physics |
+| 5 | **The Winch** (Gemini) | A towering, hunched salvage machine of rusted steel, dragging a huge iron grappling hook on a chain that sparks across concrete | Alone: the chapter's pursuer | **"Run when the hook sticks."** It fires its hook at Kes; when it misses, the hook bites into the floor for 1.2 s while its gears grind. | Use the 1.2 s to reach a vent, a crawlspace or a lever. It smashes through wooden walls and barricades, never through steel and never into child-sized spaces. | Not in Chapter 1: you escape it. Its end belongs to the finale (§11, §14.3). | High: a big machine rig and the chase scripting |
+| 6 | **The Clutch** (mine) | Crusted shells the size of a crouching child, lying in a line on cave floors and ledges; they look exactly like the rocks around them until one opens | Lines of 3–6 | **"They wake one after another. Send something through first, or outrun the wave."** When something passes, the nearest snaps after 0.6 s, then the next, like falling dominoes. | Sprint ahead of the wave; or roll or push something heavy through first: each shell snaps at it and stays shut for 5 s. | A crusher, or falling stalactites. | Low to medium: a shell with one snap clip |
+| 7 | **The Moth** (mine) | A pale, heavy, moth-like thing as big as a man, wings like wet paper, living in the dark colony rooms | Alone or pairs; dark rooms | **"It goes for light. Throw your light away, and it follows the light, not you."** | Carrying a glow crystal shows the way but draws it; throw the crystal and it chases the light; cross dark rooms by memory. | Lure it into a lit trap (a crusher under a lamp, a live floor). | Medium: a wing rig and flight |
+
+**Why the Stilt changed:** Gemini's Stilt was blind, hunted by sound and had long limbs. That is the signature of Little Nightmares' Janitor (a blind, long-armed hunter that tracks by sound). Feeling the floor makes its rule new, and it turns Kes's climbing into stealth.
+
+**How many: five for Chapter 1.** Three creatures, one hazard that grows (Glassbloom or the Clutch) and the pursuer. About 90 minutes holds five if each level brings one new threat and then mixes it with the earlier ones. For scale: Inside uses about six or seven threats across its whole game, Limbo about four. The two left over go to the bank for later chapters (each chapter designs its own, §12).
+
+**Recommended: Gemini's five, with the Stilt changed:** the Stilt, Glassbloom, the Sampler, the Moored, the Winch. Each tests something different: where you stand, moving versus keeping still, light and reaction time, distance and rhythm, the chase. Swap in the Clutch for the Moored if you want a pack that is cheaper to build, or the Moth for the Sampler if you want light puzzles with the glow crystal. If the Moth is picked, the small signpost moths (Art Bible §8) become beetles only.
+
+**Where they appear** (recommended set):
+
+| Level | New | Mixed with |
+| --- | --- | --- |
+| 1 | the Stilt, Glassbloom | (the Winch is only heard: a chain dragging far off) |
+| 2 | the Sampler | the Stilt in the dark, Glassbloom in the cellars |
+| 3 | the Moored; the Winch's first chase | the Sampler |
+| 4 | none | all of them; the Winch's last chase and the finale |
+
+**The thing in the fog:** the titan of the world moment (Art Bible §8). It never attacks and is never fought; it is the mystery.
 
 Small dim moths and beetles scatter toward safe paths and hidden things (signposts). The cliff mites stay as ambient life only. **Level 4's finale** is a set piece built around the chosen twist (§11), not a boss fight.
 
@@ -236,20 +302,21 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
 | --- | --- | --- |
 | Crystal burst | Cracks glow, crackle, 0.6 s | Spikes erupt: death |
 | Crumbling ledge | Dust and cracking when stepped on, 0.5 s | Falls away |
-| Weak plank or crust | Creaks under Kes; holds a child, breaks under anything heavier | The Follower's trap |
+| Weak plank, crust or grate | Creaks under Kes; holds a child, breaks under anything heavier | The Stilt's trap |
+| **Chain run** (v3.1, the owner's example) | Heavy hooks swing on chains, each on its own delay; the chain creaks at the top of each swing | Death if a hook hits. Stop in the gaps, crouch under the low swings, go when the next one passes |
 | Falling stalactites | Dust trickle and a shadow, 0.7 s | Death |
 | Arc emitters (Meridian pylons) | A hum rising, white-blue sparks, 0.5 s | An arc between pylons: death. Cut the power. |
 | Steam valves (scalding, on a cycle) | A hiss rising, the pipe shudders, 0.5 s | Death. Time it, block it with a crate, or close the valve. (Replaces v2's laser grid.) |
 | Crusher (mining press) | Hydraulic hiss and a clank, 0.6 s | Death. Crushes creatures too. |
 | Rolling debris | Rumble and dust, then it comes | Death: run, slide into a gap |
-| Steam vent (open) | Hiss and a white puff | A shove only; clears crystal frost |
+| Steam vent (open) | Hiss and a white puff | A shove only; clears Glassbloom's spores for a few seconds |
 | Old Meridian tripwire charges | A wire glints in light | Death; set them off from afar with thrown scrap |
 | Live water | Sparks on the surface | Death; cut the power to cross |
 | Rising crystal tide (chase) | Grinding and a glow below | Death: keep climbing |
 
 ### 5.3 Set pieces
 
-- **Chases:** the Father, a collapsing cliff, a rising tide. A chase camera keeps the danger in shot; the route reads at speed.
+- **Chases:** the Winch, a collapsing cliff, a rising tide. A chase camera keeps the danger in shot; the route reads at speed.
 - **Collapses:** the set changes under you (a bridge falls, a hull section tilts).
 - **World moments** (spec §7.7), wordless:
   - the controls ease and Kes slows;
@@ -257,12 +324,11 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
   - Kes turns his head;
   - the camera eases back and a checkpoint follows.
   
-  Examples: the thing in the fog, the Heartstar flickering, a dead city on the horizon.
-- **Suit failures** (2–3 in Chapter 1):
+  Examples: the thing in the fog, the Heartstar flickering, a dead city on the horizon, the spire's light seen far above the trees.
+- **Cold beats** (2–3 in Chapter 1; v3.1, they replace the suit failures, since he has no suit): in a long dark or wet stretch Kes gets cold:
+  - his breath fogs heavily, and he slows and shivers;
   - the camera goes tight;
-  - the lights flicker;
-  - Kes limps, breathing hard, with a heartbeat;
-  - he must reach a power node or a glow crystal.
+  - he must reach warmth: a steam vent, a lit heater, a power node's glow.
 
 ---
 
@@ -273,26 +339,28 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
 | Element | Use |
 | --- | --- |
 | Power cell (carry) | Plug into sockets: doors, lifts, lamps, bridges, arcs and valves |
-| Crates, light and heavy (push, pull) | Climb to high ledges, block steam, weigh down plates, drop on a path, throw a shadow |
+| Crates, light and heavy (push, pull) | Climb to high ledges, block steam, weigh down plates, drop on a creature, stand on to get off the Stilt's floor |
 | Levers and valves | Doors, lifts, water levels, steam, trap timing |
-| Cable lifts and counterweights | A crate as a counterweight lifts Kes; a lift breaks the Follower's trail |
-| Planks and crust | Hold a child, break under heavier things |
-| Lamps (swing, turn, cut) | Throw shadows away from the Hands, or onto them; light a room for the Nannies' routine |
-| Bells (colony) | Drive the Nannies' routine |
-| Glow crystal (carry) | Light in the dark; its light throws Kes's shadow wherever he carries it |
-| Cables and hanging loads | Pull a release pin to drop a bridge or a load |
+| Cable lifts and counterweights | A crate as a counterweight lifts Kes |
+| Planks, crust and weak grates | Hold a child, break under heavier things (the Stilt's trap) |
+| Lamps and power | Light a dark room; cut the power to the Sampler's rail |
+| Steam valves (open) | Clear Glassbloom's spores for a few seconds; warm Kes in a cold beat |
+| Live cables | Bait the Sampler's pincers into them to short it out |
+| Air valves and bollards | Shut a Moored suit's air (it drops); pin its hose short around a bollard |
+| Glow crystal (carry) | Light in the dark; shows where Glassbloom's clouds drift |
+| Cables and hanging loads | Pull a release pin to drop a bridge or a load (onto the Stilt) |
 | Explosive canisters (throw or drop) | Clear blockages |
-| Scrap (throw) | Noise somewhere else; sets off tripwires |
+| Scrap (throw) | A tremor somewhere else (the Stilt goes there); sets off tripwires |
 | Pressure plates | Held by a crate, a cell, or a creature |
-| ORRIN terminals (hold 2 s) | Wake a dormant machine for a moment: ring a bell, swing a lamp, open a hatch |
-| Ropes | Hang, swing and let go across a gap, climb up or down; break the Follower's trail |
-| Crawlspaces and vents | Only Kes fits |
+| ORRIN terminals (hold 2 s) | Wake a dormant machine for a moment: swing a crane, open a hatch, start a pump |
+| Ropes and chains | Hang, swing and let go across a gap, climb up or down; get off the Stilt's floor |
+| Crawlspaces and vents | Only Kes fits: the escape from the Winch |
 
 ### 6.2 Rules
 
 - At most three elements in a Chapter 1 puzzle; every element visible on the screen where it is needed (no pixel hunting).
 - A puzzle is never solved by movement tricks: the skip-bot in LevelLint tries every route.
-- ORRIN offers a hint after 90 s stuck (the "Hints" setting, spec §0.8), never the answer at once. Otherwise there are no words.
+- ORRIN offers a hint after 90 s stuck (the "Hints" setting, spec §0.8): the line on Kes's wrist pulses and the next useful thing glints; never the answer at once. Otherwise there are no words.
 - Heavy things are the only weapons: a dropped load, a broken plank, a crusher, a jammed grate.
 - Physical objects behave the same every time (deterministic simulation), so replays and co-op stay in sync.
 
@@ -354,13 +422,14 @@ A lethal impact gives a 45 ms hit-stop and edge darkening (§4.5). Close calls g
 
 | Event | VFX |
 | --- | --- |
-| Footsteps and landings | Dust puffs per surface; prints in ash and silt (the Follower's trail); a hard landing throws a dust ring and kicked pebbles |
+| Footsteps and landings | Dust puffs per surface; prints in ash and silt; a hard landing throws a dust ring and kicked pebbles |
 | Slide | A dust or spark trail per surface |
 | Ledge grab | Pebbles crumble from under the hands |
 | Push, pull and strain | Scrape dust and drag marks under the crate; Kes's boots slip a little |
-| Breath | Faint vapour from the helmet's vent in the cold; faster in chases |
+| Breath | Faint vapour from his mouth in the cold; heavy in cold beats; faster in chases |
 | Power | Cables carry a travelling glow from the socket to the machine; doors and lifts vent steam |
 | Traps | Crystal cracks glow before a burst; arcs spark; crushers dust the floor; valves hiss |
+| Creatures | Glassbloom's drifting spore clouds and the crust creeping up from the boots; the Sampler's narrow warm beam with motes in it; the Moored's hoses hissing and stiffening; the Winch's chain sparking on concrete |
 | Explosions | Crystal shatter, sparks, smoke and a light flash (respects the Flashes setting) |
 | Water | Ripples around feet and anything that falls in |
 | Lethal impact | 45 ms hit-stop, edge darkening, cut to black |
@@ -372,13 +441,14 @@ No muzzle flashes, bolts, hit flashes, damage numbers or shield effects.
 
 - **About 90% silence:** wind, a sub-bass drone, room tone, drips.
 - **Music** only at world moments, at vistas, and after a chase you survived (a distant, original melody); never during play otherwise (spec §0.8 #11; §14.1 item 5).
-- **Heavy foley:** boot scuffs per surface, the helmet's breathing, cloth and strap creaks, Kes's small effort sounds when he strains or climbs, a hum rising before a discharge, and silence just before a trap snaps.
+- **Heavy foley:** boot scuffs per surface, his breathing, cloth and strap creaks, Kes's small effort sounds when he strains or climbs, a hum rising before a discharge, and silence just before a trap snaps.
 - **Tension:** ambience mutes near a creature, breathing rises, a heartbeat only in chases.
+- **The voice:** the receiver's crackle and the child's voice, always the same words, faint and close.
 - Every VFX event has a sound. Built in Step 10.
 
 ### 9.3 Star Shard pickup
 
-No burst, no chime, no toast. The shard rests in its hiding place, turning slowly, humming faintly (you can hear it nearby). Kes reaches for it (0.6 s); it dissolves into light that runs up his arm into the suit; one low, soft chord; his visor line flickers once. That's all.
+No burst, no chime, no toast. The shard rests in its hiding place, turning slowly, humming faintly (you can hear it nearby). Kes reaches for it (0.6 s); it dissolves into light that runs up his arm to the wrist cuff; one low, soft chord; ORRIN's line on the cuff flickers once. That's all.
 
 ---
 
@@ -414,7 +484,7 @@ Every clip is keyframed in Blender and rendered from the side with the flip-safe
 - **Idles:** idles breathe and glance around warily.
 - **No sliding feet:** stride length matches speed.
 
-### 10.2 Kes's clip list (first set, about 650 frames)
+### 10.2 Kes's clip list (first set, about 820 frames)
 
 | Group | Clips (frames at 24 fps) |
 | --- | --- |
@@ -423,10 +493,10 @@ Every clip is keyframed in Blender and rendered from the side with the flip-safe
 | Air | jump take-off (4), rise (6), apex (6), fall loop (8), land soft (6), land hard (14) |
 | Ledges | grab (4), hang (24), shimmy (16), scramble up (16), vault (8), drop (4) |
 | Climb | ladder, root or rope up and down (16), rope swing (16), jump off (6) |
-| Hands | push (24), pull (24), strain (30), pick up (8), carry idle (24), carry walk (24), carry run (18), throw (10), put down (8), lever (14), terminal (48), bell (16) |
+| Hands | push (24), pull (24), strain (30), pick up (8), carry idle (24), carry walk (24), carry run (18), throw (10), put down (8), lever (14), terminal (48), valve wheel (16) |
 | Slide and hide | slide (10), hide in (10), hidden idle (24), hide out (10), crawl (20) |
-| Close calls and deaths | near miss (12); deaths: fall (20), crush (12), burst (16), burn (16), electric (24), drown (24), caught (by the creature's clip, ends in a cut to black) |
-| Story | reach for a shard (14), look up at the titan (48), radio (36) |
+| Close calls and deaths | near miss (12); deaths: fall (20), crush (12), burst (16), burn (16), electric (24), drown (24), encased (30), caught (by the creature's clip, ends in a cut to black) |
+| Story | reach for a shard (14), look up at the titan (48), listen to the receiver (36); in the pod only, with the suit meshes: wake (48), "Hello?" into the handset (24), pull off the helmet (30), climb out of the shell (40) |
 
 **Events** baked in the atlas metadata: `footstep_L`, `footstep_R`, `hand_grab`, `scuff`, `land_impact`, `strain_peak`. They drive sounds, prints and VFX.
 
@@ -434,31 +504,33 @@ Every clip is keyframed in Blender and rendered from the side with the flip-safe
 
 - An animation controller per character: a state machine over clips, short crossfades (2–3 frames), playback speed matched to movement.
 - The simulation stays the truth: clips never move Kes; their timing matches the simulation's moves (a climb lasts 0.55 s in both).
-- Creatures the same way: the Follower, the Hands, the Nannies, the Father (each built in the step that brings it).
+- Creatures the same way: the five picked in §5.1 (each built in the step that brings it).
 
 ---
 
 ## 11. Chapter 1: Kepler-186f (replaces spec §3.1–§3.2 for Kepler)
 
+With the recommended picks (the §5.1 five and twist A); the owner's picks may change it.
+
 | Level | Name | Length | What happens |
 | --- | --- | --- | --- |
-| 1 | **First Light** | 18–22 min | The crash and the cliffs; the Follower; the Hands under the survey gate (detail below). |
-| 2 | **Glasswood** | 20–24 min | The Meridian survey colony the crystal forest has grown through. Inside: the Nannies and their bells, dark rooms lit only by glow crystals, the first Echo, a rising-tide escape. Outside: the Follower again, now in the dark. Ends at the edge of the *Lantern*'s debris field. |
-| 3 | **Wreckfall** | 22–25 min | The *Lantern* torn open across a valley: power routing, cable lifts, carts, crushers in the cargo hold; the Hands under the cargo grates; **the Father** hunts Kes through the hull. Bram's part depends on the twist (§14.3). |
-| 4 | **Drive Bay** | 10 min + finale | Into the drive bay; the twist's reveal; a three-part escape set piece (no fight); Chapter 1 ends in play, in silence. |
+| 1 | **First Light** | 18–22 min | The pod and the suit; the receiver and the voice; the cliffs; the Stilt; the chain run under the dead gate; the fog; Glassbloom in the cracks (detail below). |
+| 2 | **Glasswood** | 20–24 min | The Meridian survey colony the crystal forest has grown through. Inside: the Sampler in the old labs, Glassbloom in the flooded cellars, the first Echo, a rising-tide escape. Outside: the Stilt again, now in the dark. The spire's light blinks above the trees. |
+| 3 | **Wreckfall** | 22–25 min | The *Lantern* and older Meridian hulls torn open across a valley: power routing, cable lifts, carts, crushers in the cargo hold; the Moored in the flooded hull; the Sampler over the cargo rails; **the Winch** hunts Kes through the hull, and he escapes through the vents. |
+| 4 | **The Spire** | 10 min + finale | Up the signal spire: every threat mixed; the Winch's last chase; the vents get smaller and all run one way; the twist's reveal (§14.3). Chapter 1 ends in play, in silence. |
 
-**Level 1, First Light, in sections** (the approved craft scene is section 3):
+**Level 1, First Light, in sections** (the approved craft scene is section 3; each section starts at a checkpoint):
 
 | # | Section (time) | Beat |
 | --- | --- | --- |
-| 1 | The pod (0–2 min) | Kes wakes in his smoking escape pod, with no film before it. The visor line flickers on. He climbs out of the crater (a ledge scramble taught by the set). |
+| 1 | The pod (0–2 min) | Kes wakes in his smoking escape pod in a too-big pressure suit, with no film before it. The pod's radio crackles: a faint child's voice, a few words through static. Kes presses the handset and says "Hello?", the only word he speaks in the game. No answer. The cracked helmet hisses; he pulls it off, breathes the cold air, wriggles out of the pinned shell, unclips the handset (the receiver) and climbs out of the crater (a ledge scramble taught by the set). |
 | 2 | Crystal shelves (2–4) | Jumps and ledges; a crystal burst kills a small animal first (the trap shows itself); a crumbling ledge. |
-| 3 | The cliff (4–6) | The approved frame on a rock spur (no floating island). Far behind, something pale sniffs at the crater, at his prints. |
-| 4 | The cargo pod (6–9) | The Follower arrives on his trail. Kes learns it by running: it comes exactly the way he came. A plank bridge holds him and breaks under it. |
-| 5 | Dead gate (9–12) | The survey gate has no power: carry a power cell from the wreck to the socket across a walkway of grates, with a lamp swinging on a chain behind; the Hands reach for his shadow. |
+| 3 | The cliff (4–6) | The approved frame on a rock spur (no floating island). Far off, under the wind, a heavy chain drags across stone (the Winch, never seen here). |
+| 4 | The cargo pod (6–9) | The Stilt. Kes meets it safely first: it passes under a ledge he hangs from, feeling the floor. Then on the ground: freeze, or get off the floor onto crates and pipes; a weak grate holds him and breaks under it. |
+| 5 | Dead gate (9–12) | The survey gate has no power: carry a power cell from the wreck to the socket across the Stilt's ground, crate to pipe to crate; under the gate, the chain run. The voice again, the same words, the same crackle. |
 | 6 | The fog (12–14) | Wordless world moment: Kes slows, the camera pulls wide, the titan crosses the fog. A long descent by roots. |
-| 7 | The cracks (14–17) | Darkness; a glow crystal to carry (and the shadow it throws); a suit-failure beat; the Follower again, broken off with a rope swing. |
-| 8 | The fall (17–20) | The cliff path collapses: a chase by falling rock; a leap to the colony door. The radio crackles: a voice says his name. Fade. |
+| 7 | The cracks (14–17) | Darkness; a glow crystal shows Glassbloom's drifting clouds; keep moving; a steam valve clears a cloud; a cold beat; then one room with Glassbloom and the Stilt together. |
+| 8 | The fall (17–20) | The cliff path collapses: a chase by falling rock; a leap to the colony fence. Far above the trees, a thin spire with a slow blinking light; the receiver crackles with the voice. Kes walks on toward it. |
 
 **Grounded sets:** the slice's floating island becomes a rock spur (Step 4d). **Secrets in Level 1:** four Star Shards (a side cave under the catwalk, the end of a risky ledge, inside the survey gate's hut, behind the crashed pod). Echo 1 is in Level 2.
 
@@ -473,7 +545,7 @@ Every clip is keyframed in Blender and rendered from the side with the flip-safe
 | Aether-V | **Lattice boots** (short magnetic steps in wind and light) | Wind, light beams | The Choir Stairs climb, the Aether Archon (grounded equivalents of floating stones, §14.1 item 3) |
 | Obsidian Core | **ORRIN's light** (powers Aurai machines) | Polarity zones, zero-G chambers | The prison spire, the Hollow Crown |
 
-Each chapter's creatures are designed with that chapter, by the §5.1 rules, with no fights. The story is re-told for a boy and a wordless game, around the twist the owner picks.
+Each chapter's creatures are designed with that chapter, by the §5.0 and §5.1 rules, with no fights; the two Chapter 1 candidates not picked go to that bank first. The story is re-told for a boy and a wordless game, around the twist the owner picks.
 
 ---
 
@@ -485,10 +557,10 @@ Each chapter's creatures are designed with that chapter, by the §5.1 rules, wit
     - one-hit deaths with the quick restart (Step 4c);
     - the slide (Step 4c);
     - pushable and carryable bodies (Step 6);
-    - creature senses (trail, shadow, sound, lamp sight) and the AI states (Step 7);
+    - creature senses (floor tremor, stillness, light beams, hose reach, sight) and the AI states (Step 7);
     - hiding spots (Step 7);
     - traps as timed or sensor machines (Step 8);
-    - checkpoints and respawn (Step 8).
+    - room checkpoints and the room reset (Step 8).
   
   Still deterministic at 60 Hz; golden replays re-recorded when moves change.
 - **Input:** the Shoot bit (`1 << 2`) and AimManual stay unused so the replay layout keeps its meaning; Control style and Touch mode settings (Step 4e).
@@ -522,10 +594,10 @@ The step order is in `docs/ROADMAP.md` (v6).
 | 1 | The engine stays (Phaser 4, the deterministic simulation, web and Android); Blender stays the art tool | Stands |
 | 2 | Camera distance tried, then locked | Stands; the test moves to Step 4d (1.3×, 1.6×, 2.0×) |
 | 3 | Grounded sets, no floating sky islands | Stands; the slice's island goes in Step 4d |
-| 4 | Kes's suit: the dusk colours, matte, nothing white or gold | Stands, on the boy's suit |
+| 4 | Kes's suit: the dusk colours, matte, nothing white or gold | Stands, on the boy's liner (v3.1) |
 | 5 | Music mostly ambience and drones | Stands, stricter (§9.2) |
 | 6 | ORRIN talks less | Stronger: only the stuck hint (P5) |
-| 7 | A story twist of our own, three options | Stands: §14.3, picked before Step 12 |
+| 7 | A story twist of our own, three options | Stands: §14.3 (new options in v3.1) |
 | 8 | Depth moves only at scripted spots | Stands (§4.4) |
 | 9 | Ropes in the Chapter 1 kit | Stands |
 | 10 | CC0 props and textures later, a batch at a time with the owner's OK | Stands |
@@ -548,20 +620,59 @@ The step order is in `docs/ROADMAP.md` (v6).
 | 12 | **Effort:** 4b Extra, 4c Extra, 4d Max, 4e Extra; ultracode off | ROADMAP |
 | 13 | **Kes is a boy** of about eleven, male, in the spirit of those games' child heroes, with an Inside-like look; replaces "Kes is a man" (Step 1) | §1, §3.0; Art Bible v2 §6; Step 5 |
 
-### 14.3 The story twist: three options (the owner picks one before Step 12)
+v3.1 changes #2 (room checkpoints), #4 (three new options), #5 (the menu) and the look in #13 (Kes sheds the suit): §14.4.
 
-None of these touch the Aurai core idea, which the owner found predictable. Each one changes how earlier scenes read, and each is planted with fair clues in Chapter 1 and revealed at its end.
+### 14.3 The story twist (v3.1: three new options; the owner picks one)
 
-| | A. The voice on the radio | B. Two of him | C. Thirty years |
+**Why v3's options are gone:** C (Thirty Years) turned the chapter into a family drama, and it needed the Father, who is cut. A (the voice that learned Tavi's) and B (two of him) were hard to follow in a game with no words.
+
+**What makes a twist work in this genre:**
+
+1. It can be shown in one wordless scene.
+2. It changes the meaning of something you did all game. Inside's ending works because it turns its own main mechanic around.
+3. Its clues are there from the first minutes but only make sense on a replay.
+
+**Honest note:** the bare idea "the signal was a trap" is a known horror trope, and any AI would suggest it. What would make ours studio-level is the execution: the voice is how you navigate, the vents are how you survive, and the one word Kes ever says comes back at the end.
+
+| | A. The Lure (recommended; Gemini's idea, sharpened) | B. The Rescue (mine) | C. Kes's own tag (Gemini's extra) |
 | --- | --- | --- | --- |
-| **The twist** | Tavi died in the crash. The voice on Kes's radio, the only friendly words in the chapter, is something in the wreck that learned her voice from the ship's recorder. | Kes is the *Lantern*'s cargo. The courier's secret delivery was a child grown by Meridian, and Kes is one of two. | The crash was thirty years ago. Kes slept all that time in the pod's cold sleep. The Father is Bram, who survived alone, built himself a salvage suit and has been searching for the boy ever since. |
-| **Clues in Chapter 1** | Her lines repeat with the exact same crackle. She never reacts to what just happened. Something finds Kes soon after each message. The Father goes quiet whenever the radio speaks. | The colony's Nannies scan him once and let him go. His suit's back plate carries a cargo code, not a name. Old Custodian doors open for him alone. In Level 1 he finds a crate lined with child-shaped foam, empty. | Rust and crystal have grown through a "fresh" wreck. The pod's display shows a number nobody explains (10,957). The dead crew wear the *Lantern*'s patches. The Father's suit is home-made from *Lantern* parts. |
-| **The reveal** | Kes reaches the bridge. Tavi is in her seat under a skin of crystal dust, long dead. The radio on her chest is still talking, and then her voice speaks from the dark behind him. Kes switches his radio off. | In the drive bay's cradle a second boy sleeps in a tank, identical to Kes, and the cradle is labelled for one. As the lights come on, the other boy opens his eyes. | Kes is caught at last. The Father lets go, opens his faceplate: an old man, Bram. He turns the pod's display toward Kes: 10,957 days. Then the crystal finishes taking him. |
-| **What it is** | Horror. Trust nothing that speaks. | Identity and dread. Which one was ordered? | Tragedy with horror. Every chase scene changes in memory. |
-| **What it changes** | Tavi's role in later chapters; a mimic becomes a recurring threat; the radio becomes a danger. | Meridian comes for "its delivery"; the second boy becomes a thread through every chapter. | The whole later story starts thirty years on: the Drift is old, the colonies changed, the crew mostly gone. |
+| **What you believe all game** | A faint child's voice on the receiver leads Kes toward the signal spire: someone is alive up there. | Same voice, same spire; and the Winch is the monster of the chapter. | As in A. |
+| **What you find at the end** | The top of the spire is empty. An old Custodian machine plays a 3-second recording of a child's voice on a loop, to draw survivors into the rows of cold pods around the room. Every vent Kes crawled through all chapter opens into this one room. The loop clicks off. Then it plays a new recording: Kes's own "Hello?" from the pod. | As A, and a pod starts closing around Kes. The Winch tears through the wall, rips the pod open and carries him out, gently this time. Under the rust on its flank is the same evacuation stencil as on Kes's escape pod: it was the colony's rescue machine all along, too strong and too broken, and its grip killed what it tried to save. It sets him down at the shuttle pad, beside rows of its earlier "rescues", frozen in their seats, and powers down. | As A, and on the console beside the machine sits Kes's own pod serial tag: he was never rescued from a crash; the facility grew him to test its defences. |
+| **Clues in Chapter 1** | The voice's words and crackle never change; it never reacts to anything; it never gets closer. Small arrows stencilled at vent mouths all point the same way. The Moored wear old receivers on their chests, crackling with the same voice. A child's shoe and a toy lie in the vents. The Sampler's chutes run toward the spire too. | A's clues, plus: the Winch's stencil matches the pod's (seen in minute one); it never smashes pods or the children's things; being caught by it always shows it lifting Kes, never striking him; near its den, figures sit in rows facing the shuttle pad. | A's clues; nothing in play can point to the tag. |
+| **The ending in play** | Kes lets the receiver fall, backs away and climbs out through a window and down a long ladder into the dark. Behind him the spire starts sending his "Hello?" out into the night. He walks on; the picture fades. | Kes stands alone at the edge of the pad by the still machine. He walks on into the dark; the picture fades. | As A, then the tag is shown. |
+| **What it is** | Horror without a word. It turns the two things you relied on (the voice and the vents) against you. | Tragedy with horror: the thing you feared most was trying to help. | A science-fiction reveal. |
+| **What it changes later** | Kes trusts no voice; the spires become the thread through later chapters; why the pods exist stays a mystery to uncover. | The Winch is gone after Chapter 1; the colony's rescue system is a thread to follow. | Who made Kes becomes the main story. |
+| **My view** | The strongest: simple, wordless, planted from minute one, and built on our own mechanics. | Strong and sad, but it asks more of a scene without words. | Explains too much: without text, a tag can't tell the player "grown to test defences", and it makes the crash you just played a lie with no clues for it. I'd leave it out; it's here so you can choose it if you like it. |
 
-**Recommendation: C**, because it turns the chapter's scariest creature into its saddest person and makes the player replay every chase in their head. **A** is the purest horror. **B** gives the longest thread for later chapters.
+**Recommendation: A, the Lure.**
+
+### 14.4 Decisions of 2026-12-05 evening (v3.1)
+
+From the owner's review of v3 and a Gemini review (20 screenshots: the creatures, checkpoints, the twist, the suit, the look and a title).
+
+| # | Decision | State | Where |
+| --- | --- | --- | --- |
+| 1 | **Room checkpoints:** at the start of each room, puzzle, trap run or chase stage; a death resets the room; usually 15–45 s of play, never over about 60 s; back in under 1.5 s (replaces "5–10 s back") | Applied (the owner's note) | §2, §4.5 |
+| 2 | **Difficulty like those games:** timing and thinking, deaths expected, always a way through | Applied (the owner's note) | §4.6, the chain run in §5.2 |
+| 3 | **The Follower, the Hands, the Nannies and the Father are cut** | Applied (the owner's note) | §5.1 |
+| 4 | **The creature menu:** seven candidates, pick five | **The owner picks** (recommended: Gemini's five, the Stilt changed) | §5.1 |
+| 5 | **Naming:** "the" plus a plain word; no jobs or family; never shown in the game | Applied | §5.0 |
+| 6 | **Story twist:** Thirty Years and v3's other two dropped; three new options | **The owner picks** (recommended: A, the Lure) | §14.3 |
+| 7 | **Kes sheds the helmet and shell in the first two minutes;** the liner, the neck ring and the receiver; ORRIN on the wrist; cold beats replace suit failures | Applied (the owner's question, Gemini's answer); the owner can say no | §3.0, §5.3, Art Bible v2.1 §6 |
+| 8 | **The title:** a shortlist | **The owner picks** | §14.5 |
+| 9 | **The look:** the same family of games, never a copy | Answered | §0 |
+
+### 14.5 The title (v3.1: a shortlist; the owner picks)
+
+| Title | What it means | Web search (2026-12-05) | My view |
+| --- | --- | --- | --- |
+| **Huskfall** (Gemini) | A husk is an empty shell: the suit Kes leaves behind, the empty Moored, the fallen ship | No game by that name found. A 2017 horror game on Steam is called *Husk*. | Distinctive and easy to find in a store; it sounds a little like a fantasy town. |
+| **Small Voice** (mine) | The child's voice on the radio, Kes's one word, and how small he is | No game by that exact name found. An itch.io game is called *Little Voice*. | Quiet and fits twist A; two common words are harder to find in a store search. |
+| Cosmic Drift (working title) | The old space-adventure name | n/a | No longer fits the grounded game. |
+
+**Recommendation: Huskfall** as the working title now, if you like it. The name is locked at Step 15 after a direct check of Steam, Google Play and itch.io (the code keeps its `cosmic-drift` names either way).
+
 
 ---
 
-*v2 (2026-12-04, Step 3b) and v3 (2026-12-05, Step 4b). History in git.*
+*v2 (2026-12-04, Step 3b), v3 and v3.1 (2026-12-05, Step 4b and its patch). History in git.*

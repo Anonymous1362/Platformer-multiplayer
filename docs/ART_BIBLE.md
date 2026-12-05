@@ -1,6 +1,6 @@
-# Cosmic Drift Art Bible (v2 · look B, grounded)
+# Cosmic Drift Art Bible (v2.1 · look B, grounded)
 
-**Status: v2, the grounded turn** (owner, 2026-12-05; GAME_DESIGN v3 §14.2): look B made colder, rustier and more industrial, with no neon or lasers, and Kes as a boy. Look B was locked by the owner on 2026-11-28 (style test). It replaces spec §9.1 (art bible) and §9.2 (palette tokens) by an ADR in docs/DECISIONS.md. Spec §9.3–§9.9 still apply, with the changes in §10 below.
+**Status: v2.1** (owner, 2026-12-05; GAME_DESIGN v3.1 §14.4): v2's grounded turn (look B made colder, rustier and more industrial, with no neon or lasers, and Kes as a boy), plus v2.1: Kes sheds the suit in the first two minutes, and the creatures follow the v3.1 menu. Look B was locked by the owner on 2026-11-28 (style test). It replaces spec §9.1 (art bible) and §9.2 (palette tokens) by an ADR in docs/DECISIONS.md. Spec §9.3–§9.9 still apply, with the changes in §10 below.
 
 **Target frame:** `docs/art/look-lock/look-B-v2.png`. Every asset is checked against it. The board next to it shows the colour keys and models.
 
@@ -25,7 +25,7 @@
 | Metal | `#383D42` hull · `#2F3439` dark metal · `#3C4248` grate | Ships, Meridian structures, catwalks |
 | Human light | `#FF9E3D` lamps · `#FF9A4A` fire | Rusted emergency beacons, old lamps, the wreck's fire: sparse, dim, often flickering. Floodlights are a pale cold white. |
 | Star | `#FFF7E4` core · `#FFC877` glow · `#FFD9A0` key light | The Heartstar and its light |
-| Friendly tech | `#4FF0D8` | ORRIN, Kes's visor slit (dim), the few UI accents |
+| Friendly tech | `#4FF0D8` | ORRIN's line (dim): on Kes's visor in the pod, then on his wrist cuff (v2.1); the few UI accents |
 | **Danger** | `#FF3B2E` | **Hazards only, and sparingly:** hot metal, a live-wire spark, a trap's warning lamp. Creatures have no glowing red eyes or seams (v2): they read by shape, motion and sound. The Threat highlight setting (off by default) adds a thin red rim to creatures. Nothing else may be red. |
 | Star Shards | `#FFC24A` | Hidden secrets (v2): a dim warm glow in a hiding place, turning slowly. No currency. |
 | HUD | `#EAF2F2` text · `#4FF0D8` accent | Menus only; in play only the pause and save icons (v2) |
@@ -89,8 +89,12 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 ## 6. Shapes and silhouettes
 
-- **Kes** (owner, 2026-12-05): **a boy of about eleven**, about 5.5–6 heads tall, a child's build. A child's pressure suit a little too big for him (sleeves and legs cinched with straps), a rounded helmet slightly large for his body with a narrow, dim teal visor slit (ORRIN), a small back pack; no weapon. The big helmet over a small body is his silhouette. His pose is always planted or in motion; never floating. His visor slit flickers at story moments. Not a copy of any game's child: no single bright garment, no hood, no visible face. **His suit** (owner, 2026-12-04): the approved dusk key (`kes.py` `SCHEMES['dusk']`: graphite suit `#22262A`, warm grey plates `#958F84` worn to `#B2AB9D`, dark parts `#24282C`, a rust accent `#9A5329`), matte everywhere but the visor glass, and nothing white or gold (gold is for pickups, §7).
-- **Creatures (v2, GAME_DESIGN §5.1):** grounded animals and machines, never glowing slime or laser eyes: pale skin, too many joints, worn padding, cracked speakers, rusted frames. Each reads by its silhouette in one glance and has one physical tell. No danger light on them.
+- **Kes** (owner, 2026-12-05; v2.1 the same evening, GAME_DESIGN §3.0): **a boy of about eleven**, about 5.5–6 heads tall, a child's build; no weapon.
+  - **In the pod only (the first two minutes):** a child's pressure suit a little too big for him, a rounded helmet with a cracked visor and a dim teal visor line, a heavy outer shell, a small back pack. He pulls the helmet off and climbs out of the shell, and both stay in the pod.
+  - **The rest of the game:** bare-headed, dark untidy hair; the suit's quilted inner liner a size too big, sleeves rolled and cinched with straps; the suit's heavy boots; mud to the knees. **His silhouette:** a small bare head over an oversized liner, the steel **neck ring** the helmet locked onto (thin, worn, catching the light) and the pod's **receiver** clipped to his chest, its short antenna bent. ORRIN's dim teal line sits on the liner's wrist cuff and flickers at story moments.
+  - His face is simple but present, never a blank mask. His pose is always planted or in motion; never floating.
+  - Not a copy of any game's child: no single bright garment (a red shirt, a yellow raincoat), no hood, no glowing eyes. **His colours** (owner, 2026-12-04): the approved dusk key (`kes.py` `SCHEMES['dusk']`: graphite suit `#22262A`, warm grey plates `#958F84` worn to `#B2AB9D`, dark parts `#24282C`, a rust accent `#9A5329`), matte everywhere but the visor glass, and nothing white or gold (gold is for pickups, §7). Since v2.1 the liner is the graphite with rust-accent straps, the boots and cuff the dark parts, the neck ring worn grey steel; the plates belong to the shell in the pod.
+- **Creatures (v2.1, GAME_DESIGN §5.1, the owner picks five):** grounded animals, growths and machines, never glowing slime or laser eyes: pale hide and fused bone plates (the Stilt), translucent rib-like growths and pale spores (Glassbloom), oily rusted machines with a warm halogen lamp (the Sampler, the Winch), slack waterlogged pressure suits on thick hoses (the Moored); and, if picked, crusted rock-like shells (the Clutch) or wet-paper wings (the Moth). Each reads by its silhouette in one glance and has one physical tell. No danger light on them.
 - **Custodians** (the Aurai's old machines): huge rusted concrete-and-steel masses, brutalist, half buried; their doors and mechanisms move slowly and heavily.
 - **Meridian tech:** hard and angular and old: grates, struts, rusted floodlights, amber emergency beacons, stencilled signs worn away.
 - **Aurai and crystal:** faceted clusters and hanging crystal roots.
@@ -101,7 +105,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 ## 7. Readability rules (checked by the readability review)
 
-1. Kes reads by silhouette (the big helmet) and by value at 1× on a phone; his dusk suit stays a little warmer than the cold world.
+1. Kes reads by silhouette (a small bare head, the oversized liner, the neck ring) and by value at 1× on a phone; his dusk colours stay a little warmer than the cold world.
 2. Creatures read by silhouette, motion and sound, never by a red glow (v2). Red is for small hazard warnings only; the Threat highlight setting adds a red rim for players who want it.
 3. Hidden Star Shards are dim gold and turn slowly in their hiding place (no bobbing, no sparkle). Nothing else is gold. Things Kes can use have a worn, light-catching edge or a faint glint.
 4. Walkable tops are lighter than faces. One-way platforms look different from solid ground.
@@ -175,13 +179,14 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 - Lasers, neon signage, sleek glowing spaceship surfaces, arcade effects (v2).
 - Glowing eyes or seams on creatures; glowing slime (v2).
 - Currency, counters or toasts in play (v2).
-- A child hero that borrows another game's signature look (a hood, one bright garment, glowing eyes) (v2).
+- A child hero that borrows another game's signature look (a hood, one bright garment such as a red shirt or a yellow raincoat, glowing eyes, a blank mask-like face) (v2, v2.1).
 - Floating islands or rocks hanging in the sky (§6).
-- White or gold on Kes's suit, or gloss anywhere on it but the visor (§6).
+- White or gold on Kes's clothes, or gloss anywhere on them but the visor glass (§6).
 - Detail that fights the silhouette.
 
 ## 12. Change log
 
+- **v2.1 (2026-12-05 evening, Step 4b patch, owner):** Kes sheds the helmet and outer shell in the first two minutes; for the rest of the game he is bare-headed in the suit's liner, with the neck ring, the receiver and ORRIN's line on the wrist cuff; the silhouette rule follows. Creatures follow the GAME_DESIGN v3.1 menu (the Follower, the Hands, the Nannies and the Father are cut).
 - **v2 (2026-12-05, Step 4b, owner):** the grounded turn: colder, dimmer light (a pale Heartstar, flickering floodlights, rusted beacons), wet vs dry roughness, normal maps, grime decals, worn ledge edges, drag marks; rusted brutalist concrete and steel for the *Lantern*, Meridian and the Custodians; no neon or lasers; motes only in shafts; creatures without red glows (a Threat highlight setting instead); shards are dim hidden secrets, Nebula Cores gone; Kes is a boy of about eleven in a too-big child's suit, sets at a child's scale (1 m = 74 u), oversized rooms. The style tokens, the slice and the gym change in Step 4d.
 
 - **v1.4 (2026-12-04 evening, owner):** grounded sets, no floating sky islands (§6, §11); Kes's suit is the dusk key, matte, nothing white or gold (§6, §11); CC0 props and textures later, a batch at a time with the owner's OK (§10).

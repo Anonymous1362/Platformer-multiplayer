@@ -20,6 +20,22 @@
 | 2B-5 | DONE (CI green, run 46126279023; merged as #8). Keyboard and controller rebinding with conflict flags and reset; full controller menu navigation. **Pass 2B complete.** |
 | Art & UI B | IN PROGRESS (owner-requested, out of order; plan in docs/ART_UI_B_PLAN.md). **B0 done** (CI green, run 46137320914; PR #9): the owner picked look B "Ember Dark". **B1a done (CI green, run 46150229638), waiting for the owner:** look B v2 with the owner's feedback (docs/art/look-lock/), Art Bible v1 (docs/ART_BIBLE.md), ADR, art skill rewritten. Owner: approve, pick Kes's colour key, say "go B1b" (engine proof). Then B2a–e (ultracode), B3 (polish, 0.0.6). **Step 1 (owner decisions + skills) done** (CI green, run 46166627809; PR #10), see docs/ROADMAP.md. **Step 2 (craft pass) v5 done: v4 approved, the world moment added; waiting for the owner's OK**, docs/art/craft-pass/ (PR #11). Kes: dusk colours. **Step 2 approved** (owner, 2026-11-29). **Step 3 (B1b engine proof) done, waiting for the owner's OK** (CI green, run 47291922897; PR #12). The owner changed the game's direction during it (spec §0.9: a cinematic 2.5D puzzle-adventure like Inside and Limbo); the proof is the Kepler slice, a real 2.5D set. **Step 3 approved** (owner, 2026-12-04). **Step 3b (gameplay redesign) done** (CI green, run 47329680122): `docs/GAME_DESIGN.md`, HUD mockups in docs/art/hud/, roadmap v5. **Step 3b approved** with all seven §14 decisions (owner, 2026-12-04). **Step 4 (moves and camera) done** (CI green, run 47397505699; PR #13); the game opens on the gym. **Step 4 approved** (owner, 2026-12-04 evening) with ten design follow-ups (`docs/GAME_DESIGN.md` §14.1). Next: Step 5, Kes's rig and animation. |
 
+## Step 4b patch · Game Design v3.1 (2026-12-05 evening)
+
+- Docs only, no game code. The owner reviewed v3 and sent 20 screenshots of a Gemini review (creatures, checkpoints, the twist, the suit, the look, a title).
+- `docs/GAME_DESIGN.md` v3.1:
+  - room checkpoints (the room resets; usually 15–45 s, never over about 60 s);
+  - difficulty rules (§4.6) and the chain run;
+  - the Follower, the Hands, the Nannies and the Father cut;
+  - a menu of seven creatures with group sizes and one-sentence rules (§5.1), naming rules (§5.0);
+  - three new twist options (§14.3), a title shortlist (§14.5);
+  - Kes sheds the suit in the first two minutes (§3.0), cold beats;
+  - answers to the owner's questions (§0), Chapter 1 re-planned with the recommended picks (§11).
+- `docs/ROADMAP.md` v6.1, `docs/ART_BIBLE.md` v2.1, the art skill, HANDOFF, DECISIONS.
+- Name search (approved 2026-12-05): web searches for Huskfall, Small Voice, Glassbloom, the Moored, the Stilt, the Winch and the Sampler; none is a known game or game creature (Mario's "Stilt Guy" aside).
+- Baseline before the change, after `npm ci`: `npm run verify` passed (484 unit tests, 7 golden replays, both levels lint, build).
+- Waiting for the owner: the OK, five creatures, the twist, the title.
+
 ## Step 4b · the grounded turn, docs (2026-12-05)
 
 - Docs only, no game code. The owner sent two rounds of research screenshots (68 from design chats about Inside, Limbo and Little Nightmares, then 21 from a review of the plan) and answered 12 decisions ("go 4b"), plus a 13th: Kes is a boy.

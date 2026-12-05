@@ -24,7 +24,7 @@ The authority is **docs/ART_BIBLE.md** (v2, the grounded look B, 2026-12-05; loo
 - Crystal glow `#3FE0C8`; human lamps `#FF9E3D`; star key `#FFD9A0`.
 - Friendly tech and ORRIN `#4FF0D8` (dim); hidden shards `#FFC24A` (dim). Nebula Cores are gone.
 - **Danger `#FF3B2E` is for small hazard warnings only** (v2): creatures never glow red; the Threat highlight setting adds a red rim.
-- Kes is a boy of about eleven (owner, 2026-12-05) in a child's pressure suit a little too big for him, with a slightly large rounded helmet and a narrow dim teal visor slit; sets are at a child's scale (1 m = 74 u). His suit is the approved dusk key (`kes.py` `SCHEMES['dusk']`: graphite suit, warm grey plates, a rust accent), matte, with nothing white or gold (owner, 2026-12-04; Art Bible §6). His visor keeps a thin teal ORRIN line that flickers at story moments and is red only in scripted story scenes.
+- Kes is a boy of about eleven (owner, 2026-12-05); sets are at a child's scale (1 m = 74 u). In the pod only (the first two minutes) he wears a too-big child's pressure suit with a rounded helmet and a dim teal visor line; then he sheds the helmet and shell (v2.1, Art Bible §6). For the rest of the game: bare-headed, dark untidy hair, the suit's quilted liner a size too big (sleeves rolled and strapped), heavy boots, the steel neck ring the helmet locked onto, the pod's receiver clipped to his chest, and ORRIN's thin teal line on the wrist cuff (it flickers at story moments). Colours: the approved dusk key (`kes.py` `SCHEMES['dusk']`: graphite, warm grey, a rust accent), matte, nothing white or gold (owner, 2026-12-04). No red shirt, yellow raincoat, hood, glowing eyes or blank mask face.
 - Every colour is in `src/theme/style-tokens.json` (the one style file; Blender's `looks.py` and the game's `ThemePalette.ts`/`tokens.css` read it). Never hard-code colours in game code: use the theme modules.
 
 ## Rules that are easy to break
@@ -40,7 +40,7 @@ The authority is **docs/ART_BIBLE.md** (v2, the grounded look B, 2026-12-05; loo
 - **No visible repetition:** at least four variants per tile type, hand-placed decor clusters, one unique set piece or world moment per level section.
 - **Ambient life stays off walkable tops and away from the player's path:** mites, roots, smoke, the far giant. It never uses the danger red and never collides. Under reduced motion it holds still or is absent.
 - **Readability:**
-  - Kes reads by silhouette (the big helmet) and value.
+  - Kes reads by silhouette (small bare head, oversized liner, neck ring) and value.
   - Creatures read by shape, motion and sound, never a red glow.
   - Hidden shards are dim gold and turn slowly; things to use have a worn, light-catching edge.
   - Walkable tops are lit; one-way platforms look thin (grates and rails).
