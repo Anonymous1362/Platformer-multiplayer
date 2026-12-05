@@ -367,37 +367,6 @@ function ControlsTab(props: {
           onChange={(v) => store.set('controls', 'curve', v)}
         />
       </Row>
-      <Row
-        label={t('settings.controls.aimMode')}
-        hint={
-          c.aimMode === 'assisted'
-            ? t('settings.controls.aimAssistedHint')
-            : t('settings.controls.aimDefaultHint')
-        }
-      >
-        <Segmented
-          label={t('settings.controls.aimMode')}
-          value={c.aimMode ?? 'device'}
-          onChange={(v) => store.set('controls', 'aimMode', v === 'device' ? null : v)}
-          options={choice([
-            ['device', t('settings.controls.aimDefault')],
-            ['auto', t('settings.controls.aimAuto')],
-            ['assisted', t('settings.controls.aimAssisted')],
-            ['manual', t('settings.controls.aimManual')],
-          ])}
-        />
-      </Row>
-      <Row label={t('settings.controls.shoot')} hint={t('settings.controls.shootHint')}>
-        <Segmented
-          label={t('settings.controls.shoot')}
-          value={c.shoot}
-          onChange={(v) => store.set('controls', 'shoot', v)}
-          options={choice([
-            ['hold', t('settings.controls.hold')],
-            ['toggle', t('settings.controls.toggle')],
-          ])}
-        />
-      </Row>
       <Row label={t('settings.controls.haptics')} hint={t('settings.controls.hapticsHint')}>
         <Segmented
           label={t('settings.controls.haptics')}
@@ -431,14 +400,7 @@ function GameplayTab(props: { readonly s: Settings; readonly store: SettingsStor
   const g = s.gameplay;
   const restart = t('settings.nextRestart');
   const toggle = (
-    key:
-      | 'invulnerable'
-      | 'autoFire'
-      | 'bossCheckpoints'
-      | 'hazardNoDamage'
-      | 'hitStop'
-      | 'damageNumbers'
-      | 'tutorialHints',
+    key: 'invulnerable' | 'bossCheckpoints' | 'hazardNoDamage' | 'hitStop' | 'tutorialHints',
     label: string,
     hint?: string,
   ): JSX.Element => (
@@ -481,7 +443,6 @@ function GameplayTab(props: { readonly s: Settings; readonly store: SettingsStor
           ])}
         />
       </Row>
-      {toggle('autoFire', t('settings.gameplay.autoFire'))}
       {toggle('bossCheckpoints', t('settings.gameplay.bossCheckpoints'), t('settings.gameplay.bossHint'))}
       {toggle('hazardNoDamage', t('settings.gameplay.hazardNoDamage'), restart)}
       <h3 class="cd-setting-heading">{t('settings.gameplay.feedback')}</h3>
@@ -509,7 +470,6 @@ function GameplayTab(props: { readonly s: Settings; readonly store: SettingsStor
           ])}
         />
       </Row>
-      {toggle('damageNumbers', t('settings.gameplay.damageNumbers'))}
       {toggle('tutorialHints', t('settings.gameplay.tutorialHints'), t('settings.gameplay.tutorialHint'))}
     </>
   );

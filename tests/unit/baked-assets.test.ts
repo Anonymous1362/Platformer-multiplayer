@@ -60,7 +60,7 @@ describe('baked frame sheets', () => {
     p.vy = 300;
     expect(heroAnimFor(p)).toBe('fall');
     // Until Kes's rig (ROADMAP step 5) the new moves borrow the nearest baked clip.
-    p.mode = 'roll';
+    p.mode = 'slide';
     expect(heroAnimFor(p)).toBe('dash');
     p.mode = 'hang';
     expect(heroAnimFor(p)).toBe('rise');
@@ -134,13 +134,13 @@ describe('recorded sounds', () => {
     p.mode = 'ground';
     p.grounded = true;
     p.vx = 420;
-    for (let i = 0; i < 60; i += 1) audio.frame(world, p.x, 1280, false, 1000 / 60);
+    for (let i = 0; i < 60; i += 1) audio.frame(world, p.x, 1280, 1000 / 60);
     const steps = calls.filter((k) => k === 'sfx_footstep').length;
     expect(steps).toBeGreaterThanOrEqual(3);
     expect(steps).toBeLessThanOrEqual(5);
     calls.length = 0;
     p.vx = 0;
-    for (let i = 0; i < 60; i += 1) audio.frame(world, p.x, 1280, false, 1000 / 60);
+    for (let i = 0; i < 60; i += 1) audio.frame(world, p.x, 1280, 1000 / 60);
     expect(calls.filter((k) => k === 'sfx_footstep').length).toBe(0);
   });
 });

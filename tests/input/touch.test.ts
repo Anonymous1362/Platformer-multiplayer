@@ -34,17 +34,17 @@ describe('touch controls (spec section 14.5)', () => {
     expect(frame.held & Button.Jump).toBe(Button.Jump);
   });
 
-  it('three fingers: move + jump + shoot', () => {
+  it('three fingers: move + jump + gear', () => {
     const { touch, router, layout } = setup();
     touch.begin(1, STICK_START.x, STICK_START.y, 0);
     touch.move(1, STICK_START.x - 64, STICK_START.y);
     const jump = center(layout, 'jump');
-    const shoot = center(layout, 'shoot');
+    const gear = center(layout, 'gadget');
     touch.begin(2, jump.x, jump.y, 5);
-    touch.begin(3, shoot.x, shoot.y, 6);
+    touch.begin(3, gear.x, gear.y, 6);
     const frame = router.nextFrame();
     expect(frame.moveX).toBe(-1);
-    expect(frame.held).toBe(Button.Jump | Button.Shoot);
+    expect(frame.held).toBe(Button.Jump | Button.Gadget);
   });
 
   it('releasing jump while moving keeps moving; other fingers keep their controls', () => {
@@ -52,38 +52,38 @@ describe('touch controls (spec section 14.5)', () => {
     touch.begin(1, STICK_START.x, STICK_START.y, 0);
     touch.move(1, STICK_START.x + 64, STICK_START.y);
     const jump = center(layout, 'jump');
-    const shoot = center(layout, 'shoot');
+    const gear = center(layout, 'gadget');
     touch.begin(2, jump.x, jump.y, 1);
-    touch.begin(3, shoot.x, shoot.y, 2);
+    touch.begin(3, gear.x, gear.y, 2);
     router.nextFrame();
     touch.end(2);
     const frame = router.nextFrame();
     expect(frame.moveX).toBe(1);
-    expect(frame.held).toBe(Button.Shoot);
+    expect(frame.held).toBe(Button.Gadget);
   });
 
   it('touchcancel releases only the cancelled finger', () => {
     const { touch, router, layout } = setup();
     touch.begin(1, STICK_START.x, STICK_START.y, 0);
     touch.move(1, STICK_START.x + 64, STICK_START.y);
-    const dash = center(layout, 'dash');
-    touch.begin(2, dash.x, dash.y, 1);
+    const gear = center(layout, 'gadget');
+    touch.begin(2, gear.x, gear.y, 1);
     touch.end(1); // cancelled
     const frame = router.nextFrame();
     expect(frame.moveX).toBe(0);
-    expect(frame.held).toBe(Button.Roll);
+    expect(frame.held).toBe(Button.Gadget);
   });
 
   it('a finger that slides across another control keeps the control it started on', () => {
     const { touch, router, layout } = setup();
     const jump = center(layout, 'jump');
-    const shoot = center(layout, 'shoot');
+    const gear = center(layout, 'gadget');
     touch.begin(1, STICK_START.x, STICK_START.y, 0);
     touch.move(1, jump.x, jump.y); // stick finger slides over Jump
-    touch.begin(2, shoot.x, shoot.y, 1);
-    touch.move(2, STICK_START.x, STICK_START.y); // shoot finger slides into the stick zone
+    touch.begin(2, gear.x, gear.y, 1);
+    touch.move(2, STICK_START.x, STICK_START.y); // the Gear finger slides into the stick zone
     const frame = router.nextFrame();
-    expect(frame.held).toBe(Button.Shoot);
+    expect(frame.held).toBe(Button.Gadget);
     expect(frame.moveX).toBeCloseTo(1, 3); // still the stick, saturated toward Jump
   });
 
@@ -161,11 +161,11 @@ describe('touch controls (spec section 14.5)', () => {
       ...base,
       buttons: [
         { role: 'jump', cx: 700, cy: 300, radius: 50, hitRadius: 62 },
-        { role: 'dash', cx: 700, cy: 200, radius: 50, hitRadius: 62 },
+        { role: 'gadget', cx: 700, cy: 200, radius: 50, hitRadius: 62 },
       ],
     };
     expect(hitTest(layout, 700, 251)).toBe('jump');
-    expect(hitTest(layout, 700, 249)).toBe('dash');
+    expect(hitTest(layout, 700, 249)).toBe('gadget');
     const touch = new TouchControls(layout);
     const router = new InputRouter([touch]);
     touch.begin(1, 700, 251, 0);

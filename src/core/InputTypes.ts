@@ -6,23 +6,22 @@ export interface InputFrame {
   readonly moveY: number;
   /** Bitmask of held buttons; see {@link Button}. */
   readonly held: number;
-  /** Aim angle in milliradians, Int16 range. */
+  /**
+   * Aim angle in milliradians, Int16 range. Unused since Step 4c (no weapon): devices send 0. The field
+   * stays so recorded replays and the network layout keep their meaning.
+   */
   readonly aimMrad: number;
 }
 
+/**
+ * Button bits. Bits 1 (the roll, the dash before it), 2 (Shoot), 3 (Parry) and 6 (AimManual) are unused
+ * since Step 4c (no fighting; the slide is Down while running) and stay reserved, so recorded replays and
+ * the network layout keep their meaning (GAME_DESIGN §13).
+ */
 export const Button = {
   Jump: 1 << 0,
-  /** Roll (GAME_DESIGN §3.2); the bit the dash used. */
-  Roll: 1 << 1,
-  Shoot: 1 << 2,
-  Parry: 1 << 3,
   Gadget: 1 << 4,
   Interact: 1 << 5,
-  /**
-   * Not a button: set while the device aims on purpose (mouse shooting, right stick, Manual touch aim).
-   * Without it the simulation auto-aims (spec 4.2).
-   */
-  AimManual: 1 << 6,
 } as const;
 
 /** Thumbstick output after deadzone, saturation, and response curve. */

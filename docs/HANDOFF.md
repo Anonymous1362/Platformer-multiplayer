@@ -1,10 +1,66 @@
 # Handoff
 
-State: Pass 2A and all of Pass 2B are merged (#4–#8); Art & UI B Steps 1–3b are merged (#9–#12). `docs/GAME_DESIGN.md` is approved with all seven §14 decisions (owner, 2026-12-04) and overrides spec Parts I–III where they disagree (spec §0.9): read it before any gameplay work. **Step 4, moves and camera, is done and approved** (owner, 2026-12-04 evening; PR #13, CI green, run 47397505699). The game now opens on the gym (`test_arena`), a station for every move. **Next: Step 5, Kes's rig and animation**, in a fresh session: the owner sets ultracode and Max first (Max for the rig, then Extra for the clip batches). PR #13 is merged (2026-12-05). CI on `main` after the merges of #12 and #13 failed in browser tests from runner speed only; the fix (90 s per e2e test on CI, clipped page screenshots, a long wait in the pause-menu test; PROGRESS, "CI on main after the merges") is on branch `ccr-f2221422-h9aasd`: if its PR isn't merged yet, ask the owner to merge it before Step 5. Issue #1 (the Pass 0 tracker) is stale: Pass 0 was done long ago; the owner may close it. Step 5 opens with the camera test (GAME_DESIGN §14.1 item 2): distance 1.0×, 1.3×, 1.6× and framing 60% ahead (built), 55%, centred, picked on the phone by the feel of Inside and Limbo; then stop for the pick, because the clips are baked at the size Kes appears on screen; Kes wears the dusk suit, matte, nothing white or gold (item 4). Manual mode. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check. Ask the owner before using any outside site.
+State: Pass 2A, Pass 2B and Art & UI B Steps 1–3b are merged (#4–#12). **Step 4, moves and camera, is merged** (#13), and so is the CI fix (#14); `main` is green (run #112: 210 browser tests and the Android build). Issue #1 is closed. **Step 4b, the grounded turn (docs only), with its patch v3.1 and the owner's picks (v3.2), is approved** (2026-12-05 late evening) (4b is commit 140c0a4 on `ccr-f2221422-h9aasd`, not merged; the patch is on `ccr-383a9378-fga4ab`, which was fast-forwarded onto 140c0a4, so a PR from it carries both). **Step 4c, strip fighting, is done and waiting for the owner's OK** (2026-12-05 night, on `ccr-383a9378-fga4ab`). `docs/GAME_DESIGN.md` **v3.3** is the design (working title **Huskfall**; the repo, package, code names and save keys stay `cosmic-drift`/`cd`): it overrides spec Parts I–III where they disagree (spec §0.9). Read it before any gameplay or art work. The plan page in the artifacts tab (https://claude.ai/artifact/KmDR7xJBhWM81gpNZVcYsb, private to the owner) mirrors GAME_DESIGN, ROADMAP and this file; republish it after each step. Manual mode. Ask the owner before using any outside site. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check.
 
-**Owner decisions (2026-12-04 evening, approved):** after a design chat about the feel of Limbo, Inside and Little Nightmares (the owner's screenshots), the owner approved ten follow-ups, recorded in `docs/GAME_DESIGN.md` §14.1 (notes in §3.3, §4.3, §6, §9.2, §11), Art Bible v1.4, the art skill and DECISIONS: (1) the engine stays (no UPBGE; Blender stays the art tool); (2) camera distance: a gym option to compare 1.0×, 1.3× and 1.6× on the owner's phone, locked before the Step 5 bakes (2× needs the sets baked at 2×); (3) grounded sets, no floating sky islands in any level (the Kepler slice's island goes when Level 1 is built); (4) Kes's suit: the dusk key, matte, nothing white or gold; (5) music: mostly ambience and drones, a melody only at world moments and the end card (Step 10); (6) ORRIN talks less: no exposition, about one line per section, hints only when stuck; (7) a story twist of our own: three options that fit the lore (the Aurai, the Echoes, the titan, ORRIN) for the owner to pick before Level 1 (Step 12); (8) depth moves only at scripted spots (doorways, hiding) in Step 7; (9) ropes in the Step 6 kit; (10) CC0 props (Poly Haven, ambientCG, Kenney) later, a batch at a time with the owner's OK. The feel of those games, never their content.
+**Owner review of v3 (2026-12-05 evening; GAME_DESIGN §14.4, v3.1):** the owner's notes plus 20 screenshots of a Gemini review.
 
-**Open owner question (2026-12-05):** gesture controls like the phone versions of Limbo and Inside (drag to move, swipe up to jump, no visible buttons) instead of buttons. Answered in chat: those games have three actions, ours has fighting; decide in Step 9 (touch layout v2) with a phone test, for example a gesture mode for moving and jumping with Fire, Roll and Action kept as buttons. Nothing changes until the owner decides.
+1. checkpoints (v3.3, the owner: "like Inside") right before each danger and at the start of each puzzle room; a death resets the challenge; most deaths cost 5–15 s, a puzzle room up to about 45 s; back in under 1.5 s (replaces "about 5–10 s back");
+2. difficulty like those games: timing and thinking, deaths expected, always a way through (§4.6); the owner's chain example is a trap, the chain run (§5.2);
+3. the Follower, the Hands, the Nannies and the Father are cut (they read as a family);
+4. **picked: the Stilt, Glassbloom, the Sampler, the Moored, the Winch** (§5.1; Gemini's five, the Stilt changed to feel floor tremors, because a blind sound-hunter is Little Nightmares' Janitor); the Clutch and the Moth go to the bank;
+5. naming: "the" plus a plain word, no jobs or family, never shown in the game (§5.0);
+6. **picked: the Lure with Kes's own pod tag** (§14.3): the empty spire, the looped voice, the rack of tags, the empty pod with his hatch number, the board of his rooms, his own "Hello?"; clues from minute one; Kes was never aboard the *Lantern*;
+7. Kes sheds the helmet and shell in the first two minutes: the liner, the neck ring, the receiver, ORRIN on the wrist cuff; cold beats replace suit failures (confirmed by the owner);
+8. **picked: Huskfall** (§14.5), the working title in the docs; a web search found no game by that name; the direct store check and the lock come at Step 15; the title screen changes at Step 9;
+9. the look: the same family of games, never a copy (§0); v3.3 adds the owner's follow-ups that night: fair timing windows (§4.6: a gap you must use is ≥ 1 s on Normal; the 0.3 s Stilt-and-Glassbloom room fixed), the camera's handheld feel for Step 4d (§3.3), and left and right only, as already decided (§4.4); v3.2 adds Art Bible v2.2's one key light per room (mostly cold neutral frames, small colour accents, no single bright garment on Kes).
+
+The picks came late in the evening through Gemini's prompt (5 more screenshots, with Gemini's 8.5/10 scores, taken as opinion: nothing is built yet).
+
+**Owner decisions (2026-12-05, "go 4b"; GAME_DESIGN §14.2):** after two rounds of research screenshots (68 from the owner's design chats, 21 from a review of the plan):
+
+1. no fighting (traps and heavy objects are the only weapons);
+2. one-hit deaths, no bars (back in under 1.5 s; checkpoints changed to room starts in v3.1);
+3. no pre-rendered movies (Level 1 opens in the pod, Chapter 1 ends in play);
+4. the story twist: three options (GAME_DESIGN §14.3; new options in v3.1);
+5. creatures: the owner turned down the earlier names and behaviours; v3's four were cut in v3.1 (a menu now);
+6. Star Shards are silent secrets (no shop, no upgrades);
+7. Standard controls by default, Extended as an option; touch Gestures by default, Buttons as an option;
+8. Art Bible v2 now, and the Kepler slice re-graded in Step 4d;
+9. the camera test (1.3×, 1.6×, 2.0×) at the start of Step 4d;
+10. Cosmic Drift stays the working title until the store page;
+11. a store search for name clashes is approved once there are candidates;
+12. effort: 4b Extra, 4c Extra, 4d Max, 4e Extra, ultracode off;
+13. **Kes is a boy of about eleven** (replaces "a man"): same 104 u collider and Step 4 numbers, the world drawn at a child's scale (1 m = 74 u).
+
+The feel of Inside, Limbo and Little Nightmares, never their content: no creature that does one of their signature things.
+
+**Next: Step 4d, camera and look** (Max), in a fresh session, once the owner says OK to 4c. Then 4e (controls, Extra), then Step 5 (the rig) opens straight on the boy's rig and the 3-clip spike. Each step stops for the owner's OK.
+
+What Step 4c added (2026-12-05 night):
+
+- **No fighting.** `src/core/combat/` and `src/core/DMath.ts` are gone; `LineOfSight.ts` keeps the tile raycast for Crawler sight. `PlayerState` has no HP, shield, heat, invulnerability or knockback; enemies have no HP and drop nothing; `WorldState` has no projectiles. Events gone: shots, hits, hurts, defeats, vents. `hazardHit` carries `lethal`.
+- **Death** (`player/Hazards.ts`): `hitHazard` kills unless an assist spares Kes (then the 0.5 s fade to safe ground); `catchPlayer` (a Crawler's charge) kills unless invulnerable. `death.sequenceMs` 1200, then back at the latest checkpoint (`Progress.ts`); the respawn section's creatures reset.
+- **The slide** (`PlayerController.ts`: `canSlide`, `startSlide`, `stepSlide`, `slideSpeed`; `Collision.SLIDE_SIZE`; mode `slide`): Down while running. The touch button, the key (Shift) and the pad button (B) for the roll are gone.
+- **Input**: `Button` is Jump, Gadget, Interact; the other bits are reserved. No mouse play, no aim (`InputOptions.ts` deleted). Touch roles are `move`, `jump`, `gadget`; Simple shows Jump alone (`presetAutoFire` gone).
+- **Presentation**: `HudView` is an empty layer (captions live in it; `setHighContrast`); `HudModel.ts` is gone. `ScreenFx` keeps only the death's dark edges. `Effects` lost hit flashes, recoil and damage numbers; a death gives hit-stop, dark edges and a small shake. Shards: one soft pitch, a faint glow, a slow turn. `GameAudio.frame(world, listenerX, viewWidthU, dtMs)` (no low-HP heartbeat; the captions key stays for later).
+- **Settings**: aimMode, shoot, autoFire and damageNumbers removed; their rows and strings too ("Hazards don't kill" is the new label of `hazardNoDamage`).
+- **The gym**: `ledgeCorners(level)` (`player/Ledges.ts`) lists the corners Kes can hang from; `TerrainView.drawLedgeWear` gives each a worn, lighter edge. `tests/fixtures/autopilot.ts` jumps each Crawler's charge (`dodgeCharge`: run at it, jump at a 96–170 u gap), slides into the tunnel and holds Down through it, and stops before the roots so Down climbs instead of sliding. Exit at tick 2,611, no deaths, on every difficulty.
+
+Gotchas learned in Step 4c:
+
+- `Harness.until` checks its condition before the first step: step the first slide (or any new input) once before waiting for it to end, or the wait returns at once.
+- The slide only starts at 260 u/s: tests need a run-up (`runUp` in `traversal.test.ts`), and Down from a standstill or a walk crouches.
+- A slide covers about 200 u, then Kes is crouched and stands up as soon as Down is released, if there is room. A pilot that releases Down short of a tunnel stands up against its wall.
+- `Palette.rockEdge` is darker than the walk top (`rockTop`): a highlight drawn in it disappears. Lighter-than-top marks use `rockTop` with a warm `starKey` polish.
+- WebKit is not installed in this container: run `npx playwright test --project=chromium` here; CI runs both.
+
+- **4d starting points:**
+  - Install Blender as `bpy` (allowed per session; DECISIONS 2026-11-27/28).
+  - `npm run art:kit` (about 6 min) and `npm run art:slice` (about 15 min wall on 4 cores).
+  - Style values live in `src/theme/style-tokens.json`; evidence comes from `npm run art:proof`.
+  - The camera test is a gym option; the slice is baked at the picked size.
+
+**Superseded (2026-12-05):** the earlier open question about gesture controls (now Step 4e); "Step 5 opens with the camera test" (now Step 4d); the Stalker, Crawler, Seeker, Lurker and Mite designs; Kes as a man. In the evening (v3.1): the Follower, the Hands, the Nannies and the Father; checkpoints 5–10 s back; Kes in the helmet all game; suit failures; v3's three twists; Level 4 "Drive Bay" (now "The Spire"). Late evening (v3.2): Cosmic Drift as the game's name (now Huskfall), the Rescue twist, Small Voice, the Clutch and the Moth for Chapter 1 (banked).
 
 What Step 4 added:
 
@@ -26,7 +82,6 @@ Gotchas learned in Step 4:
 - Vitest hides `console.log` from passing tests here. To watch a pilot tick by tick, run a scratch script with `npx tsx` against `tests/fixtures/levels.ts` (that is how the drop-through regrab showed up).
 - After changing the gym: `tests/sim/arena-run.test.ts`, then `npm run golden:record`; the hardening e2e replays `arena_autopilot` in the browser and checks its hash. The level's hash ignores formatting (canonical JSON), so Prettier on the level file changes nothing.
 - In the browser the game runs far below real time under software rendering: about 20 ticks a second here and less in CI (at most 4 ticks a frame at a few frames a second). An e2e test that has Kes travel must wait on game time (`sim().tick`), not seconds: running to the gym's first Crawler takes about 215 ticks, which took CI more than 20 s (`tests/e2e/accessibility.spec.ts`, `walkUntilCaption`). CI runners vary: one ran the suite in 17.6 min, the next in 27.1 min (under 3 ticks a second), so walking and jumping tests get long caps (`test.setTimeout`); the job limit is 40 min (a slow runner took 28.5). CI run 47341983806 on main, before any Step 4 code, failed the live keyboard run and the keyboard jump the same way: runner speed, not the fixed jump.
-- The Roll keeps the input id `dash`, but every label says Roll: e2e selectors use the id (`data-control="dash"`, `key:dash:1`) and the visible text says Roll ("Roll size", the conflict note).
 
 What Step 3 added:
 

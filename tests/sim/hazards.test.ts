@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GameConfig, Ticks } from '../../src/core/GameConfig';
-import { Button } from '../../src/core/InputTypes';
-import type { HazardCause, SimulationEvent } from '../../src/core/SimulationTypes';
+import type { Assists, HazardCause, SimulationEvent } from '../../src/core/SimulationTypes';
 import { Harness, input, makeLevel } from '../fixtures/levels';
 
-const H = GameConfig.health;
 const TILE = GameConfig.world.tileSizeU;
 
 /** Floor top y = 576; spikes fill columns 8–10 of the floor row; a lava strip at columns 14–15. */
@@ -30,16 +28,39 @@ function causeOf(events: readonly SimulationEvent[]): HazardCause | null {
   return null;
 }
 
-describe('hazards and respawn (spec section 4.3)', () => {
-  it('spikes: 25 damage to the shield first, then a 0.5 s fade back to safe ground', () => {
+/** "Hazards don't kill" (spec 3.4): a hazard fades Kes back to safe ground instead. */
+const SPARED: Assists = { invulnerable: false, hazardNoDamage: true };
+
+function hit(h: Harness): boolean {
+  return h.eventsOf('hazardHit').length > 0;
+}
+
+describe('hazards (GAME_DESIGN §4.5; safe ground from spec 4.3 for the assists)', () => {
+  it('spikes kill: one hit, a 1.2 s death, then back at the spawn (the latest checkpoint) in control', () => {
     const h = new Harness(PIT_ROOM);
-    h.run(120); // stand on safe ground long enough to bank a respawn point
-    let hitTick = -1;
-    h.until((s) => s.player.mode === 'hazardRespawn', input({ moveX: 1 }));
-    hitTick = h.world.tick - 1;
+    h.until((s) => s.player.mode === 'dead', input({ moveX: 1 }));
     expect(causeOf(h.events)).toBe('spikes');
-    expect(h.player.shield).toBe(H.baseShield - GameConfig.hazard.damage);
-    expect(h.player.hp).toBe(H.baseHp);
+    const touch = h.eventsOf('hazardHit')[0];
+    expect(touch?.type === 'hazardHit' && touch.lethal).toBe(true);
+    const died = h.eventsOf('died')[0];
+    expect(died?.type === 'died' && died.cause).toBe('hazard');
+    h.run(Ticks.deathSequence - 1);
+    expect(h.player.mode).toBe('dead');
+    h.step();
+    expect(h.player.mode).toBe('ground');
+    expect(h.player.x).toBe(h.level.spawn.x);
+    expect(h.eventsOf('died')).toHaveLength(1);
+    expect(Ticks.deathSequence).toBeLessThan(90); // back in under 1.5 s
+  });
+
+  it('"hazards don\'t kill": spikes fade Kes back to safe ground in 0.5 s instead', () => {
+    const h = new Harness(PIT_ROOM, 1, 1, 'normal', SPARED);
+    h.run(120); // stand on safe ground long enough to bank a respawn point
+    h.until((s) => s.player.mode === 'hazardRespawn', input({ moveX: 1 }));
+    const hitTick = h.world.tick - 1;
+    expect(causeOf(h.events)).toBe('spikes');
+    const touch = h.eventsOf('hazardHit')[0];
+    expect(touch?.type === 'hazardHit' && touch.lethal).toBe(false);
 
     // Frozen while fading out, moved at the midpoint, control back at the end.
     const half = Math.ceil(Ticks.hazardRespawn / 2);
@@ -52,13 +73,15 @@ describe('hazards and respawn (spec section 4.3)', () => {
     expect(h.player.mode).toBe('ground');
     const respawned = h.eventsOf('respawned');
     expect(respawned[0]?.tick).toBe(hitTick + Ticks.hazardRespawn);
+    expect(respawned[0]?.type === 'respawned' && respawned[0].fromDeath).toBe(false);
+    expect(h.eventsOf('died')).toHaveLength(0);
 
     // Safe ground is at least two tiles from any hazard (spikes start at x = 512).
     expect(respawnX + GameConfig.player.hurtboxU.width / 2 + 2 * TILE).toBeLessThanOrEqual(8 * TILE);
   });
 
-  it('the respawn point is at least 1 s old, never the last step before the hazard', () => {
-    const h = new Harness(PIT_ROOM);
+  it('the safe-ground point is at least 1 s old, never the last step before the hazard', () => {
+    const h = new Harness(PIT_ROOM, 1, 1, 'normal', SPARED);
     h.run(200);
     const xs: { tick: number; x: number }[] = [];
     h.until(
@@ -76,35 +99,32 @@ describe('hazards and respawn (spec section 4.3)', () => {
     expect(hitTick - (visited?.tick ?? hitTick)).toBeGreaterThanOrEqual(Ticks.safeGroundMinAge);
   });
 
-  it('invulnerability blocks damage but never the respawn (no hazard loops)', () => {
-    const h = new Harness(PIT_ROOM);
+  it('invulnerability: hazards never kill, and stepping straight back in just fades back again', () => {
+    const h = new Harness(PIT_ROOM, 1, 1, 'normal', { invulnerable: true, hazardNoDamage: false });
     h.run(120);
     h.until((s) => s.player.mode === 'hazardRespawn', input({ moveX: 1 }));
     h.until((s) => s.player.mode === 'ground', input());
-    const shieldAfterFirst = h.player.shield;
-    expect(h.player.invulnTicks).toBeGreaterThan(0);
-    // Straight back into the spikes while still invulnerable.
     h.placePlayer(9.5 * TILE, 9 * TILE + 10);
     h.step();
     expect(h.player.mode).toBe('hazardRespawn');
     expect(h.eventsOf('hazardHit')).toHaveLength(2);
-    const second = h.eventsOf('hazardHit')[1];
-    expect(second?.type === 'hazardHit' && second.damage).toBe(0);
-    expect(h.player.shield).toBeGreaterThanOrEqual(shieldAfterFirst);
+    expect(h.eventsOf('hazardHit').every((e) => e.type === 'hazardHit' && !e.lethal)).toBe(true);
+    expect(h.eventsOf('died')).toHaveLength(0);
   });
 
   it('lava is a hazard too', () => {
     const h = new Harness(PIT_ROOM);
     h.placePlayer(14.5 * TILE, 8 * TILE);
-    h.until((s) => s.player.mode === 'hazardRespawn', input());
+    h.until(hit, input());
     expect(causeOf(h.events)).toBe('lava');
+    expect(h.player.mode).toBe('dead');
   });
 
   it('falling out of the level is a pit; kill-plane zones count as pits', () => {
     const open = makeLevel(['##########', '#........#', '#........#', '####..####'], { spawn: [1, 2] });
     const a = new Harness(open);
     a.placePlayer(4.5 * TILE, 3 * TILE - 2);
-    a.until((s) => s.player.mode === 'hazardRespawn', input());
+    a.until(hit, input());
     expect(causeOf(a.events)).toBe('pit');
 
     const zoned = makeLevel(['##########', '#........#', '#........#', '####..####', '##########'], {
@@ -113,16 +133,16 @@ describe('hazards and respawn (spec section 4.3)', () => {
     });
     const b = new Harness(zoned);
     b.placePlayer(4.5 * TILE, 3 * TILE - 2);
-    b.until((s) => s.player.mode === 'hazardRespawn', input());
+    b.until(hit, input());
     expect(causeOf(b.events)).toBe('pit');
   });
 
-  it('no_safe_ground zones are never used as respawn points', () => {
+  it('no_safe_ground zones are never used as safe ground', () => {
     const level = makeLevel(PIT_ROOM.rows, {
       spawn: [2, 8],
       zones: [{ id: 'nsg', type: 'no_safe_ground', x: 1, y: 7, w: 5, h: 2 }],
     });
-    const h = new Harness(level);
+    const h = new Harness(level, 1, 1, 'normal', SPARED);
     h.placePlayer(4 * TILE, 9 * TILE); // inside the zone, otherwise perfectly safe ground
     h.run(150);
     h.placePlayer(9.5 * TILE, 9 * TILE + 10);
@@ -131,45 +151,17 @@ describe('hazards and respawn (spec section 4.3)', () => {
     expect(h.player.x).toBe(level.spawn.x); // the zone samples were rejected; the spawn is the fallback
   });
 
-  it('at 0 HP: a 1.2 s death sequence, then a full restore at the spawn', () => {
-    const h = new Harness(PIT_ROOM);
-    h.player.hp = 10;
-    h.player.shield = 0;
-    h.until((s) => s.player.mode === 'dead', input({ moveX: 1 }));
-    expect(h.eventsOf('died')).toHaveLength(1);
-    h.run(Ticks.deathSequence - 1);
-    expect(h.player.mode).toBe('dead');
-    h.step();
-    expect(h.player.mode).toBe('ground');
-    expect(h.player.hp).toBe(H.baseHp);
-    expect(h.player.shield).toBe(H.baseShield);
-    expect(h.player.x).toBe(h.level.spawn.x);
-  });
-
-  it('the shield recharges 20/s starting 3 s after the last hit', () => {
-    const h = new Harness(PIT_ROOM);
-    h.run(120);
-    h.until((s) => s.player.mode === 'hazardRespawn', input({ moveX: 1 }));
-    const shield = h.player.shield;
-    h.run(Ticks.shieldDelay - 2);
-    expect(h.player.shield).toBe(shield);
-    h.run(61); // the first 60 recharge ticks
-    expect(h.player.shield).toBeCloseTo(shield + H.shieldRegenPerS, 6);
-  });
-
-  it('a roll never protects from traps: rolling into spikes hurts like walking into them', () => {
-    const level = makeLevel(['##########', '#........#', '#.....^..#', '##########'], { spawn: [1, 2] });
-    const rolled = new Harness(level);
-    rolled.standAt(300, 3 * TILE);
-    rolled.step(input({ moveX: 1, held: Button.Roll }));
-    rolled.until((s) => s.player.mode === 'hazardRespawn', input(), 20);
-    const hit = rolled.eventsOf('hazardHit')[0];
-    expect(hit?.type === 'hazardHit' && hit.damage).toBe(GameConfig.hazard.damage);
+  it('a slide never protects from traps: sliding into spikes kills like walking into them', () => {
+    // The spikes sit inside the slide's ~200 u reach from where it starts.
+    const level = makeLevel(['##########', '#........#', '#...^....#', '##########'], { spawn: [1, 2] });
+    const slid = new Harness(level);
+    slid.until((s) => s.player.vx >= GameConfig.player.slide.minSpeedUps, input({ moveX: 1 }), 60);
+    slid.until(hit, input({ moveX: 1, moveY: 1 }), 120);
+    expect(slid.eventsOf('slid')).toHaveLength(1);
+    expect(slid.eventsOf('died')).toHaveLength(1);
 
     const walked = new Harness(level);
-    walked.standAt(300, 3 * TILE);
-    walked.until((s) => s.player.mode === 'hazardRespawn', input({ moveX: 1 }), 60);
-    const walkHit = walked.eventsOf('hazardHit')[0];
-    expect(walkHit?.type === 'hazardHit' && walkHit.damage).toBe(GameConfig.hazard.damage);
+    walked.until(hit, input({ moveX: 1 }), 120);
+    expect(walked.eventsOf('died')).toHaveLength(1);
   });
 });

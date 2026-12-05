@@ -50,7 +50,6 @@ describe('settings schema (spec 8.6, 15.3)', () => {
       deadzone: 14,
       saturation: 88,
       curve: 16,
-      shoot: 'hold',
       haptics: 'light',
     });
     expect(DEFAULT_SETTINGS.gameplay).toMatchObject({
@@ -97,7 +96,7 @@ describe('settings schema (spec 8.6, 15.3)', () => {
   it('rejects wrong types, fractions, and out-of-range values per field', () => {
     const bad = parseSettings({
       audio: { sfx: '80', ui: 12.5, voice: -1 },
-      controls: { curve: 26, deadzone: 4, aimMode: 'sniper' },
+      controls: { curve: 26, deadzone: 4, stickType: 'sniper' },
       graphics: { parallaxLayers: 4, renderScale: null },
     });
     expect(bad.settings.audio.sfx).toBe(80);
@@ -105,7 +104,7 @@ describe('settings schema (spec 8.6, 15.3)', () => {
     expect(bad.settings.audio.voice).toBe(60);
     expect(bad.settings.controls.curve).toBe(16);
     expect(bad.settings.controls.deadzone).toBe(14);
-    expect(bad.settings.controls.aimMode).toBeNull();
+    expect(bad.settings.controls.stickType).toBe('floating');
     expect(bad.settings.graphics.parallaxLayers).toBeNull();
     expect(bad.settings.graphics.renderScale).toBeNull();
   });
@@ -218,7 +217,6 @@ describe('derived values', () => {
       shake: 1,
       hitStop: true,
       flashes: 'reduced',
-      damageNumbers: true,
     });
     expect(manualTier(DEFAULT_SETTINGS)).toBeNull();
     expect(

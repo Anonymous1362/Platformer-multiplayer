@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { GameConfig } from '../../src/core/GameConfig';
 import { Button } from '../../src/core/InputTypes';
 import { ReplayRecorder, runReplay, validateReplay } from '../../src/core/Replay';
 import { NO_ASSISTS, type Assists } from '../../src/core/SimulationTypes';
@@ -26,35 +25,35 @@ const SPIKE_ROOM = makeLevel(
   { spawn: [2, 8] },
 );
 
-const H = GameConfig.health;
 const JUMP = input({ held: Button.Jump });
 const with_ = (a: Partial<Assists>): Assists => ({ ...NO_ASSISTS, ...a });
 
 function spikeHit(assists?: Assists): Harness {
   const h = new Harness(SPIKE_ROOM, 1, 1, 'normal', assists);
   h.run(120);
-  h.until((s) => s.player.mode === 'hazardRespawn', input({ moveX: 1 }));
+  h.until((s) => s.eventsOf('hazardHit').length > 0, input({ moveX: 1 }));
   return h;
 }
 
 describe('assists (spec 3.4)', () => {
-  it('without assists, spikes deal hazard damage', () => {
+  it('without assists, spikes kill', () => {
     const h = spikeHit();
-    expect(h.player.shield).toBe(H.baseShield - GameConfig.hazard.damage);
+    expect(h.player.mode).toBe('dead');
+    expect(h.eventsOf('died')).toHaveLength(1);
   });
 
-  it('"hazard respawn without damage" still respawns, but deals no damage', () => {
+  it('"hazards don\'t kill": spikes fade Kes back to safe ground instead', () => {
     const h = spikeHit(with_({ hazardNoDamage: true }));
     expect(h.player.mode).toBe('hazardRespawn');
-    expect(h.player.shield).toBe(H.baseShield);
-    expect(h.player.hp).toBe(H.baseHp);
     const hit = h.events.find((e) => e.type === 'hazardHit');
-    expect(hit && 'damage' in hit ? hit.damage : -1).toBe(0);
+    expect(hit?.type === 'hazardHit' && hit.lethal).toBe(false);
+    expect(h.eventsOf('died')).toHaveLength(0);
   });
 
-  it('invulnerability blocks hazard damage too', () => {
+  it('invulnerability spares Kes from hazards too', () => {
     const h = spikeHit(with_({ invulnerable: true }));
-    expect(h.player.shield).toBe(H.baseShield);
+    expect(h.player.mode).toBe('hazardRespawn');
+    expect(h.eventsOf('died')).toHaveLength(0);
   });
 
   it('no assists hashes exactly like a setup without the field (older replays keep their hashes)', () => {

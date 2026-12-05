@@ -18,7 +18,67 @@
 | 2B-3 | DONE (CI green, run 46126279023; merged as #8). Colorblind palettes with the CVD test, sound captions, high-contrast HUD. |
 | 2B-4 | DONE (CI green, run 46126279023; merged as #8). Touch presets (Classic, Simple, Left-handed) and the layout editor; edits saved per device and orientation profile. |
 | 2B-5 | DONE (CI green, run 46126279023; merged as #8). Keyboard and controller rebinding with conflict flags and reset; full controller menu navigation. **Pass 2B complete.** |
-| Art & UI B | IN PROGRESS (owner-requested, out of order; plan in docs/ART_UI_B_PLAN.md). **B0 done** (CI green, run 46137320914; PR #9): the owner picked look B "Ember Dark". **B1a done (CI green, run 46150229638), waiting for the owner:** look B v2 with the owner's feedback (docs/art/look-lock/), Art Bible v1 (docs/ART_BIBLE.md), ADR, art skill rewritten. Owner: approve, pick Kes's colour key, say "go B1b" (engine proof). Then B2a–e (ultracode), B3 (polish, 0.0.6). **Step 1 (owner decisions + skills) done** (CI green, run 46166627809; PR #10), see docs/ROADMAP.md. **Step 2 (craft pass) v5 done: v4 approved, the world moment added; waiting for the owner's OK**, docs/art/craft-pass/ (PR #11). Kes: dusk colours. **Step 2 approved** (owner, 2026-11-29). **Step 3 (B1b engine proof) done, waiting for the owner's OK** (CI green, run 47291922897; PR #12). The owner changed the game's direction during it (spec §0.9: a cinematic 2.5D puzzle-adventure like Inside and Limbo); the proof is the Kepler slice, a real 2.5D set. **Step 3 approved** (owner, 2026-12-04). **Step 3b (gameplay redesign) done** (CI green, run 47329680122): `docs/GAME_DESIGN.md`, HUD mockups in docs/art/hud/, roadmap v5. **Step 3b approved** with all seven §14 decisions (owner, 2026-12-04). **Step 4 (moves and camera) done** (CI green, run 47397505699; PR #13); the game opens on the gym. **Step 4 approved** (owner, 2026-12-04 evening) with ten design follow-ups (`docs/GAME_DESIGN.md` §14.1). Next: Step 5, Kes's rig and animation. |
+| Art & UI B | IN PROGRESS (owner-requested, out of order; plan in docs/ART_UI_B_PLAN.md). **B0 done** (CI green, run 46137320914; PR #9): the owner picked look B "Ember Dark". **B1a done (CI green, run 46150229638), waiting for the owner:** look B v2 with the owner's feedback (docs/art/look-lock/), Art Bible v1 (docs/ART_BIBLE.md), ADR, art skill rewritten. Owner: approve, pick Kes's colour key, say "go B1b" (engine proof). Then B2a–e (ultracode), B3 (polish, 0.0.6). **Step 1 (owner decisions + skills) done** (CI green, run 46166627809; PR #10), see docs/ROADMAP.md. **Step 2 (craft pass) v5 done: v4 approved, the world moment added; waiting for the owner's OK**, docs/art/craft-pass/ (PR #11). Kes: dusk colours. **Step 2 approved** (owner, 2026-11-29). **Step 3 (B1b engine proof) done, waiting for the owner's OK** (CI green, run 47291922897; PR #12). The owner changed the game's direction during it (spec §0.9: a cinematic 2.5D puzzle-adventure like Inside and Limbo); the proof is the Kepler slice, a real 2.5D set. **Step 3 approved** (owner, 2026-12-04). **Step 3b (gameplay redesign) done** (CI green, run 47329680122): `docs/GAME_DESIGN.md`, HUD mockups in docs/art/hud/, roadmap v5. **Step 3b approved** with all seven §14 decisions (owner, 2026-12-04). **Step 4 (moves and camera) done** (CI green, run 47397505699; PR #13); the game opens on the gym. **Step 4 approved** (owner, 2026-12-04 evening) with ten design follow-ups (`docs/GAME_DESIGN.md` §14.1). **Step 4b (the grounded turn, docs) approved** with the owner's picks (2026-12-05 late evening; GAME_DESIGN v3.2, working title Huskfall). **Step 4c (strip fighting) done, waiting for the owner's OK** (2026-12-05 night). Next: Step 4d, camera and look (Max). |
+
+## Step 4c · strip fighting (2026-12-05 night)
+
+- Kes has no weapon. Gone: the blaster, aim, heat, projectiles and `src/core/combat/`; HP, shield, healing, invulnerability frames and knockback; Crawler HP, damage, drops and defeat; the Fire, Roll and Parry inputs and their keys, pad buttons and touch buttons; mouse play; the HP, shield, heat and shard HUD (the HUD layer now holds only the captions); the settings Aim mode, Shoot, Auto-fire and Damage numbers; the heat ring, the roll ring, the low-HP heartbeat and vignette, hit flashes and damage numbers.
+- **One-hit deaths**: a hazard, a deadly fall or a Crawler's charge kills; the death takes 1.2 s, then Kes is back at the latest checkpoint in control (the room reset is Step 8). The assists keep their meaning: Invulnerability and "Hazards don't kill" (the old "Hazard respawn without damage") fade Kes back to safe ground instead.
+- **The slide replaces the roll**: Down while running (260 u/s or more) slides about 200 u in 0.45 s (520 → 370 u/s) under 48 u gaps and ends crouched; no cooldown, no invulnerability. The touch layouts show Jump and Gear (Simple: Jump alone).
+- **Shards are silent**: a soft pickup sound at one pitch (no rising chain), a faint glow, no counter; they turn slowly where they hide (no bob).
+- **The gym**: every corner Kes can hang from has a worn, lighter edge that catches the key light (`ledgeCorners` in `Ledges.ts`, drawn by `TerrainView.drawLedgeWear`). The autopilot lets each Crawler start its charge, runs at it and jumps over it, and slides into the crouch tunnel; it finishes at tick 2,611 with no deaths on every difficulty. Golden replays re-recorded.
+- Checks: `npm run verify` green (466 unit and sim tests, 7 golden); `npx playwright test --project=chromium` 105 passed (WebKit is not installed in this container; CI runs it).
+
+## Step 4b follow-ups · Game Design v3.3 (2026-12-05 night)
+
+- Docs only. The owner's notes with the "go 4c" message: checkpoints like Inside; a 0.3 s window (the Stilt with Glassbloom) is unfair; the camera should feel like Inside's; is movement only left and right?
+- `docs/GAME_DESIGN.md` v3.3: checkpoints right before each danger, most deaths cost 5–15 s (§2); fair-window minimums and the creature timings raised to meet them (§4.6, §5.1, §5.2); the camera's handheld feel for Step 4d (§3.3); the left-and-right answer (§0, already decided in §4.4).
+- ROADMAP (Steps 4d and 8), HANDOFF, DECISIONS.
+
+## Step 4b · the owner's picks, Game Design v3.2 (2026-12-05 late evening)
+
+- Docs only, no game code. The owner sent the end of a Gemini prompt with five points and Gemini's scores (5 screenshots) and said to apply them.
+- `docs/GAME_DESIGN.md` v3.2:
+  - the five creatures picked: the Stilt (with its floor sense), Glassbloom, the Sampler, the Moored, the Winch; the Clutch and the Moth to the bank (§5.1);
+  - the twist picked: the Lure with Kes's own pod tag, written as a wordless scene with clues from minute one; Kes was never aboard the *Lantern* (§14.3, §1, §11);
+  - the title picked: Huskfall, the working title in the docs; the repo and code keep `cosmic-drift`/`cd`; locked at Step 15 (§14.5);
+  - checkpoints usually 20–45 s apart (§2); the suit shed in minute two, confirmed (§3.0);
+  - the camera note: in the Inside store shots the owner sent, the boy is about a tenth of the screen height, nearest the 1.3× option (§3.3; the pick stays in Step 4d).
+- `docs/ART_BIBLE.md` v2.2: one key light per room, mostly cold neutral frames with small colour accents (§3); the picked five.
+- `docs/ROADMAP.md` v6.2 (4b approved, 4c next), the art skill, HANDOFF, DECISIONS.
+- **Step 4b approved** (the owner: "proceed straight into Step 4c now").
+
+## Step 4b patch · Game Design v3.1 (2026-12-05 evening)
+
+- Docs only, no game code. The owner reviewed v3 and sent 20 screenshots of a Gemini review (creatures, checkpoints, the twist, the suit, the look, a title).
+- `docs/GAME_DESIGN.md` v3.1:
+  - room checkpoints (the room resets; usually 15–45 s, never over about 60 s);
+  - difficulty rules (§4.6) and the chain run;
+  - the Follower, the Hands, the Nannies and the Father cut;
+  - a menu of seven creatures with group sizes and one-sentence rules (§5.1), naming rules (§5.0);
+  - three new twist options (§14.3), a title shortlist (§14.5);
+  - Kes sheds the suit in the first two minutes (§3.0), cold beats;
+  - answers to the owner's questions (§0), Chapter 1 re-planned with the recommended picks (§11).
+- `docs/ROADMAP.md` v6.1, `docs/ART_BIBLE.md` v2.1, the art skill, HANDOFF, DECISIONS.
+- Name search (approved 2026-12-05): web searches for Huskfall, Small Voice, Glassbloom, the Moored, the Stilt, the Winch and the Sampler; none is a known game or game creature (Mario's "Stilt Guy" aside).
+- Baseline before the change, after `npm ci`: `npm run verify` passed (484 unit tests, 7 golden replays, both levels lint, build).
+- Waiting for the owner: the OK, five creatures, the twist, the title.
+
+## Step 4b · the grounded turn, docs (2026-12-05)
+
+- Docs only, no game code. The owner sent two rounds of research screenshots (68 from design chats about Inside, Limbo and Little Nightmares, then 21 from a review of the plan) and answered 12 decisions ("go 4b"), plus a 13th: Kes is a boy.
+- `docs/GAME_DESIGN.md` v3 (the grounded turn):
+  - no fighting, one-hit deaths, no pre-rendered movies;
+  - Kes a boy of about eleven;
+  - creatures beaten only by the world (§5.1, a proposal of four, waiting for the owner);
+  - the story twist as three options (§14.3);
+  - silent shards; Standard/Extended and gesture controls; a near-empty HUD; wordless world moments;
+  - Chapter 1 rewritten without fights.
+- `docs/ROADMAP.md` v6: three short steps before the rig: 4c strip fighting (Extra), 4d camera and look (Max), 4e controls (Extra); Step 5 opens on the boy's rig; Steps 6–15 re-aimed; no pre-rendered cutscenes.
+- `docs/ART_BIBLE.md` v2 and the art skill: cold, rusted, brutalist, no neon or lasers, wet vs dry, grime, creatures without red glows, hidden shards, a child's scale.
+- HANDOFF, DECISIONS (one line each).
+- The plan page in the artifacts tab now holds the docs.
+- Baseline before the change, after `npm ci`: `npm run verify` passed (484 unit tests, 7 golden replays, both levels lint, build). After the edits: `npm run verify` passed again (484 unit tests, 7 golden replays, both levels lint, build).
 
 ## CI on main after the merges (2026-12-05, between Step 4 and Step 5)
 

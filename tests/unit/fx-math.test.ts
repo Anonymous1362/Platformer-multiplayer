@@ -3,7 +3,6 @@ import {
   BIG_LANDING_U,
   decayTrauma,
   followFactor,
-  isLowHp,
   PARTICLE_CAPS,
   progress,
   SHAKE,
@@ -31,13 +30,6 @@ describe('render-only feel (spec 13.6–13.8)', () => {
     expect(followFactor(0.14, 1000 / 60)).toBeCloseTo(0.14, 6);
     const half = followFactor(0.14, 1000 / 120);
     expect(1 - (1 - half) ** 2).toBeCloseTo(0.14, 6);
-  });
-
-  it('low HP is below 25% and alive', () => {
-    expect(isLowHp(24, 100)).toBe(true);
-    expect(isLowHp(25, 100)).toBe(false);
-    expect(isLowHp(0, 100)).toBe(false);
-    expect(isLowHp(10, 0)).toBe(false);
   });
 
   it('particle caps per tier and the big-landing threshold match the spec', () => {

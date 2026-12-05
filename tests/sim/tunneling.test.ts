@@ -130,7 +130,7 @@ describe('no tunneling (N3)', () => {
 const frameArb: fc.Arbitrary<InputFrame> = fc.record({
   moveX: fc.constantFrom(-1, -0.5, 0, 0.5, 1),
   moveY: fc.constantFrom(-1, 0, 0, 1),
-  held: fc.constantFrom(0, Button.Jump, Button.Jump, Button.Roll, Button.Jump | Button.Roll),
+  held: fc.constantFrom(0, Button.Jump, Button.Jump),
   aimMrad: fc.constant(0),
 });
 

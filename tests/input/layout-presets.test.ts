@@ -5,7 +5,6 @@ import {
   hitTest,
   layoutProfile,
   overrideFromPoint,
-  presetAutoFire,
 } from '../../src/input/TouchLayout';
 import { parseLayouts, TOUCH_LAYOUTS_KEY, TouchLayoutStore } from '../../src/settings/TouchLayoutStore';
 import type { SettingsStorage } from '../../src/settings/SettingsStore';
@@ -21,11 +20,11 @@ describe('touch presets (spec 8.8)', () => {
     expect(at(buildLayout(W, H), 'jump')).toMatchObject({ cx: W - 88, cy: H - 88, radius: 42 });
   });
 
-  it('Simple hides Shoot and auto-fires', () => {
+  it('Classic shows Jump and Gear; Simple shows Jump alone', () => {
+    const classic = buildLayout(W, H, { preset: 'classic' });
+    expect(classic.buttons.map((b) => b.role).sort()).toEqual(['gadget', 'jump', 'pause']);
     const simple = buildLayout(W, H, { preset: 'simple' });
-    expect(at(simple, 'shoot')).toBeUndefined();
-    expect(presetAutoFire('simple')).toBe(true);
-    expect(presetAutoFire('classic')).toBe(false);
+    expect(simple.buttons.map((b) => b.role).sort()).toEqual(['jump', 'pause']);
   });
 
   it('Left-handed mirrors the buttons and the stick', () => {
@@ -51,7 +50,7 @@ describe('touch presets (spec 8.8)', () => {
   it('left-handed edits mirror back correctly', () => {
     const o = overrideFromPoint('leftHanded', W, H, 150, 300, 1);
     expect(
-      at(buildLayout(W, H, { preset: 'leftHanded', custom: { buttons: { dash: o } } }), 'dash'),
+      at(buildLayout(W, H, { preset: 'leftHanded', custom: { buttons: { gadget: o } } }), 'gadget'),
     ).toMatchObject({
       cx: 150,
       cy: 300,
@@ -94,7 +93,7 @@ describe('saved layouts', () => {
     const storage = new MemoryStorage();
     const a = new TouchLayoutStore(storage);
     a.save('landscape-wide', 'classic', { buttons: { jump: { x: 300, y: 120, scale: 1.2 } } });
-    a.save('landscape-wide', 'simple', { buttons: { dash: { x: 90, y: 90, scale: 1 } } });
+    a.save('landscape-wide', 'simple', { buttons: { jump: { x: 90, y: 90, scale: 1 } } });
     const b = new TouchLayoutStore(storage);
     expect(b.get('landscape-wide', 'classic')?.buttons.jump).toEqual({ x: 300, y: 120, scale: 1.2 });
     expect(b.get('portrait', 'classic')).toBeNull();

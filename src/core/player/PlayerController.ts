@@ -24,13 +24,13 @@ export type { PlayerContext } from './PlayerBody';
  * Kes's state machine and movement (GAME_DESIGN §3.1, replacing spec section 4.1). Per tick:
  * `applyIntents` (edges, timers, buffers) runs before kinematics; `movePlayer` runs after them and
  * integrates X, then Y (N1). Velocity is integrated before position (semi-implicit Euler). Grounded
- * movement walks, runs, skids, crouches, rolls and follows slopes; the jump is a fixed arc with a little
+ * movement walks, runs, skids, crouches, slides and follows slopes; the jump is a fixed arc with a little
  * air steering; landings are clean, hard, or deadly by impact speed. Ledges, vaults and ladders live in
  * their own modules.
  */
 
 const P = GameConfig.player;
-const ROLL_SPEED_UPS = P.roll.distanceU / (P.roll.ms / 1000);
+const S = P.slide;
 
 export function createPlayer(id: EntityId, slot: number, world: CollisionWorld): PlayerState {
   const { x, y } = world.level.spawn;
@@ -56,10 +56,7 @@ export function createPlayer(id: EntityId, slot: number, world: CollisionWorld):
     airBaseVx: 0,
     crouching: false,
     skidTicks: 0,
-    controlLockTicks: 0,
-    rollBufferTicks: 0,
-    rollDir: 1,
-    rollCooldownTicks: 0,
+    slideDir: 1,
     grabLockTicks: 0,
     dropGraceTicks: 0,
     edgeX: 0,
@@ -68,13 +65,6 @@ export function createPlayer(id: EntityId, slot: number, world: CollisionWorld):
     pathY0: 0,
     pathX1: 0,
     pathY1: 0,
-    hp: GameConfig.health.baseHp,
-    shield: GameConfig.health.baseShield,
-    invulnTicks: 0,
-    ticksSinceHit: Ticks.shieldDelay,
-    fireCooldownTicks: 0,
-    heat: 0,
-    ventTicks: 0,
     safeX: x,
     safeY: y,
     pendingSafeX: x,
@@ -83,19 +73,14 @@ export function createPlayer(id: EntityId, slot: number, world: CollisionWorld):
   };
 }
 
-/** Step 1 of the tick order: input edges, timers, and the jump and roll buffers. */
+/** Step 1 of the tick order: input edges, timers, and the jump buffer. */
 export function applyIntents(player: PlayerState, frame: InputFrame): void {
   player.prevHeld = player.held;
   player.held = frame.held;
-  if (player.rollCooldownTicks > 0) player.rollCooldownTicks -= 1;
-  if (player.invulnTicks > 0) player.invulnTicks -= 1;
-  if (player.controlLockTicks > 0) player.controlLockTicks -= 1;
   if (player.dropGraceTicks > 0) player.dropGraceTicks -= 1;
   if (player.grabLockTicks > 0) player.grabLockTicks -= 1;
   if (isPressed(player, Button.Jump)) player.jumpBufferTicks = Ticks.jumpBuffer;
   else if (player.jumpBufferTicks > 0) player.jumpBufferTicks -= 1;
-  if (isPressed(player, Button.Roll)) player.rollBufferTicks = Ticks.jumpBuffer;
-  else if (player.rollBufferTicks > 0) player.rollBufferTicks -= 1;
 }
 
 /** Moves `value` toward `target` by at most `maxDelta`. NaN passes through so the N11 assertion sees it. */
@@ -163,7 +148,6 @@ function uphill(gradient: number, dir: number): boolean {
 
 /** Walk, run, crouch-walk and skid on the ground; slopes slow the climb. */
 function groundControl(player: PlayerState, intent: Intent, ice: boolean, ctx: PlayerContext): void {
-  if (player.controlLockTicks > 0) return;
   const iceFx = ice ? GameConfig.environment.ice : null;
   const dir = intent.dir;
   if (
@@ -199,7 +183,7 @@ function groundControl(player: PlayerState, intent: Intent, ice: boolean, ctx: P
 
 /** Air steering: up to ±35% of run speed around the take-off speed; no input keeps the momentum. */
 function airControl(player: PlayerState, intent: Intent): void {
-  if (player.controlLockTicks > 0 || intent.dir === 0) return;
+  if (intent.dir === 0) return;
   const steer = P.airSteerFraction * P.runSpeedUps;
   const limit = Math.max(P.runSpeedUps, Math.abs(player.airBaseVx));
   const target = Math.max(-limit, Math.min(limit, player.airBaseVx + intent.dir * steer));
@@ -230,50 +214,57 @@ function followGround(player: PlayerState, ctx: PlayerContext): boolean {
   return true;
 }
 
-function startRoll(player: PlayerState, intent: Intent, ctx: PlayerContext): void {
-  const dir = intent.dir !== 0 ? intent.dir : player.facing;
-  player.rollDir = dir;
+/** Down while running fast enough (not crouched, not skidding) starts a slide (GAME_DESIGN §3.1). */
+function canSlide(player: PlayerState, intent: Intent): boolean {
+  return intent.down && !player.crouching && player.skidTicks === 0 && Math.abs(player.vx) >= S.minSpeedUps;
+}
+
+function startSlide(player: PlayerState, ctx: PlayerContext): void {
+  const dir: 1 | -1 = player.vx > 0 ? 1 : -1;
+  player.slideDir = dir;
   player.facing = dir;
-  player.rollBufferTicks = 0;
   player.skidTicks = 0;
   player.crouching = false;
-  setMode(player, 'roll');
-  ctx.events.push({ type: 'rolled', playerId: player.id, tick: ctx.tick });
+  setMode(player, 'slide');
+  ctx.events.push({ type: 'slid', playerId: player.id, tick: ctx.tick });
+}
+
+/** Slide speed on tick `n` (1-based): eases linearly from `startUps` to `endUps`. */
+export function slideSpeed(n: number): number {
+  const t = Math.min(1, Math.max(0, (n - 1) / Math.max(1, Ticks.slide - 1)));
+  return S.startUps + (S.endUps - S.startUps) * t;
 }
 
 /**
- * 0.40 s, 190 u along the ground at constant speed with the 48 u collider. Ends early against a wall,
- * becomes a fall off an edge, and stretches on while there is no room to crouch or stand up.
+ * 0.45 s, about 200 u along the ground with the 48 u collider, then crouched. Ends early against a wall,
+ * becomes a fall off an edge, and carries on while there is no room to crouch.
  */
-function stepRoll(player: PlayerState, intent: Intent, ctx: PlayerContext): void {
+function stepSlide(player: PlayerState, intent: Intent, ctx: PlayerContext): void {
   const world = ctx.world;
   player.modeTicks += 1;
-  player.vx = player.rollDir * ROLL_SPEED_UPS;
+  player.vx = player.slideDir * slideSpeed(player.modeTicks);
   const size = bodySize(player);
   const mx = moveX(world, player.x, player.y, player.vx * DT, { stepUpU: P.stepUpGroundU, size });
   player.x = mx.x;
   player.y = mx.y;
   if (!followGround(player, ctx)) {
-    // Rolled off an edge: up into the fall (crouched if there is only room for that).
+    // Slid off an edge: into the fall (crouched if there is only room for that).
     const crouch = roomFor(world, player.x, player.y);
     player.crouching = crouch !== false;
-    player.vx = player.rollDir * Math.min(Math.abs(player.vx), P.runSpeedUps);
+    player.vx = player.slideDir * Math.min(Math.abs(player.vx), P.runSpeedUps);
     leaveGround(player, true);
-    player.rollCooldownTicks = Ticks.rollCooldown;
     setMode(player, 'air');
     return;
   }
-  if (!mx.blocked && player.modeTicks < Ticks.roll) return;
-  const crouch = roomFor(world, player.x, player.y);
-  if (crouch === null) {
-    // No room to get up (a gap under 56 u): keep rolling until there is.
+  if (!mx.blocked && player.modeTicks < Ticks.slide) return;
+  if (roomFor(world, player.x, player.y) === null) {
+    // No room to crouch (a gap under 56 u): keep sliding until there is.
     if (mx.blocked) player.vx = 0;
-    player.modeTicks = Ticks.roll;
+    player.modeTicks = Ticks.slide;
     return;
   }
-  player.crouching = crouch;
-  player.rollCooldownTicks = Ticks.rollCooldown;
-  player.vx = mx.blocked ? 0 : player.rollDir * (intent.dir === player.rollDir ? P.walkSpeedUps : 0);
+  player.crouching = true;
+  player.vx = mx.blocked ? 0 : player.slideDir * (intent.dir === player.slideDir ? P.crouchSpeedUps : 0);
   setMode(player, 'ground');
 }
 
@@ -305,7 +296,7 @@ function updateCrouch(player: PlayerState, down: boolean, ctx: PlayerContext): v
   if (player.crouching && roomFor(ctx.world, player.x, player.y) === false) player.crouching = false;
 }
 
-/** Ground and air: actions first (ladders, drop-through, roll, jump), then X, then Y, then grabs. */
+/** Ground and air: actions first (ladders, drop-through, slide, jump), then X, then Y, then grabs. */
 function stepFree(player: PlayerState, intent: Intent, ctx: PlayerContext): void {
   const world = ctx.world;
   let ice = false;
@@ -320,9 +311,9 @@ function stepFree(player: PlayerState, intent: Intent, ctx: PlayerContext): void
       player.grabLockTicks = dropRegrabTicks(ctx.planet.gravity);
       player.jumpBufferTicks = 0;
       ctx.events.push({ type: 'droppedThrough', playerId: player.id, tick: ctx.tick });
-    } else if (player.rollBufferTicks > 0 && player.rollCooldownTicks === 0) {
-      startRoll(player, intent, ctx);
-      stepRoll(player, intent, ctx);
+    } else if (canSlide(player, intent)) {
+      startSlide(player, ctx);
+      stepSlide(player, intent, ctx);
       return;
     } else if (player.jumpBufferTicks > 0) {
       takeOff(player, ctx);
@@ -396,8 +387,8 @@ export function movePlayer(player: PlayerState, frame: InputFrame, ctx: PlayerCo
     case 'ladder':
       stepLadder(player, intent, ctx);
       return;
-    case 'roll':
-      stepRoll(player, intent, ctx);
+    case 'slide':
+      stepSlide(player, intent, ctx);
       return;
     case 'hardLanding':
       stepHardLanding(player, ctx);

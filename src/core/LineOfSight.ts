@@ -1,10 +1,10 @@
-import { GameConfig } from '../GameConfig';
-import { TileFlag, type Level } from '../level/LevelTypes';
-import { slopeAt, surfaceAt, tileFlags } from '../level/TileShapes';
+import { GameConfig } from './GameConfig';
+import { TileFlag, type Level } from './level/LevelTypes';
+import { slopeAt, surfaceAt, tileFlags } from './level/TileShapes';
 
 /**
- * Segment queries for projectiles and line of sight (spec 4.2, N3). Projectiles are swept: every tick
- * the segment from the old to the new position is tested, so no speed passes through anything.
+ * Segment queries against the level's tiles: line of sight for creatures (GAME_DESIGN §4.1). The blaster
+ * and its projectiles are gone (Step 4c); creature senses build on this in Step 7.
  */
 
 const TILE = GameConfig.world.tileSizeU;
@@ -14,7 +14,7 @@ const MAX_TILE_STEPS = 512;
 /**
  * Fraction t in [0, 1] along (x0, y0) → (x1, y1) where the segment first enters solid ground, or null.
  * A start point inside solid ground returns 0. Grid walk (Amanatides–Woo), exact for straight lines; in a
- * slope cell the segment is tested against the ramp's surface, so shots pass over a ramp.
+ * slope cell the segment is tested against the ramp's surface, so sight passes over a ramp.
  */
 export function raycastTiles(level: Level, x0: number, y0: number, x1: number, y1: number): number | null {
   let col = Math.floor(x0 / TILE);
@@ -60,40 +60,6 @@ export function raycastTiles(level: Level, x0: number, y0: number, x1: number, y
     if (hit !== null) return Math.max(0, hit);
   }
   return null;
-}
-
-/** Fraction t in [0, 1] where the segment enters the open box, 0 if it starts inside, or null. */
-export function segmentBox(
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  left: number,
-  top: number,
-  right: number,
-  bottom: number,
-): number | null {
-  if (x0 > left && x0 < right && y0 > top && y0 < bottom) return 0;
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  let tEnter = 0;
-  let tExit = 1;
-  for (const [p, d, lo, hi] of [
-    [x0, dx, left, right],
-    [y0, dy, top, bottom],
-  ] as const) {
-    if (d === 0) {
-      if (p <= lo || p >= hi) return null;
-      continue;
-    }
-    let a = (lo - p) / d;
-    let b = (hi - p) / d;
-    if (a > b) [a, b] = [b, a];
-    tEnter = Math.max(tEnter, a);
-    tExit = Math.min(tExit, b);
-    if (tEnter >= tExit) return null;
-  }
-  return tEnter;
 }
 
 /** Clear line between two points (tiles only; platforms and bodies never block sight). */

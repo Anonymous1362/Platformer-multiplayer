@@ -51,16 +51,17 @@ describe('binding model', () => {
   it('defaults follow spec 8.9 (both keyboard columns) and the pad column', () => {
     expect(DEFAULT_KEYS.jump).toEqual(['Space', 'KeyZ']);
     expect(DEFAULT_KEYS.pause).toEqual(['Escape', 'KeyP']);
-    expect(DEFAULT_PAD.shoot).toEqual([PadButton.West, PadButton.RightTrigger]);
+    expect(DEFAULT_PAD.jump).toEqual([PadButton.South, null]);
+    expect(DEFAULT_PAD.gadget).toEqual([PadButton.North, null]);
     expect(conflicts(DEFAULT_KEYS).size).toBe(0);
     expect(conflicts(DEFAULT_PAD).size).toBe(0);
   });
 
   it('flags every action that shares an input', () => {
-    const b = bind(DEFAULT_KEYS, 'dash', 1, 'Space');
+    const b = bind(DEFAULT_KEYS, 'gadget', 1, 'Space');
     const c = conflicts(b);
-    expect(c.get('dash')).toEqual(['jump']);
-    expect(c.get('jump')).toEqual(['dash']);
+    expect(c.get('gadget')).toEqual(['jump']);
+    expect(c.get('jump')).toEqual(['gadget']);
   });
 
   it('binding the same input into the other slot clears the duplicate', () => {
@@ -99,15 +100,15 @@ describe('keyboard rebinding', () => {
   });
 
   it('a conflicting key drives both actions while flagged', () => {
-    const kb = new KeyboardMouseControls(bind(DEFAULT_KEYS, 'dash', 1, 'Space'));
+    const kb = new KeyboardMouseControls(bind(DEFAULT_KEYS, 'gadget', 1, 'Space'));
     kb.keyDown('Space', false, 0);
-    expect(kb.sample().held & (Button.Jump | Button.Roll)).toBe(Button.Jump | Button.Roll);
+    expect(kb.sample().held & (Button.Jump | Button.Gadget)).toBe(Button.Jump | Button.Gadget);
   });
 
   it('either Shift key counts as Shift', () => {
-    const kb = new KeyboardMouseControls();
+    const kb = new KeyboardMouseControls(bind(DEFAULT_KEYS, 'gadget', 1, 'ShiftLeft'));
     kb.keyDown('ShiftRight', false, 0);
-    expect(kb.sample().held & Button.Roll).toBe(Button.Roll);
+    expect(kb.sample().held & Button.Gadget).toBe(Button.Gadget);
   });
 });
 
@@ -169,11 +170,11 @@ describe('bindings store', () => {
     const storage = new MemoryStorage();
     const a = new BindingsStore(storage);
     a.setKey('jump', 0, 'KeyJ');
-    a.setPad('playstation', 'dash', 1, PadButton.LeftBumper);
+    a.setPad('playstation', 'gadget', 1, PadButton.LeftBumper);
     const b = new BindingsStore(storage);
     expect(b.get().keyboard.jump).toEqual(['KeyJ', 'KeyZ']);
-    expect(b.get().pads.playstation.dash).toEqual([PadButton.East, PadButton.LeftBumper]);
-    expect(b.get().pads.xbox.dash).toEqual(DEFAULT_PAD.dash);
+    expect(b.get().pads.playstation.gadget).toEqual([PadButton.North, PadButton.LeftBumper]);
+    expect(b.get().pads.xbox.gadget).toEqual(DEFAULT_PAD.gadget);
     b.resetKeyboard();
     expect(new BindingsStore(storage).get().keyboard).toEqual(DEFAULT_KEYS);
     b.resetPad('playstation');
@@ -185,11 +186,11 @@ describe('bindings store', () => {
     store.setKey('jump', 0, 'Tab');
     expect(store.get().keyboard.jump).toEqual(DEFAULT_KEYS.jump);
     const parsed = parseBindings({
-      keyboard: { jump: ['KeyJ', 9], dash: ['KeyQ', null] },
+      keyboard: { jump: ['KeyJ', 9], gadget: ['KeyR', null] },
       pads: { xbox: { jump: [99, null] } },
     });
     expect(parsed.keyboard.jump).toEqual(DEFAULT_KEYS.jump);
-    expect(parsed.keyboard.dash).toEqual(['KeyQ', null]);
+    expect(parsed.keyboard.gadget).toEqual(['KeyR', null]);
     expect(parsed.pads.xbox.jump).toEqual(DEFAULT_PAD.jump);
     for (const junk of [null, 3, 'x', []]) expect(parseBindings(junk).keyboard).toEqual(DEFAULT_KEYS);
     const s = new MemoryStorage();

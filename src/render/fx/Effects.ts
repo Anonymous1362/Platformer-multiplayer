@@ -7,16 +7,14 @@ import { DEFAULT_WORLD_COLORS, Palette, slotColor, type WorldColors } from '../.
 import { Depth } from '../world/Depth';
 import { sheetScale } from '../world/SpriteSheets';
 import type { CameraRig } from './CameraRig';
-import type { EntityFx, SpriteSnapshot } from './EntityFx';
-import { BIG_LANDING_U, DEFAULT_FX_PREFS, HIT_FLASH_MS, HIT_STOP_MS, progress, type FxPrefs } from './FxMath';
+import type { EntityFx } from './EntityFx';
+import { BIG_LANDING_U, DEFAULT_FX_PREFS, HIT_STOP_MS, progress, type FxPrefs } from './FxMath';
 import type { Particles, ParticleSpec } from './Particles';
 import type { ScreenFx } from './ScreenFx';
 
 const PLAYER_H = GameConfig.player.colliderU.height;
 const CHECKPOINT_H = GameConfig.pickups.checkpointU.height;
 const SQUASH_MS = 140;
-const RECOIL_MS = 70;
-const RECOIL_U = 4;
 const NUMBER_MS = 650;
 const NUMBER_POOL = 10;
 /** A hard landing (GAME_DESIGN §3.3: shake is rare and earned). */
@@ -44,14 +42,11 @@ export class Effects implements EntityFx {
   private readonly prefs: () => FxPrefs;
   private readonly savedLabel: () => string;
   private readonly colors: WorldColors;
-  private readonly snapshot: (id: number) => SpriteSnapshot | null;
   private readonly heroScale: number;
   private readonly rng = new Random(0x0c0ffee);
   private now = 0;
   private readonly freezeUntil = new Map<number, number>();
-  private readonly flashUntil = new Map<number, number>();
   private readonly squashStart = new Map<number, number>();
-  private readonly recoilStart = new Map<number, number>();
   private readonly numbers: FloatingText[] = [];
   private landings: ReadonlyMap<number, number> = new Map();
 
@@ -63,7 +58,6 @@ export class Effects implements EntityFx {
       readonly screen: ScreenFx;
       readonly level: Level;
       readonly reducedMotion: boolean;
-      readonly snapshot: (id: number) => SpriteSnapshot | null;
       /** Player effect settings, read live (spec 8.6 Gameplay). */
       readonly prefs?: () => FxPrefs;
       /** Semantic colors (the colorblind palette), fixed for the level. */
@@ -80,7 +74,6 @@ export class Effects implements EntityFx {
     this.screen = options.screen;
     this.level = options.level;
     this.reducedMotion = options.reducedMotion;
-    this.snapshot = options.snapshot;
     this.heroScale = sheetScale(scene.textures, 'char_hero');
     for (let i = 0; i < NUMBER_POOL; i += 1) {
       const text = scene.add
@@ -105,10 +98,6 @@ export class Effects implements EntityFx {
     return (this.freezeUntil.get(id) ?? -1) > this.now;
   }
 
-  flashing(id: number): boolean {
-    return (this.flashUntil.get(id) ?? -1) > this.now;
-  }
-
   squash(id: number): { readonly sx: number; readonly sy: number } {
     const start = this.squashStart.get(id);
     if (start === undefined) return { sx: 1, sy: 1 };
@@ -119,14 +108,6 @@ export class Effects implements EntityFx {
     }
     const k = 1 - t;
     return { sx: 1 + 0.12 * k, sy: 1 - 0.18 * k };
-  }
-
-  recoil(id: number): number {
-    const start = this.recoilStart.get(id);
-    if (start === undefined) return 0;
-    const t = progress(this.now, start, RECOIL_MS);
-    if (t >= 1) this.recoilStart.delete(id);
-    return RECOIL_U * (1 - t);
   }
 
   get liveParticles(): number {
@@ -161,9 +142,9 @@ export class Effects implements EntityFx {
         }
         break;
       }
-      case 'rolled': {
+      case 'slid': {
         const p = this.player(world, e.playerId);
-        if (p) this.dust(p.x - p.facing * 12, p.y, 3, 0.5);
+        if (p) this.dust(p.x - p.facing * 12, p.y, 4, 0.55);
         break;
       }
       case 'skidded': {
@@ -176,59 +157,21 @@ export class Effects implements EntityFx {
         if (p && e.kind === 'ledge') this.dust(p.edgeX, p.edgeY, 2, 0.35);
         break;
       }
-      case 'shotFired':
-        this.spawn({
-          texture: 'fx_glow',
-          x: e.x,
-          y: e.y,
-          lifeMs: 70,
-          scale0: 0.7,
-          scale1: 1.1,
-          alpha0: 0.95,
-          tint: this.colors.accent,
-          additive: true,
-        });
-        this.recoilStart.set(e.playerId, this.now);
-        break;
-      case 'projectileHit':
-        if (e.targetId === 0)
-          this.burst(e.x, e.y, 5, { tint: this.colors.accent, speed: 220, lifeMs: 220, size: 0.16 });
-        break;
-      case 'enemyHurt':
-        this.burst(e.x, e.y, 6, { tint: 0xffffff, speed: 260, lifeMs: 240, size: 0.16 });
-        this.hitFlash(e.enemyId);
-        this.number(String(e.damage), e.x, e.y - 20, '#FFFFFF');
-        break;
-      case 'playerHurt': {
-        this.hitFlash(e.playerId);
-        if (this.prefs().hitStop) this.freezeUntil.set(e.playerId, this.now + HIT_STOP_MS);
-        const p = this.player(world, e.playerId);
-        this.camera.kick(p ? Math.sign(p.x - e.sourceX) * 8 : 0, -4);
-        this.camera.addTrauma(0.35);
-        this.screen.flashDamage();
-        break;
-      }
       case 'hazardHit': {
         const p = this.player(world, e.playerId);
         if (p) {
           const tint = e.cause === 'lava' ? Palette.fire : this.colors.danger;
           this.burst(p.x, p.y - PLAYER_H / 3, 6, { tint, speed: 240, lifeMs: 280, size: 0.2 });
-          this.hitFlash(p.id);
         }
-        this.camera.addTrauma(0.3);
-        this.screen.flashDamage();
+        // A lethal hit gets its hit-stop and dark edges with the death; an assist's fade back only shakes.
+        if (!e.lethal) this.camera.addTrauma(0.2);
         break;
       }
       case 'died': {
-        const p = this.player(world, e.playerId);
-        if (p)
-          this.burst(p.x, p.y - PLAYER_H / 2, 16, {
-            tint: slotColor(p.slot),
-            speed: 320,
-            lifeMs: 520,
-            size: 0.24,
-          });
-        this.camera.addTrauma(0.5);
+        // One-hit death (GAME_DESIGN §4.5, §8.2): a 45 ms hit-stop and the edges darken; no burst.
+        if (this.prefs().hitStop) this.freezeUntil.set(e.playerId, this.now + HIT_STOP_MS);
+        this.screen.darkenEdges();
+        this.camera.addTrauma(0.4);
         break;
       }
       case 'respawned': {
@@ -238,12 +181,19 @@ export class Effects implements EntityFx {
         this.motes(p.x, p.y, 6, slotColor(p.slot));
         break;
       }
-      case 'enemyDefeated':
-        this.defeat(e.enemyId, e.x, e.y);
-        break;
       case 'shardCollected':
-        this.burst(e.x, e.y, 6, { tint: this.colors.shard, speed: 200, lifeMs: 260, size: 0.16 });
-        this.ring(e.x, e.y, this.colors.shard, 240, 0.15, 0.45);
+        // Silent secrets (GAME_DESIGN §9.3): no burst, only a faint glow where Kes's hand takes it.
+        this.spawn({
+          texture: 'fx_glow',
+          x: e.x,
+          y: e.y,
+          lifeMs: 600,
+          scale0: 0.35,
+          scale1: 0.15,
+          alpha0: 0.35,
+          tint: this.colors.shard,
+          additive: true,
+        });
         break;
       case 'checkpointReached': {
         const cp = this.level.checkpoints[e.index];
@@ -264,29 +214,7 @@ export class Effects implements EntityFx {
         });
         this.ring(cp.x, cp.y - CHECKPOINT_H / 2, this.colors.accent, 600, 0.4, 1.6);
         this.motes(cp.x, cp.y, 10, this.colors.accent);
-        // A status label, not a damage number: the Damage numbers setting never hides it.
         this.floatText(this.savedLabel(), cp.x, cp.y - CHECKPOINT_H - 16, '#00F5D4');
-        break;
-      }
-      case 'weaponVented': {
-        const p = this.player(world, e.playerId);
-        if (!p) break;
-        for (let i = 0; i < 6; i += 1) {
-          this.spawn({
-            texture: 'fx_glow',
-            x: p.x - p.facing * 18,
-            y: p.y - PLAYER_H * 0.6,
-            vx: -p.facing * (20 + this.rng.nextFloat() * 40),
-            vy: -60 - this.rng.nextFloat() * 60,
-            drag: 1.5,
-            lifeMs: 500 + this.rng.nextFloat() * 200,
-            delayMs: i * 40,
-            scale0: 0.25,
-            scale1: 0.6,
-            alpha0: 0.35,
-            tint: 0xe2e8f0,
-          });
-        }
         break;
       }
       case 'levelComplete': {
@@ -380,44 +308,6 @@ export class Effects implements EntityFx {
     }
   }
 
-  /** Enemy defeat: a hit-stop beat, then the body dissolves into shard light (spec 13.8). */
-  private defeat(enemyId: number, x: number, y: number): void {
-    this.camera.kick(0, -6);
-    this.camera.addTrauma(0.2);
-    const shot = this.snapshot(enemyId);
-    if (shot) {
-      this.spawn({
-        texture: shot.texture,
-        ...(shot.frame !== undefined ? { frame: shot.frame } : {}),
-        x: shot.x,
-        y: shot.y,
-        originY: 1,
-        flipX: shot.flipX,
-        vy: -30,
-        lifeMs: 380,
-        delayMs: HIT_STOP_MS,
-        scale0: shot.scale ?? 1,
-        scale1: (shot.scale ?? 1) * 0.6,
-        alpha0: 0.9,
-        tint: this.colors.shard,
-        additive: true,
-        depth: Depth.Enemies,
-      });
-    }
-    this.motes(x, y + 10, 12, this.colors.shard);
-    this.burst(x, y, 10, { tint: this.colors.core, speed: 280, lifeMs: 360, size: 0.2 });
-  }
-
-  /** The white hit flash on a sprite (off when Screen flashes is Off). */
-  private hitFlash(id: number): void {
-    if (this.prefs().flashes !== 'off') this.flashUntil.set(id, this.now + HIT_FLASH_MS);
-  }
-
-  private number(label: string, x: number, y: number, color: string): void {
-    if (!this.prefs().damageNumbers) return;
-    this.floatText(label, x, y, color);
-  }
-
   private floatText(label: string, x: number, y: number, color: string): void {
     const slot =
       this.numbers.find((n) => !n.active) ?? this.numbers.reduce((a, b) => (a.start <= b.start ? a : b));
@@ -445,8 +335,6 @@ export class Effects implements EntityFx {
       const rise = this.reducedMotion ? 0 : 36 * t;
       n.text.setPosition(n.x, n.y - rise).setAlpha(t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4);
     }
-    for (const map of [this.freezeUntil, this.flashUntil]) {
-      for (const [id, until] of map) if (until <= this.now) map.delete(id);
-    }
+    for (const [id, until] of this.freezeUntil) if (until <= this.now) this.freezeUntil.delete(id);
   }
 }

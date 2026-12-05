@@ -32,7 +32,7 @@ export interface BodySize {
 
 export const PLAYER_SIZE: BodySize = { halfW: P.colliderU.width / 2, height: P.colliderU.height };
 export const CROUCH_SIZE: BodySize = { halfW: P.colliderU.width / 2, height: P.crouchHeightU };
-export const ROLL_SIZE: BodySize = { halfW: P.colliderU.width / 2, height: P.rollHeightU };
+export const SLIDE_SIZE: BodySize = { halfW: P.colliderU.width / 2, height: P.slideHeightU };
 
 interface Extents {
   hit: boolean;

@@ -15,33 +15,23 @@ const SINK_RATE = 1 / 40;
 /**
  * One player from the hero frame sheet: the body and the slot-coloured layer (shoulder pads, chest band,
  * knees) in one container, lit by the screen-space rim toward the star (Art Bible §3; no all-round outline).
- * Hit flash, hit-stop freeze, landing squash and recoil come from the effects; invulnerability blinks, or
- * shows a steady outline under reduced motion (a status cue, not lighting). On a ramp the sprite is lowered
+ * The hit-stop freeze and the landing squash come from the effects (no hits, flashes or blinks since one-hit
+ * deaths, Step 4c). On a ramp the sprite is lowered
  * so its feet touch the surface under its centre (the collider rests on its uphill corner).
  */
 export class PlayerSprite {
   private readonly body: Phaser.GameObjects.Container;
-  private readonly outline: Phaser.GameObjects.Image;
   private readonly suit: Phaser.GameObjects.Image;
   private readonly detail: Phaser.GameObjects.Image;
   private readonly scale: number;
   private readonly color: number;
-  private readonly reducedMotion: boolean;
   private readonly rim: RimLightFilter | null;
   private pose: RenderPose = { x: 0, y: 0 };
   private sink = 0;
   private lastTimeMs: number | null = null;
 
-  constructor(scene: Phaser.Scene, slot: number, reducedMotion: boolean, rim: boolean) {
+  constructor(scene: Phaser.Scene, slot: number, rim: boolean) {
     this.color = slotColor(slot);
-    this.reducedMotion = reducedMotion;
-    this.outline = scene.add
-      .image(0, 0, 'char_hero', '0')
-      .setOrigin(0.5, 1)
-      .setDepth(Depth.Players - 0.1)
-      .setTint(0xffffff)
-      .setTintMode(Phaser.TintModes.FILL)
-      .setVisible(false);
     this.suit = scene.add.image(0, 0, 'char_hero', '0').setOrigin(0.5, 1);
     this.detail = scene.add.image(0, 0, 'char_hero_accent', '0').setOrigin(0.5, 1);
     this.body = scene.add.container(0, 0, [this.suit, this.detail]).setDepth(Depth.Players);
@@ -84,20 +74,18 @@ export class PlayerSprite {
     this.lastTimeMs = timeMs;
     this.sink += (sinkU - this.sink) * Math.min(1, dtMs * SINK_RATE);
     const y = this.pose.y + this.sink;
-    const x = this.pose.x - p.facing * fx.recoil(p.id);
+    const x = this.pose.x;
     const fxSquash = fx.squash(p.id);
     const crouchY = heroSquash(p);
     const sx = fxSquash.sx * (crouchY < 1 ? 1 + (1 - crouchY) * 0.25 : 1);
     const sy = fxSquash.sy * crouchY;
-    const flash = fx.flashing(p.id);
-    const invuln = p.invulnTicks > 0 && p.mode !== 'dead';
 
     let alpha = 1;
     if (p.mode === 'dead') alpha = 0.25;
     else if (p.mode === 'hazardRespawn') {
       const half = Ticks.hazardRespawn / 2;
       alpha = Math.min(1, Math.abs(p.modeTicks - half) / half);
-    } else if (invuln && !this.reducedMotion) alpha = Math.floor(p.invulnTicks / 4) % 2 === 0 ? 0.45 : 1;
+    }
 
     const flip = p.facing < 0;
     const frame = heroFrame(p, timeMs);
@@ -109,25 +97,7 @@ export class PlayerSprite {
         .setScale(sx * k, sy * k)
         .setFlipX(flip);
     }
-    if (flash) {
-      this.suit.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-      this.detail.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-    } else {
-      this.suit.clearTint();
-      this.detail.setTint(this.color).setTintMode(Phaser.TintModes.MULTIPLY);
-    }
+    this.detail.setTint(this.color).setTintMode(Phaser.TintModes.MULTIPLY);
     this.rim?.aim(x, y - 52 * crouchY, light.x, light.y);
-
-    // Under reduced motion, invulnerability shows as a steady white outline instead of a blink.
-    const outline = invuln && this.reducedMotion;
-    this.outline.setVisible(outline);
-    if (outline) {
-      this.outline
-        .setFrame(frame)
-        .setPosition(x, y + 1)
-        .setScale(sx * k * 1.1, sy * k * 1.06)
-        .setFlipX(flip)
-        .setAlpha(alpha * 0.95);
-    }
   }
 }

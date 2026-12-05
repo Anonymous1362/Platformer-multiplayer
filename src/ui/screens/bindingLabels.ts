@@ -99,9 +99,6 @@ export const ACTION_KEYS: Readonly<Record<KeyAction | PadAction, string>> = {
   down: 'action.down',
   walk: 'action.walk',
   jump: 'action.jump',
-  shoot: 'action.shoot',
-  dash: 'action.dash',
-  parry: 'action.parry',
   gadget: 'action.gadget',
   pause: 'action.pause',
 };

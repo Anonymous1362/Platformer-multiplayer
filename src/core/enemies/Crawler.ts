@@ -1,8 +1,8 @@
 import { findSupport, moveX, moveY, snapDown, tileFlags, wallContact } from '../Collision';
-import { lineOfSight } from '../combat/Raycast';
 import { DT, GameConfig, Ticks } from '../GameConfig';
 import { TileFlag } from '../level/LevelTypes';
-import { hurtBox, hurtPlayer } from '../player/Hazards';
+import { lineOfSight } from '../LineOfSight';
+import { catchPlayer, hurtBox } from '../player/Hazards';
 import type { SimContext } from '../SimContext';
 import type { EnemyState, PlayerState } from '../SimulationTypes';
 import { enemyBox, enemySize, setEnemyMode, telegraphTicks } from './EnemyCommon';
@@ -10,7 +10,8 @@ import { enemyBox, enemySize, setEnemyMode, telegraphTicks } from './EnemyCommon
 /**
  * Crawler (spec 4.4): patrols at 120 u/s and turns at walls, edges, and patrol bounds. On seeing a
  * player it shows a 0.4 s alert, closes in, crouches for a 0.35 s telegraph, then charges at 260 u/s;
- * the charge deals 15 contact damage. Counter: jump over the charge, or shoot it.
+ * the charge kills on contact (one-hit deaths, GAME_DESIGN §4.5). Counter: jump over the charge, or stay
+ * out of its sight. A placeholder: the Chapter 1 creatures replace it in Step 7.
  */
 
 const C = GameConfig.enemies.crawler;
@@ -146,9 +147,6 @@ function think(ctx: SimContext, enemy: EnemyState): void {
       if (enemy.modeTicks >= Ticks.crawlerRecover)
         setEnemyMode(enemy, currentTarget(ctx, enemy) ? 'engage' : 'patrol');
       break;
-    case 'stunned':
-    case 'dead':
-      break;
   }
 }
 
@@ -190,7 +188,7 @@ function move(ctx: SimContext, enemy: EnemyState): void {
   }
 }
 
-/** The charge hurts anyone it touches (difficulty-scaled; invulnerability prevents repeats). */
+/** The charge kills anyone it touches (the invulnerability assist spares them). */
 function contact(ctx: SimContext, enemy: EnemyState): void {
   if (enemy.mode !== 'attack') return;
   const box = enemyBox(enemy);
@@ -198,7 +196,7 @@ function contact(ctx: SimContext, enemy: EnemyState): void {
     if (!canBeTargeted(p)) continue;
     const h = hurtBox(p);
     if (h.left < box.right && h.right > box.left && h.top < box.bottom && h.bottom > box.top) {
-      hurtPlayer(p, C.contactDamage, enemy.x, ctx, ctx.events, ctx.tick);
+      catchPlayer(p, ctx, ctx.events, ctx.tick);
     }
   }
 }

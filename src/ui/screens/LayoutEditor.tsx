@@ -34,16 +34,10 @@ type Working = Readonly<Partial<Record<TouchButtonRole, Placed>>>;
 
 const NAME_KEYS: Readonly<Record<TouchButtonRole, string>> = {
   jump: 'editor.control.jump',
-  shoot: 'editor.control.shoot',
-  dash: 'editor.control.dash',
-  parry: 'editor.control.parry',
   gadget: 'editor.control.gadget',
 };
 const LABEL_KEYS: Readonly<Record<TouchButtonRole, string>> = {
   jump: 'touch.jump',
-  shoot: 'touch.shoot',
-  dash: 'touch.dash',
-  parry: 'touch.parry',
   gadget: 'touch.gadget',
 };
 const DIAMETER: Readonly<Record<TouchButtonRole, number>> = Object.fromEntries(

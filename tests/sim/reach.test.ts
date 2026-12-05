@@ -53,13 +53,16 @@ describe('derived reach (GAME_DESIGN §3.1)', () => {
     });
   }
 
-  it('the roll covers 190 u in 0.40 s', () => {
+  it('the slide covers about 200 u in 0.45 s', () => {
     const h = new Harness(flatLevel('obsidian'));
+    h.until((s) => s.player.vx >= P.slide.minSpeedUps, input({ moveX: 1 }), 60);
     const startX = h.player.x;
-    h.step(input({ held: Button.Roll }));
-    h.run(Ticks.roll - 1);
+    h.step(input({ moveX: 1, moveY: 1 }));
+    h.run(Ticks.slide - 1, input({ moveX: 1, moveY: 1 }));
     expect(h.player.mode).toBe('ground');
-    expect(h.player.x - startX).toBeCloseTo(P.roll.distanceU, 6);
-    expect(Ticks.roll * DT).toBeCloseTo(P.roll.ms / 1000, 1);
+    expect(h.player.crouching).toBe(true);
+    expect(h.player.x - startX).toBeGreaterThan(190);
+    expect(h.player.x - startX).toBeLessThan(210);
+    expect(Ticks.slide * DT).toBeCloseTo(P.slide.ms / 1000, 1);
   });
 });

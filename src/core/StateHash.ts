@@ -45,16 +45,10 @@ export function hashWorld(state: WorldState): string {
       .f64(p.airBaseVx);
     h.u8(p.crouching ? 1 : 0)
       .u32(p.skidTicks)
-      .u32(p.controlLockTicks);
-    h.u32(p.rollBufferTicks)
-      .u8(sign(p.rollDir))
-      .u32(p.rollCooldownTicks)
-      .u32(p.grabLockTicks)
-      .u32(p.dropGraceTicks);
+      .u8(sign(p.slideDir));
+    h.u32(p.grabLockTicks).u32(p.dropGraceTicks);
     h.f64(p.edgeX).f64(p.edgeY).f64(p.pathX0).f64(p.pathY0).f64(p.pathX1).f64(p.pathY1);
-    h.f64(p.hp).f64(p.shield).u32(p.invulnTicks).u32(p.ticksSinceHit);
     h.f64(p.safeX).f64(p.safeY).f64(p.pendingSafeX).f64(p.pendingSafeY).f64(p.pendingSafeTick);
-    h.u32(p.fireCooldownTicks).f64(p.heat).u32(p.ventTicks);
   }
 
   h.u32(state.platforms.length);
@@ -65,7 +59,7 @@ export function hashWorld(state: WorldState): string {
   h.u32(state.enemies.length);
   for (const e of state.enemies) {
     h.f64(e.id).u8(ENEMY_ARCHETYPES.indexOf(e.archetype)).u32(e.spawnIndex);
-    h.f64(e.x).f64(e.y).f64(e.vx).f64(e.vy).u8(sign(e.facing)).f64(e.hp).f64(e.maxHp);
+    h.f64(e.x).f64(e.y).f64(e.vx).f64(e.vy).u8(sign(e.facing));
     h.u8(ENEMY_MODES.indexOf(e.mode))
       .u32(e.modeTicks)
       .u8(e.grounded ? 1 : 0)
@@ -73,23 +67,9 @@ export function hashWorld(state: WorldState): string {
     h.u8(sign(e.targetSlot)).u32(e.lostTicks).f64(e.chargeU);
   }
 
-  h.u32(state.projectiles.length);
-  for (const b of state.projectiles) {
-    h.f64(b.id)
-      .f64(b.ownerId)
-      .u8(b.team === 'player' ? 0 : 1);
-    h.f64(b.x).f64(b.y).f64(b.vx).f64(b.vy).f64(b.damage).f64(b.rangeLeftU);
-  }
-
   h.u32(state.pickups.length);
   for (const k of state.pickups) {
-    h.f64(k.id)
-      .f64(k.source)
-      .f64(k.x)
-      .f64(k.y)
-      .f64(k.vx)
-      .f64(k.vy)
-      .u8(k.floating ? 1 : 0);
+    h.f64(k.id).f64(k.source).f64(k.x).f64(k.y);
   }
 
   const run = state.run;

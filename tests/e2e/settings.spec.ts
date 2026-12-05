@@ -16,8 +16,6 @@ interface Probe {
   lastFrame: { held: number };
 }
 
-const SHOOT = 1 << 2;
-
 async function probe(page: Page): Promise<Probe> {
   return page.evaluate(() => {
     const sim = window.__CD_TEST__?.sim();
@@ -127,12 +125,12 @@ test('Restore defaults resets only the current tab', async ({ page }) => {
   await openSettingsFromPause(page);
   await page.getByRole('switch', { name: 'Mono audio' }).click();
   await page.getByRole('tab', { name: 'Gameplay' }).click();
-  await page.getByRole('switch', { name: 'Damage numbers' }).click();
+  await page.getByRole('switch', { name: 'Hit-stop' }).click();
   await page.getByRole('tab', { name: 'Audio' }).click();
   await page.locator('[data-action="restore-defaults"]').click();
   const s = await settingsOf(page);
   expect(s['audio']?.['mono']).toBe(false);
-  expect(s['gameplay']?.['damageNumbers']).toBe(false);
+  expect(s['gameplay']?.['hitStop']).toBe(false);
 });
 
 test('one invalid stored value falls back alone', async ({ page }) => {
@@ -160,7 +158,7 @@ test('difficulty and assists apply at the next restart; the frame cap applies at
   await openSettingsFromPause(page);
   await page.getByRole('tab', { name: 'Gameplay' }).click();
   await page.getByRole('radio', { name: 'Easy' }).click();
-  await page.getByRole('switch', { name: 'Hazard respawn without damage' }).click();
+  await page.getByRole('switch', { name: "Hazards don't kill" }).click();
   await page.getByRole('tab', { name: 'Graphics' }).click();
   await page.getByRole('radio', { name: '30', exact: true }).click();
   expect(await page.evaluate(() => window.__CD_TEST__?.fpsLimit())).toBe(30);
@@ -172,22 +170,6 @@ test('difficulty and assists apply at the next restart; the frame cap applies at
   const p = await probe(page);
   expect(p.difficulty).toBe('easy');
   expect(p.assists).toBe(4);
-});
-
-test('shoot toggle: one tap keeps firing until the next tap', async ({ page }) => {
-  await bootLevel(page);
-  await openSettingsFromPause(page);
-  await page.getByRole('tab', { name: 'Controls' }).click();
-  await page.getByRole('radio', { name: 'Toggle' }).click();
-  await page.locator('[data-action="close-settings"]').click();
-  await page.keyboard.press('Escape'); // resume
-  await expect.poll(async () => (await probe(page)).paused).toBe(false);
-  await page.keyboard.press('KeyX');
-  await expect.poll(async () => ((await probe(page)).lastFrame.held & SHOOT) !== 0).toBe(true);
-  await page.waitForTimeout(300);
-  expect(((await probe(page)).lastFrame.held & SHOOT) !== 0).toBe(true);
-  await page.keyboard.press('KeyX');
-  await expect.poll(async () => ((await probe(page)).lastFrame.held & SHOOT) !== 0).toBe(false);
 });
 
 test('Esc closes only the Settings pop-up; the game stays paused', async ({ page }) => {

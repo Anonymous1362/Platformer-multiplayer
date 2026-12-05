@@ -1,5 +1,4 @@
-import { Button, type InputFrame } from '../core/InputTypes';
-import { DEFAULT_INPUT_OPTIONS, ShootShaper, type InputOptions } from './InputOptions';
+import type { InputFrame } from '../core/InputTypes';
 
 /** What every input adapter (touch, keyboard and mouse, gamepad) reports. */
 export interface SourceSample {
@@ -10,8 +9,6 @@ export interface SourceSample {
   readonly held: number;
   /** Buttons pressed at any moment since the last tick, even if already released. */
   readonly latched: number;
-  /** Aim angle (world space, +y down) when this device is aiming, else null. */
-  readonly aimMrad: number | null;
   /** When this device was last used (for on-screen glyphs). */
   readonly lastUseMs: number;
 }
@@ -24,17 +21,14 @@ export interface InputSource {
   takePause(): boolean;
 }
 
-const AIM_LIMIT_MRAD = 3142;
-
 /**
  * Merges every adapter into one `InputFrame` per simulation tick (spec section 14.1). Buttons are
  * OR-ed and latched: a press that started and ended between two ticks still reaches the next tick.
- * Movement takes the strongest stick, so keyboard and touch can be used at the same time.
+ * Movement takes the strongest stick, so keyboard and touch can be used at the same time. Nothing aims
+ * since Step 4c: `aimMrad` is always 0 (the field stays for the replay layout).
  */
 export class InputRouter {
   private readonly sources: readonly InputSource[];
-  private readonly shaper = new ShootShaper();
-  private options: InputOptions = DEFAULT_INPUT_OPTIONS;
   private last: InputFrame = { moveX: 0, moveY: 0, held: 0, aimMrad: 0 };
   private releases = 0;
 
@@ -48,7 +42,6 @@ export class InputRouter {
     let moveX = 0;
     let moveY = 0;
     let best = 0;
-    let aim: number | null = null;
     for (const source of this.sources) {
       const s = source.sample();
       held |= s.held | s.latched;
@@ -58,22 +51,10 @@ export class InputRouter {
         moveX = s.moveX;
         moveY = s.moveY;
       }
-      if (aim === null && s.aimMrad !== null) aim = s.aimMrad;
       source.consumeLatched();
     }
-    // A device aiming on purpose (mouse shooting, right stick) sets AimManual; otherwise the
-    // simulation auto-aims (spec 4.2).
-    if (aim !== null) held |= Button.AimManual;
-    held = this.shaper.apply(held, this.options);
-    const aimMrad =
-      aim === null ? this.last.aimMrad : Math.max(-AIM_LIMIT_MRAD, Math.min(AIM_LIMIT_MRAD, aim));
-    this.last = { moveX, moveY, held, aimMrad };
+    this.last = { moveX, moveY, held, aimMrad: 0 };
     return this.last;
-  }
-
-  /** Shoot toggle, auto-fire, and aim mode from Settings; applies from the next frame. */
-  setOptions(options: InputOptions): void {
-    this.options = options;
   }
 
   /** The last frame handed to the simulation (debug overlay and tests). */
@@ -108,8 +89,7 @@ export class InputRouter {
    */
   releaseAll(): void {
     for (const source of this.sources) source.releaseAll();
-    this.shaper.reset();
-    this.last = { moveX: 0, moveY: 0, held: 0, aimMrad: this.last.aimMrad };
+    this.last = { moveX: 0, moveY: 0, held: 0, aimMrad: 0 };
     this.releases += 1;
   }
 

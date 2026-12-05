@@ -1,25 +1,27 @@
-# Cosmic Drift: Roadmap (v5, 2026-12-04)
+# Huskfall: Roadmap (v6.3, 2026-12-05)
 
-The owner's order of work after Pass 2B. The spec's owner amendments are in `docs/MASTER_SPEC.md` §0.8; status lives in `docs/PROGRESS.md`.
+*Huskfall is the working title (GAME_DESIGN §14.5); the repository and code keep the name Cosmic Drift.*
+
+The owner's order of work after Pass 2B. The spec's owner amendments are in `docs/MASTER_SPEC.md` §0.8–§0.9; status lives in `docs/PROGRESS.md`.
 
 **Model:** Opus 5.5 all the way. Only the effort level changes per step.
 **Rhythm (manual mode):** each step ends green in CI and pushed. Then I stop, report, and tell you which effort to set for the next step.
 
-## Owner direction (2026-12-04, spec §0.9)
-**The game is a cinematic 2.5D action-adventure** in the spirit of Inside, Limbo and Little Nightmares, with real 2.5D sets, traps that kill, things to carry and move, and tense fights with a blaster. The design is **`docs/GAME_DESIGN.md`** (Step 3b). The steps below are re-planned from it: core systems first, then the level pipeline and Chapter 1's four levels.
+## Owner direction (2026-12-05: the grounded turn)
+**The game is a cinematic 2.5D survival adventure** in the spirit of Inside, Limbo and Little Nightmares: a boy alone on a cold world, no weapon, one-hit deaths, creatures beaten only by the world, real 2.5D sets, silence. The design is **`docs/GAME_DESIGN.md` v3.3**; its §14.2 lists the 13 decisions of 2026-12-05 (no fighting, one-hit deaths, no pre-rendered movies, silent shards, Standard/Extended and gesture controls, Art Bible v2, Kes is a boy, and the rest), and §14.4 the v3.1 changes from the owner's review (room checkpoints, real difficulty, the family-like creatures cut, Kes sheds the suit in the first two minutes). The owner's picks (late evening, v3.2): the Stilt, Glassbloom, the Sampler, the Moored and the Winch (§5.1); the Lure with Kes's own pod tag (§14.3); the title Huskfall (§14.5); checkpoints about 20–45 s apart. The feel of those games, never their content.
 
-**Follow-ups approved 2026-12-04 (evening):** ten decisions in `docs/GAME_DESIGN.md` §14.1: the engine stays; a camera-distance test before the Step 5 bakes; grounded sets; Kes's matte dusk suit; music mostly ambience and drones; a quieter ORRIN; a story twist of our own; depth moves only at scripted spots; ropes; CC0 props later. The feel of Inside, Limbo and Little Nightmares, never their content.
+**Earlier direction (2026-12-04, spec §0.9):** real 2.5D sets, traps that kill, things to carry and move (GAME_DESIGN v2, Step 3b), and ten follow-ups (GAME_DESIGN §14.1).
 
-## Earlier owner decisions (spec §0.8, Step 1; updated by Step 3b)
+## Earlier owner decisions (spec §0.8, Step 1; updated 2026-12-05)
 - **v1.0 is single-player.** The **Friends Edition** (co-op, same code, free) comes right after Chapter 1, as 2-player story co-op (approved 2026-12-04).
 - **Money:** a free Chapter 1 demo plus a one-time unlock for chapters 2–5. Same app and same save, so nobody restarts.
-- **Kes is a man:** a properly built male body. A female character may come later.
-- **Visor:** a teal line that flickers at story moments; red only in scripted story scenes.
-- **Puzzles** are a core pillar, equal to fighting. An automatic test bot checks that no puzzle can be skipped.
-- **Checkpoints** are invisible, with a small save icon.
-- **Touch buttons:** 4 on the right: Jump, Fire, Roll, Action (Step 3b: the jetpack and dash became the roll).
-- **World moments, thoughts and hints:** the giant's shadow, "…What was that?", ORRIN hints when you're stuck.
-- **Look:** look B, reworked in the craft pass. Skills installed (`.claude/skills/README.md`).
+- **Kes is a boy** of about eleven (2026-12-05; was "a man", Step 1).
+- **ORRIN's line:** a dim teal line that flickers at story moments: on the visor in the pod, then on Kes's wrist cuff once he sheds the suit (v3.1).
+- **Puzzles and stealth** are the core. An automatic test bot checks that no puzzle can be skipped.
+- **Checkpoints** are invisible, with a small save icon, hand-placed right before each danger and at the start of each puzzle room, like Inside: most deaths cost 5–15 s (v3.3).
+- **Touch:** gestures by default (no buttons on screen), buttons as an option (2026-12-05).
+- **World moments are wordless;** ORRIN gives only the stuck hint (a setting).
+- **Look:** Art Bible v2, the grounded look B (2026-12-05). Skills installed (`.claude/skills/README.md`).
 
 ## Effort levels: when to use which
 
@@ -35,7 +37,7 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 ### Phase A: decisions and tools
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
-| 1 | ✅ Write all the decisions into the spec (single-player v1.0, Friends Edition lite after Ch1, money, Kes male, puzzles, checkpoints, buttons, world moments, hints) and install the vetted skills | Extra | No |
+| 1 | ✅ Write all the decisions into the spec (single-player v1.0, Friends Edition lite after Ch1, money, Kes male (a boy since 2026-12-05), puzzles, checkpoints, buttons, world moments, hints) and install the vetted skills | Extra | No |
 
 ### Phase B: the look and the design
 | # | Step | Effort | Ultracode? |
@@ -47,22 +49,26 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 ### Phase C: the game's core (each step ends with something you can play)
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
-| 4 | ✅ **Moves and camera**: walk, run, fixed jump, ledge grab and climb, vault, crouch, roll, ladders and roots, slopes, hard landings and deadly falls; camera zones; the test arena rebuilt as a "gym" (the game opens on it); new golden replays (approved 2026-12-04, PR #13) | **Max** (feel) | No |
-| 5 | ▶ **Kes's rig and animation**: first the camera test in the gym (distance 1.0×, 1.3× or 1.6×; framing 60% ahead of Kes, 55% or centred, for the feel of Inside and Limbo; you pick on your phone, and the distance sets the size the clips are baked at); Kes in the dusk suit, matte, nothing white or gold; Blender armature, a 3-clip spike through the whole pipeline (memory and speed measured), then the first clip set (about 700 frames); the engine's animation controller with events | Max for the rig, then Extra | **Yes** (clip batches) |
-| 6 | **Hands on the world**: push, pull, carry, throw; levers, power cells and sockets, lifts, pressure plates, ropes to swing on, crates as physics bodies; a puzzle gym | Extra | No |
-| 7 | **Fighting**: blaster stance, aim, heat and charge shot; strike, kick, counter, takedown; cover and stealth (sight, sound), with depth moves (a doorway, a hiding spot) only at scripted spots; the Crawler and the Seeker reworked, rigged and animated | **Max** (feel) | No |
-| 8 | **Traps, death and saves**: the Chapter 1 trap kit, death animations, the quick-restart flow, invisible checkpoints, encrypted saves and autosave (was 2C) | Extra | No |
-| 9 | **UI and UX**: the vitals plate top left, prompts, title, pause, settings essentials, chapter select, title and end cards, touch layout v2 | Extra | **Yes** (screens) |
-| 10 | **VFX and sound**: the VFX language (`GAME_DESIGN.md` §9), the new Star Shard pickup, ambience, foley, tension audio, an original music bed: mostly ambience and drones, a melody only at world moments and the end card (was B2c and B2e) | Extra | **Yes** |
+| 4 | ✅ **Moves and camera**: walk, run, fixed jump, ledge grab and climb, vault, crouch, roll, ladders and roots, slopes, hard landings and deadly falls; camera zones; the gym; new golden replays (approved 2026-12-04, PR #13; the CI fix PR #14) | **Max** (feel) | No |
+| 4b | ✅ **The grounded turn, docs** (approved 2026-12-05 late evening): GAME_DESIGN v3, this roadmap v6, Art Bible v2, the art skill, Handoff, Decisions, Progress; the plan page in the artifacts tab holds the docs. **Patch v3.1** (2026-12-05 evening): room checkpoints, difficulty rules, Kes sheds the suit, a creature menu, naming rules, new twist options, a title shortlist. **v3.2** (late evening): your picks written in, one key light per room (Art Bible v2.2) | Extra | No |
+| 4c | ◐ **Strip fighting** (done 2026-12-05 night, waiting for your OK): the blaster, aim, heat and projectiles, the Fire input, the HP, shield and heat HUD and the settings aimMode, shoot, autoFire and damageNumbers are gone; one-hit deaths with the quick restart to the latest checkpoint; the roll is now the slide; shards are silent; the gym's grabbable ledges have worn, light-catching edges and the autopilot jumps each Crawler's charge; replays re-recorded | Extra | No |
+| 4d | ▶ **Camera and look** (next, after your OK on 4c): first the camera test (1.3×, 1.6×, 2.0×; framing 55% or 60%) and your pick on the phone (in the Inside store shots you sent, the boy is about a tenth of the screen height, nearest 1.3×); the camera's handheld feel: idle drift, soft follow, small earned shakes (GAME_DESIGN §3.3); then Art Bible v2 in the style tokens and a re-bake of the Kepler slice at that size (a rock spur instead of the island, the cold grade, wet and dry, grime, darker foreground, beacons, adult-made props at a child's scale); the gym re-tinted; stills and a video | **Max** (taste) | No |
+| 4e | **Controls**: Standard and Extended; touch Gestures and Buttons; settings; a phone test | Extra | No |
+| 5 | **Kes's rig and animation**: Kes as a boy (GAME_DESIGN §3.0) in the suit's worn dusk liner, with the neck ring and the receiver; the helmet and shell as removable meshes for the pod; the Blender armature with IK, spine, neck and head-look; a 3-clip spike through the whole pipeline (memory and speed measured), stop for your OK; then the first clip set (about 820 frames) with frame events; the engine's animation controller | Max for the rig, then Extra | **Yes** (clip batches) |
+| 6 | **Hands on the world**: push, pull, carry, throw, strain; levers, power cells and sockets, lifts, plates, planks and weak grates, lamps, valves, bollards, ropes and chains; crawlspaces and vents; ORRIN terminals wake machines; a puzzle gym | Extra | No |
+| 7 | **Predators and stealth**: the senses (floor tremor, stillness, light beams, hose reach, sight), the AI states, chases and near misses, hiding spots (the scripted depth moves); Level 1's two picked creatures built, rigged and animated (recommended: the Stilt and Glassbloom) | **Max** (feel) | No |
+| 8 | **Traps, death and saves**: the Chapter 1 trap kit (with the chain run), death animations, the quick-restart flow, checkpoints right before each danger that reset the challenge (GAME_DESIGN §2), every timing window checked against GAME_DESIGN §4.6, encrypted saves and autosave (was 2C) | Extra | No |
+| 9 | **UI and UX**: the near-empty HUD, first-time glyphs, title, pause, settings essentials, Chapter Select with shard counts, the chapter card | Extra | **Yes** (screens) |
+| 10 | **VFX and sound**: the VFX language (GAME_DESIGN §9), the new shard pickup, silence and drones, heavy foley, tension audio, an original music bed (only at world moments, vistas and after chases) (was B2c and B2e) | Extra | **Yes** |
 
 ### Phase D: Chapter 1, the demo
 | # | Step | Effort | Ultracode? |
 | --- | --- | --- | --- |
-| 11 | **Level pipeline**: sections built in Blender with collision and markers, exported to level files; triggers, scripted sequences and world moments (was 2E); LevelLint reachability and the puzzle skip-bot (was 2F) | **Max** (design), then Extra | No |
-| 12 | **Level 1, First Light** (18–22 min), complete and polished, on grounded sets (no floating islands); before it, you pick one of three story-twist options | **Max** | Optional (dressing) |
-| 13 | **Level 2, Glasswood**: mites and glow crystals, Lurkers, the charge shot, the first Echo, a rising-tide escape | **Max** (design) | **Yes** (dressing, bot playtests) |
-| 14 | **Level 3, Wreckfall**: the Stalker chase, freeing Bram, Bram's workbench and upgrades | **Max** (design) | **Yes** (dressing) |
-| 15 | **Level 4, Drive Bay, and the Hive Warden**; Chapter 1 polish; demo build 0.1.0; store page kit (trailer, screenshots, clips) | **Max** | **Yes** (large audit: bugs, performance, readability) |
+| 11 | **Level pipeline**: sections built in Blender with collision and markers, exported to level files; 15–20 modular kits and a hero prop per room; triggers, scripted sequences and wordless world moments (was 2E); LevelLint reachability and the puzzle skip-bot (was 2F) | **Max** (design), then Extra | No |
+| 12 | **Level 1, First Light** (18–22 min), complete and polished, on grounded sets; with the twist's clues from minute one (GAME_DESIGN §14.3) | **Max** | Optional (dressing) |
+| 13 | **Level 2, Glasswood**: the survey colony, its new creature (recommended: the Sampler), glow crystals, the first Echo, a rising-tide escape | **Max** (design) | **Yes** (dressing, bot playtests) |
+| 14 | **Level 3, Wreckfall**: the flooded hull and its creature (recommended: the Moored), the pursuer's first chase through the hull (recommended: the Winch) | **Max** (design) | **Yes** (dressing) |
+| 15 | **Level 4, The Spire**: the twist's reveal and the finale set piece; Chapter 1 polish; demo build 0.1.0; the name Huskfall locked (with a store search) before the store page kit (trailer, screenshots, clips) | **Max** | **Yes** (large audit: bugs, performance, readability) |
 | — | **Publish the demo:** itch.io (free); Google Play: developer account ($25 once), a closed test with 12 testers for 14 days, then public. | You | — |
 
 ### Phase E: Friends Edition (you and your friends)
@@ -75,15 +81,15 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 | Polish | Art and audio lock, feel tuning, accessibility, performance | Max reviews, ultracode audits |
 | Release | Payments (the one-time unlock), stores, security, updates, v1.0 | Extra; Max for security |
 
-## Cutscenes (Step 11 builds the tools; every level and boss uses them)
-1. **World moments (in-engine, 3–8 s):** for example, the controls fade, the camera slowly pulls back as the giant's shadow crosses the fog, Kes turns his head, a typing box reads "…What was that?", the camera eases back, control returns, and it saves silently. Only first-time moments are unskippable, never in danger, and they always end with a checkpoint.
-2. **Story scenes (in-engine):** letterbox bars, slow camera moves, character close-ups, typing dialogue.
-3. **Big cinematics (pre-rendered in Blender):** the prologue crash, the *Lantern* breaking, chapter endings, boss reveals. Real camera language: slow push-ins, a feet-to-head tilt reveal, a low angle on the giant, focus pulls, a little handheld weight.
+## Cutscenes (Step 11 builds the tools; every level uses them)
+1. **No pre-rendered movies** (owner, 2026-12-05). Everything happens in the engine, in the set, mostly with Kes still under your control. The game starts with Kes waking in his pod; Chapter 1 ends with Kes walking on into the dark.
+2. **World moments (in-engine, 3–8 s, wordless):** the controls ease and Kes slows, the camera pulls wide as the giant's shadow crosses the fog, Kes turns his head, the camera eases back, control returns, and it saves silently. Only first-time moments are unskippable; never in danger; they always end with a checkpoint.
+3. **Story beats (in-engine, short):** letterbox bars, a slow camera move, a radio voice with subtitles at most. No dialogue boxes, no portraits, no typing text.
 4. **"Intense, not cringe" rules:**
-   - Restraint: silence before impact, few words, and sound carries the fear.
+   - Restraint: silence before impact, no words, and sound carries the fear.
    - No meme effects or slow-motion spam.
-   - Boss intros at most 25 s, story scenes at most 90 s (spec).
-5. **TikTok-friendly moments built into the game:** the giant reveal, close-call escapes, crystal bursts, parry flashes, boss phase changes. Later, the replay system could let players save their last 10 seconds as a clip.
+   - Story beats at most 25 s.
+5. **TikTok-friendly moments built into the game:** the titan reveal, close-call escapes, crystal bursts, the chain run, the pursuer's hook biting the floor a step behind Kes. Later, the replay system could let players save their last 10 seconds as a clip.
 
 ## Music and copyright (I'm not a lawyer; this is the general rule)
 - **Putting a song in the game** needs a licence from its owners. Crediting it is not permission.
@@ -93,7 +99,7 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 - **TikTok:** keep the game's audio original, so your clips never get muted or claimed. Creators add trending sounds inside TikTok themselves; business accounts are limited to TikTok's Commercial Music Library, so check that for your official account.
 
 ## Outside sites
-I'll ask before using any, with what and why, plus links. Examples for later:
+I'll ask before using any, with what and why, plus links. Approved (2026-12-05): a store search for name clashes (Steam, Google Play, itch.io) once there are name candidates. First run 2026-12-05 evening, a web search for the title shortlist and the creature names (GAME_DESIGN §5.0, §14.5); the direct store check comes at Step 15. Examples for later:
 - Poly Haven CC0 textures and models: https://polyhaven.com (downloads via https://dl.polyhaven.org)
 - ambientCG CC0 textures: https://ambientcg.com
 - Freesound sounds (check each licence): https://freesound.org

@@ -1,5 +1,6 @@
+import { GameConfig } from '../../src/core/GameConfig';
 import { Button, type InputFrame } from '../../src/core/InputTypes';
-import type { PlayerState, WorldState } from '../../src/core/SimulationTypes';
+import type { EnemyState, PlayerState, WorldState } from '../../src/core/SimulationTypes';
 import { input } from './levels';
 
 /**
@@ -8,8 +9,9 @@ import { input } from './levels';
  * respawn just resumes from wherever he is put back. On the way it uses the move set: it runs the slopes,
  * vaults the block, jumps the spike gap, climbs both ledges and the ladder, jumps under the catwalk to hang
  * from it and shimmies across the pit, pulls up and drops through, takes the hard landing, climbs down the
- * roots, rolls into the crouch tunnel, rides the lava lift, and shoots every Crawler it sees. Used by the
- * start-to-finish acceptance test and recorded as the `arena_autopilot` golden replay.
+ * roots, slides into the crouch tunnel, and rides the lava lift. Kes has no weapon (GAME_DESIGN §4.5): it
+ * lets each Crawler start its charge, runs at it and jumps over it. Used by the start-to-finish acceptance
+ * test and recorded as the `arena_autopilot` golden replay.
  */
 
 const T = 64;
@@ -35,36 +37,51 @@ const LIFT_NEAR_X = 119 * T; // the lift's top-left x at each end of its run
 const LIFT_FAR_X = 126 * T;
 const FAR_SHORE_X = 129 * T;
 const HALF_W = 20;
+const SLIDE_MIN_UPS = GameConfig.player.slide.minSpeedUps;
+
+/**
+ * A charge is cleared by running at it and jumping when the gap is about this wide: Kes and the Crawler
+ * close at about 590 u/s, and his feet stay above its back for about 0.3 s of the jump.
+ */
+const CHARGE_JUMP_GAP = { min: 96, max: 170 } as const;
 
 interface Pilot {
   /** Ticks until another press is allowed (a button must be released between presses). */
   jumpRest: number;
-  rollRest: number;
 }
 
 interface Want {
   moveX: number;
   moveY: number;
   jump: boolean;
-  roll: boolean;
 }
 
-/** Aimed shots at the nearest awake Crawler in range (manual aim keeps facing free). */
-function aimAtEnemy(world: WorldState, p: PlayerState): { held: number; aimMrad: number } {
-  let best: { dx: number; dy: number; d: number } | null = null;
+/** The nearest awake Crawler charging at Kes on his level, or null. */
+function chargingAt(world: WorldState, p: PlayerState): EnemyState | null {
+  let best: EnemyState | null = null;
   for (const e of world.enemies) {
-    if (e.asleep) continue;
-    const dx = e.x - p.x;
-    const dy = e.y - 20 - (p.y - 44);
-    const d = Math.hypot(dx, dy);
-    if (Math.abs(dy) < 160 && d < 700 && (!best || d < best.d)) best = { dx, dy, d };
+    if (e.asleep || e.mode !== 'attack' || Math.abs(e.y - p.y) > 96) continue;
+    if (e.facing !== Math.sign(p.x - e.x)) continue; // charging away from him
+    if (!best || Math.abs(e.x - p.x) < Math.abs(best.x - p.x)) best = e;
   }
-  if (!best) return { held: 0, aimMrad: 0 };
-  return { held: Button.Shoot | Button.AimManual, aimMrad: Math.round(Math.atan2(best.dy, best.dx) * 1000) };
+  return best;
+}
+
+/** A charge on his level: run at it and jump it (true when this took over the move). */
+function dodgeCharge(world: WorldState, p: PlayerState, want: Want): boolean {
+  const crawler = chargingAt(world, p);
+  if (!crawler) return false;
+  const gap = Math.abs(crawler.x - p.x);
+  if (gap > 400) return false;
+  want.moveX = Math.sign(crawler.x - p.x);
+  want.moveY = 0;
+  if (p.grounded && gap >= CHARGE_JUMP_GAP.min && gap <= CHARGE_JUMP_GAP.max) want.jump = true;
+  return true;
 }
 
 /** On the ground or in the air: where Kes is decides what he does. */
 function freeMove(world: WorldState, p: PlayerState, want: Want): void {
+  if (dodgeCharge(world, p, want)) return;
   const near = (y: number): boolean => Math.abs(p.y - y) < 2;
   const ready = p.grounded;
 
@@ -111,16 +128,16 @@ function freeMove(world: WorldState, p: PlayerState, want: Want): void {
   }
   if (p.x < MID_SHELF_X || p.y <= SHELF_Y + 2) return; // the far shelf: run off its end (the hard landing)
   if (p.x < ROOTS_X + 2 * T && p.y <= MID_Y + 2) {
-    // The mid shelf: stop on top of the roots and climb down them.
+    // The mid shelf: stop on top of the roots and climb down them (Down at a run would slide instead).
     if (p.x >= ROOTS_X - 40) {
       want.moveX = 0;
-      want.moveY = 1;
+      want.moveY = Math.abs(p.vx) < SLIDE_MIN_UPS ? 1 : 0;
     }
     return;
   }
   if (p.x < SHORE_X) {
-    // The lower floor: roll into the crouch tunnel (Kes crawls out of the roll and on through it).
-    if (ready && !p.crouching && p.x >= TUNNEL_X - 130 && p.x < TUNNEL_X - 40) want.roll = true;
+    // The lower floor: slide into the crouch tunnel (Down at a run), then keep Down and crawl on through it.
+    if (p.x >= TUNNEL_X - 230) want.moveY = 1;
     return;
   }
   if (p.x < FAR_SHORE_X) {
@@ -153,7 +170,7 @@ function liftMove(world: WorldState, p: PlayerState, want: Want): void {
 }
 
 function decide(world: WorldState, p: PlayerState, pilot: Pilot): InputFrame {
-  const want: Want = { moveX: 1, moveY: 0, jump: false, roll: false };
+  const want: Want = { moveX: 1, moveY: 0, jump: false };
   switch (p.mode) {
     case 'hang':
       want.moveY = -1; // pull up
@@ -175,7 +192,7 @@ function decide(world: WorldState, p: PlayerState, pilot: Pilot): InputFrame {
       freeMove(world, p, want);
       break;
     default:
-      // Climbs, vaults, rolls and hard landings run on their own; holding right keeps a vault's run going.
+      // Climbs, vaults, slides and hard landings run on their own; holding right keeps a vault's run going.
       break;
   }
 
@@ -185,13 +202,7 @@ function decide(world: WorldState, p: PlayerState, pilot: Pilot): InputFrame {
     held |= Button.Jump;
     pilot.jumpRest = 3;
   }
-  if (pilot.rollRest > 0) pilot.rollRest -= 1;
-  else if (want.roll) {
-    held |= Button.Roll;
-    pilot.rollRest = 3;
-  }
-  const shot = aimAtEnemy(world, p);
-  return input({ moveX: want.moveX, moveY: want.moveY, held: held | shot.held, aimMrad: shot.aimMrad });
+  return input({ moveX: want.moveX, moveY: want.moveY, held });
 }
 
 /** A fresh autopilot (it keeps a little state between ticks: buttons are released between presses). */
@@ -202,7 +213,7 @@ export function arenaAutopilot(): (world: WorldState, slot: number) => InputFram
     if (!p) return input();
     let pilot = pilots.get(slot);
     if (!pilot) {
-      pilot = { jumpRest: 0, rollRest: 0 };
+      pilot = { jumpRest: 0 };
       pilots.set(slot, pilot);
     }
     if (p.mode === 'dead' || p.mode === 'hazardRespawn') return input();

@@ -4,7 +4,7 @@ import { groundDistance, slopeSink } from '../../core/Ground';
 import type { Level } from '../../core/level/LevelTypes';
 import type { WorldState } from '../../core/SimulationTypes';
 import { Palette, DEFAULT_WORLD_COLORS, type WorldColors } from '../../theme/ThemePalette';
-import type { EntityFx, SpriteSnapshot } from '../fx/EntityFx';
+import type { EntityFx } from '../fx/EntityFx';
 import type { RimLightFilter } from '../fx/RimLight';
 import { Depth } from './Depth';
 import type { PlayPiece } from './Dressing';
@@ -48,7 +48,6 @@ export class LevelView {
   private readonly shadows: SpritePool;
   private readonly shards: SpritePool;
   private readonly enemies: SpritePool;
-  private readonly bolts: SpritePool;
   private readonly alerts: Phaser.GameObjects.Graphics;
   private readonly players: PlayerSprite[] = [];
   private readonly reducedMotion: boolean;
@@ -98,11 +97,8 @@ export class LevelView {
       const filter = rim ? PlayerSprite.attachRim(img, scene.cameras.main) : null;
       if (filter) this.enemyRims.set(img, filter);
     });
-    this.bolts = new SpritePool(scene, 'fx_bolt', 16, (img) =>
-      img.setOrigin(1, 0.5).setDepth(Depth.Projectiles).setBlendMode(Phaser.BlendModes.ADD),
-    );
     this.alerts = scene.add.graphics().setDepth(Depth.Fx);
-    for (const p of world.players) this.players.push(new PlayerSprite(scene, p.slot, reducedMotion, rim));
+    for (const p of world.players) this.players.push(new PlayerSprite(scene, p.slot, rim));
   }
 
   /** Slab side faces follow the camera (spec 9.3). */
@@ -110,22 +106,8 @@ export class LevelView {
     this.terrain.update(cameraCenterX);
   }
 
-  /** What is drawn for enemy `id` right now (for the defeat dissolve). */
-  snapshot(id: number): SpriteSnapshot | null {
-    const img = this.enemies.peek(id);
-    if (!img?.visible) return null;
-    return {
-      texture: 'enemy_crawler',
-      frame: img.frame.name,
-      scale: this.crawlerScale,
-      x: img.x,
-      y: img.y,
-      flipX: img.flipX,
-    };
-  }
-
   get liveSprites(): number {
-    return this.shadows.live + this.shards.live + this.enemies.live + this.bolts.live + this.players.length;
+    return this.shadows.live + this.shards.live + this.enemies.live + this.players.length;
   }
 
   private drawMarkers(world: WorldState): void {
@@ -210,14 +192,14 @@ export class LevelView {
     this.shadows.begin();
 
     this.shards.begin();
-    const spin = this.reducedMotion ? 12 : 24; // frames per second
+    // Hidden shards turn slowly where they hide: no bob, no sparkle (Art Bible §7.3); still under reduced motion.
+    const spin = this.reducedMotion ? 0 : 6; // frames per second
     for (const s of world.pickups) {
       const pose = lerpPose(prev.entities.get(s.id), s, alpha);
       const { image } = this.shards.acquire(s.id);
       const frame = String(Math.floor((timeMs / 1000) * spin + s.id * 7) % SHARD_FRAMES);
       if (image.texture.has(frame)) image.setFrame(frame);
-      const bob = s.floating && !this.reducedMotion ? Math.sin(timeMs / 320 + s.id) * 3 : 0;
-      image.setPosition(pose.x, pose.y + bob).setScale(this.shardScale);
+      image.setPosition(pose.x, pose.y).setScale(this.shardScale);
       this.shadow(pose.x, pose.y + PK.shardSizeU / 2, 6, 0.35, world);
     }
     this.shards.end();
@@ -237,9 +219,7 @@ export class LevelView {
       const frame = String(step % CRAWLER_FRAMES);
       if (image.texture.has(frame)) image.setFrame(frame);
       image.setFlipX(e.facing < 0).setScale(k * (windup ? 1.06 : 1), k * (windup ? 0.85 : 1));
-      if (fx.flashing(e.id)) {
-        image.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-      } else if (windup || e.mode === 'attack') {
+      if (windup || e.mode === 'attack') {
         // Readable wind-up (spec O7): the danger colour pulses in (steady under reduced motion); the shape
         // changes too (squash), so it reads without colour.
         const pulse = this.reducedMotion || e.mode === 'attack' ? 1 : 0.55 + 0.45 * Math.sin(timeMs / 45);
@@ -266,20 +246,12 @@ export class LevelView {
     }
     this.enemies.end();
 
-    this.bolts.begin();
-    for (const b of world.projectiles) {
-      const pose = lerpPose(prev.entities.get(b.id), b, alpha);
-      const { image } = this.bolts.acquire(b.id);
-      image.setPosition(pose.x, pose.y).setRotation(Math.atan2(b.vy, b.vx));
-    }
-    this.bolts.end();
-
     let focus: RenderPose | null = null;
     this.players.forEach((sprite, i) => {
       const p = world.players[i];
       if (!p) return;
       const pose = lerpPose(prev.entities.get(p.id), p, alpha);
-      const onGround = p.grounded && (p.mode === 'ground' || p.mode === 'roll' || p.mode === 'hardLanding');
+      const onGround = p.grounded && (p.mode === 'ground' || p.mode === 'slide' || p.mode === 'hardLanding');
       const sink = onGround ? slopeSink(this.level, pose.x, pose.y, RAMP_SINK_MAX_U) : 0;
       sprite.update(pose, p, fx, timeMs, light, sink);
       if (i === 0) focus = sprite.current;
