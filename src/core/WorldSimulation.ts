@@ -1,6 +1,4 @@
 import { findSupport, type CollisionWorld } from './Collision';
-import { stepProjectiles } from './combat/Projectiles';
-import { stepWeapon } from './combat/Weapons';
 import { spawnEnemies, stepEnemies } from './enemies/Enemies';
 import { allocateEntity, createAllocator } from './EntityIds';
 import { assertFiniteState } from './FiniteGuard';
@@ -11,7 +9,7 @@ import type { InputFrame } from './InputTypes';
 import type { Level } from './level/LevelTypes';
 import { createPlatformStates, stepPlatforms } from './MovingPlatforms';
 import { spawnLevelShards, stepPickups } from './pickups/Pickups';
-import { hazardAt, hitHazard, isSafeGround, recordSafeGround, tickHealth } from './player/Hazards';
+import { hazardAt, hitHazard, isSafeGround, recordSafeGround } from './player/Hazards';
 import { applyIntents, createPlayer, movePlayer } from './player/PlayerController';
 import { createRun, resetAfterDeath, stepTriggers } from './Progress';
 import { Random } from './Random';
@@ -80,12 +78,11 @@ export function createWorld(setup: WorldSetup, level: Level): WorldState {
     players,
     platforms,
     enemies: [],
-    projectiles: [],
     pickups: [],
     run: createRun(level),
   };
   // Spawn order is part of determinism: players, then enemies, then level shards.
-  spawnEnemies(state, level.enemies, setup.difficulty);
+  spawnEnemies(state, level.enemies);
   spawnLevelShards(state, level);
   return state;
 }
@@ -97,9 +94,9 @@ export function cloneWorld(state: WorldState): WorldState {
 
 /**
  * The per-tick order of spec section 13.4: (1) input edges, timers, buffers; (2) moving platforms and
- * their riders; (3) players, X then Y, then their weapons; (4) enemies; (5) projectiles; (6) hazards,
- * safe ground, pickups, and triggers; (7) progression (death resets). Lists iterate by ascending
- * entity ID.
+ * their riders; (3) players, X then Y; (4) enemies; (5) projectiles, gone with the blaster (Step 4c);
+ * (6) hazards, safe ground, pickups, and triggers; (7) progression (death resets). Lists iterate by
+ * ascending entity ID.
  */
 export class WorldSimulation implements Simulation {
   readonly level: Level;
@@ -140,21 +137,18 @@ export class WorldSimulation implements Simulation {
     const frameOf = (i: number): InputFrame => frames[i] ?? sanitizeInputFrame(undefined);
     state.players.forEach((player, i) => {
       applyIntents(player, frameOf(i));
-      tickHealth(player);
     });
 
     // 2. Kinematics carry their riders before anyone integrates.
     stepPlatforms(ctx);
 
-    // 3. Players in slot order: state machine, X, then Y; then weapons fire from the new position.
+    // 3. Players in slot order: state machine, X, then Y.
     state.players.forEach((player, i) => {
       movePlayer(player, frameOf(i), ctx);
-      stepWeapon(player, frameOf(i), ctx);
     });
 
-    // 4. Enemies. 5. Projectiles.
+    // 4. Enemies.
     stepEnemies(ctx);
-    stepProjectiles(ctx);
 
     // 6. Hazards, safe ground, pickups, triggers.
     for (const player of state.players) {

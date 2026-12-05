@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { atan2, cos, PI, sin, SIN_TABLE_SIZE, sinTableEntry, TAU } from '../../src/core/DMath';
 import {
   allocateEntity,
   createAllocator,
@@ -46,20 +45,12 @@ describe('GameConfig (N9)', () => {
       climbUp: 33,
       regrabLock: 15,
       hardLanding: 30,
-      roll: 24,
-      rollIframesFrom: 4,
-      rollIframesTo: 18,
-      rollCooldown: 21,
+      slide: 27,
       dropThroughGrace: 9,
-      hurtInvuln: 48,
-      knockbackLock: 12,
-      vent: 72,
-      blasterInterval: 12,
       enemyAlert: 24,
       loseInterest: 120,
       crawlerWindup: 21,
       crawlerRecover: 36,
-      shieldDelay: 180,
       deathSequence: 72,
       hazardRespawn: 30,
       safeGroundMinAge: 60,
@@ -77,10 +68,11 @@ describe('GameConfig (N9)', () => {
 
   it('orders difficulties from easiest to hardest (spec section 3.4)', () => {
     const d = GameConfig.difficulty;
-    expect(d.easy.damageTakenPct).toBeLessThan(d.normal.damageTakenPct);
-    expect(d.normal.damageTakenPct).toBeLessThan(d.hard.damageTakenPct);
-    expect(d.hard.damageTakenPct).toBeLessThan(d.drift_plus.damageTakenPct);
-    expect(d.hard.elitePct).toBeLessThan(d.drift_plus.elitePct);
+    // With no damage to scale (one-hit deaths), difficulty shortens telegraphs and thins checkpoints.
+    expect(d.easy.telegraphPct).toBeGreaterThanOrEqual(d.normal.telegraphPct);
+    expect(d.normal.telegraphPct).toBeGreaterThan(d.hard.telegraphPct);
+    expect(d.hard.telegraphPct).toBeGreaterThan(d.drift_plus.telegraphPct);
+    expect(d.hard.checkpointDensityPct).toBeGreaterThan(d.drift_plus.checkpointDensityPct);
     for (const id of DIFFICULTY_IDS) expect(Object.keys(d[id]).sort()).toEqual(Object.keys(d.normal).sort());
   });
 });
@@ -95,47 +87,6 @@ describe('ID unions match spec Appendix B', () => {
   it('planets and difficulties', () => {
     expect([...PLANET_IDS]).toEqual(row('Planets'));
     expect([...DIFFICULTY_IDS]).toEqual(row('Difficulties'));
-  });
-});
-
-describe('DMath', () => {
-  it('sin and cos stay within 1e-6 of the engine functions', () => {
-    let worst = 0;
-    for (let i = 0; i <= 20000; i += 1) {
-      const x = (i / 20000) * 20 * PI - 10 * PI;
-      worst = Math.max(worst, Math.abs(sin(x) - Math.sin(x)), Math.abs(cos(x) - Math.cos(x)));
-    }
-    expect(worst).toBeLessThan(1e-6);
-  });
-
-  it('hits exact quadrant values and is periodic', () => {
-    expect(sin(0)).toBe(0);
-    expect(sin(PI / 2)).toBe(1);
-    expect(sin((3 * PI) / 2)).toBe(-1);
-    expect(Math.abs(sin(PI))).toBeLessThan(1e-12);
-    expect(Math.abs(sin(1.234 + TAU * 5) - sin(1.234))).toBeLessThan(1e-9);
-    expect(sin(Number.NaN)).toBe(0);
-  });
-
-  it('atan2 stays within 5e-6 rad of the engine function in every quadrant', () => {
-    let worst = 0;
-    for (let i = 0; i < 5000; i += 1) {
-      const a = (i / 5000) * TAU - PI + 1e-4;
-      const r = 1 + (i % 9);
-      const y = Math.sin(a) * r;
-      const x = Math.cos(a) * r;
-      worst = Math.max(worst, Math.abs(atan2(y, x) - Math.atan2(y, x)));
-    }
-    expect(worst).toBeLessThan(5e-6);
-    expect(atan2(0, 0)).toBe(0);
-    expect(atan2(1, 0)).toBeCloseTo(PI / 2, 12);
-    expect(atan2(0, -1)).toBeCloseTo(PI, 12);
-  });
-
-  it('builds the same table every time (regression pin)', () => {
-    const h = new Fnv1a32();
-    for (let i = 0; i <= SIN_TABLE_SIZE; i += 1) h.f64(sinTableEntry(i));
-    expect(h.hex()).toBe(TABLE_HASH);
   });
 });
 
@@ -232,6 +183,3 @@ describe('input sanitizing at the simulation boundary (N11)', () => {
     );
   });
 });
-
-/** Regression pin for the deterministic sine table; recompute only if the table algorithm changes on purpose. */
-const TABLE_HASH = 'db037755';

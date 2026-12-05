@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DifficultyId } from '../../src/core/Ids';
 import { SLOPES, TileFlag, type Level } from '../../src/core/level/LevelTypes';
+import { ledgeCorners } from '../../src/core/player/Ledges';
 import { loadLevelById } from '../../tools/shared/levels';
 import { arenaAutopilot } from '../fixtures/autopilot';
 import { Harness } from '../fixtures/levels';
@@ -8,7 +9,7 @@ import { Harness } from '../fixtures/levels';
 /**
  * Step 4 acceptance: the test arena is now the gym, a station for each move (GAME_DESIGN §13). The
  * closed-loop autopilot (tests/fixtures/autopilot.ts) plays it with ordinary inputs, uses the move set on
- * the way, and must reach the exit.
+ * the way, and must reach the exit. Kes has no weapon (Step 4c): every Crawler charges and is jumped.
  */
 
 const GYM = loadLevelById('test_arena');
@@ -53,11 +54,16 @@ describe('the gym (test_arena)', () => {
       expect(zones.has(type), type).toBe(true);
   });
 
-  it('an autopilot reaches the exit on Normal using the move set: both checkpoints, Crawlers cleared', () => {
+  it('an autopilot reaches the exit on Normal using the move set: both checkpoints, every charge jumped', () => {
     const { h, ticks } = runGym('normal');
     expect(h.eventsOf('levelComplete')).toHaveLength(1);
     expect(h.world.run.checkpointsReached).toEqual([1, 1]);
-    expect(h.eventsOf('enemyDefeated').length).toBeGreaterThanOrEqual(2);
+    // All three Crawlers charge him; none is killed (nothing can kill them now).
+    const charged = new Set(
+      h.eventsOf('enemyWindup').map((e) => (e.type === 'enemyWindup' ? e.enemyId : -1)),
+    );
+    expect(charged.size).toBe(3);
+    expect(h.world.enemies).toHaveLength(3);
     expect(h.world.run.shardsBanked).toBeGreaterThan(0);
     expect(ticks).toBeLessThan(60 * 60);
     // A clean run: no deaths, no hazard touches.
@@ -67,16 +73,33 @@ describe('the gym (test_arena)', () => {
     expect(kinds(h, 'grabbed')).toEqual(new Set(['ledge', 'bar', 'ladder']));
     expect(kinds(h, 'climbed')).toEqual(new Set(['ledge', 'vault']));
     expect(h.eventsOf('grabbed').filter((e) => e.type === 'grabbed' && e.kind === 'ladder')).toHaveLength(2); // ladder, roots
-    expect(h.eventsOf('rolled').length).toBeGreaterThanOrEqual(1);
+    expect(h.eventsOf('slid').length).toBeGreaterThanOrEqual(1);
     expect(h.eventsOf('droppedThrough')).toHaveLength(1);
     expect(h.eventsOf('landed').some((e) => e.type === 'landed' && e.hard)).toBe(true);
     console.info(
       `gym run: ${String(ticks)} ticks (${(ticks / 60).toFixed(1)} s), shards ${String(h.world.run.shardsBanked)}, ` +
-        `Crawlers ${String(h.eventsOf('enemyDefeated').length)}`,
+        `charges ${String(h.eventsOf('enemyWindup').length)}`,
     );
   });
 
-  it('also finishes on Hard (more Crawler HP and damage, shorter telegraphs)', () => {
+  it('every ledge the autopilot hangs from is drawn as a worn, lit corner', () => {
+    const lit = new Set(ledgeCorners(GYM).map((c) => `${String(c.x)},${String(c.y)}`));
+    const h = new Harness(GYM, 1, 1, 'normal');
+    const pilot = arenaAutopilot();
+    const caught = new Set<string>();
+    h.until(
+      (s) => {
+        if (s.player.mode === 'hang') caught.add(`${String(s.player.edgeX)},${String(s.player.edgeY)}`);
+        return s.world.run.completeTick >= 0;
+      },
+      (s) => pilot(s.world, 0),
+      60 * 120,
+    );
+    expect(caught.size).toBeGreaterThanOrEqual(2);
+    for (const c of caught) expect(lit.has(c), c).toBe(true);
+  });
+
+  it('also finishes on Hard (shorter telegraphs)', () => {
     const { h } = runGym('hard');
     expect(h.eventsOf('levelComplete')).toHaveLength(1);
     expect(h.eventsOf('died')).toHaveLength(0);

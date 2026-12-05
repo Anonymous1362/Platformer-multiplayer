@@ -12,7 +12,7 @@ interface Probe {
   contextLost: boolean;
   fx: { particles: number; sprites: number; shake: number };
   shards: { banked: number; carried: number };
-  players: { x: number; y: number; hp: number }[];
+  players: { x: number; y: number }[];
 }
 
 async function probe(page: Page): Promise<Probe> {
@@ -33,14 +33,12 @@ async function boot(page: Page): Promise<string[]> {
   return errors;
 }
 
-test('the HUD shows full HP, shield, and zero shards at the start', async ({ page }) => {
+test('nothing is on screen in play: the HUD layer holds no bars or counters (GAME_DESIGN §8.1)', async ({
+  page,
+}) => {
   const errors = await boot(page);
   await expect(page.locator('[data-role="hud"]')).toHaveCount(1);
-  await expect(page.locator('[data-hud="hp"]')).toBeVisible();
-  await expect(page.locator('[data-hud="shard-count"]')).toHaveText('0');
-  const hpBox = await page.locator('[data-hud="hp"]').boundingBox();
-  expect(Math.round(hpBox?.width ?? 0)).toBe(280);
-  expect(Math.round(hpBox?.height ?? 0)).toBe(18);
+  await expect(page.locator('[data-hud]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

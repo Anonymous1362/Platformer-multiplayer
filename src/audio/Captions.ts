@@ -7,7 +7,6 @@ import type { SfxKey } from './SynthRecipes';
 export const CAPTION_KEYS: Readonly<Partial<Record<SfxKey, string>>> = {
   sfx_crawler_alert: 'caption.crawlerAlert',
   sfx_crawler_windup: 'caption.crawlerWindup',
-  sfx_overheat_vent: 'caption.vent',
   sfx_heartbeat: 'caption.heartbeat',
 };
 

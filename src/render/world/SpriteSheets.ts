@@ -46,7 +46,7 @@ const RUN_NOMINAL_SPEED = 420;
 
 /**
  * Which clip shows a player state (render-only; reads the state, never writes it). Until Kes's rig and its
- * clips arrive (ROADMAP step 5), the moves borrow the nearest baked clip: rolls and vaults the lunge, hangs,
+ * clips arrive (ROADMAP step 5), the moves borrow the nearest baked clip: slides and vaults the lunge, hangs,
  * ladders and pull-ups the raised arm, skids the braced stance; crouching squashes the idle and run clips
  * (`heroSquash`). The jet clip is no longer shown.
  */
@@ -55,7 +55,7 @@ export function heroAnimFor(p: PlayerState): HeroAnim {
     case 'dead':
     case 'hazardRespawn':
       return 'hurt';
-    case 'roll':
+    case 'slide':
     case 'vault':
       return 'dash';
     case 'hang':
@@ -68,7 +68,6 @@ export function heroAnimFor(p: PlayerState): HeroAnim {
     default:
       break;
   }
-  if (p.invulnTicks > 0 && p.controlLockTicks > 0) return 'hurt'; // knockback after a hit
   if (!p.grounded) return p.vy < 0 ? 'rise' : 'fall';
   if (p.skidTicks > 0) return 'wall';
   return Math.abs(p.vx) > 20 ? 'run' : 'idle';

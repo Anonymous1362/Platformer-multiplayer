@@ -42,9 +42,6 @@ export const PadButton = {
 /** Gameplay bits per rebindable pad action (pause is handled on its own). */
 const ACTION_BITS: Readonly<Record<Exclude<PadAction, 'pause'>, number>> = {
   jump: Button.Jump,
-  shoot: Button.Shoot,
-  dash: Button.Roll,
-  parry: Button.Parry,
   gadget: Button.Gadget,
 };
 
@@ -99,7 +96,6 @@ export class GamepadControls implements InputSource {
   private pauses = 0;
   private moveX = 0;
   private moveY = 0;
-  private aimMrad: number | null = null;
   private lastUseMs = Number.NEGATIVE_INFINITY;
   private ids: string[] = [];
   /** Raw button states per pad index, for press edges while capturing a rebind. */
@@ -158,7 +154,6 @@ export class GamepadControls implements InputSource {
     let held = 0;
     let pause = false;
     let best = { x: 0, y: 0, m: 0 };
-    let aim: number | null = null;
     let menuRaw = 0;
     let stickX = 0;
     let stickY = 0;
@@ -202,10 +197,6 @@ export class GamepadControls implements InputSource {
       const dLen = Math.hypot(dx, dy);
       const dpad = dLen > 0 ? { x: dx / dLen, y: dy / dLen, m: 1 } : { x: 0, y: 0, m: 0 };
       for (const v of [{ x: stick.x, y: stick.y, m: stick.magnitude }, dpad]) if (v.m > best.m) best = v;
-
-      const right = applyStick(pad.axes[2] ?? 0, pad.axes[3] ?? 0, 1, this.tuning);
-      // World convention: +y is down, so aiming down is +pi/2.
-      if (right.active && aim === null) aim = Math.round(Math.atan2(right.y, right.x) * 1000);
     }
     this.ids = ids;
 
@@ -217,7 +208,6 @@ export class GamepadControls implements InputSource {
       this.held = 0;
       this.moveX = 0;
       this.moveY = 0;
-      this.aimMrad = null;
       this.pauseHeld = pause;
       if (captured) {
         const onButton = this.capture;
@@ -240,7 +230,6 @@ export class GamepadControls implements InputSource {
     this.pauseHeld = pause;
     this.moveX = best.x;
     this.moveY = best.y;
-    this.aimMrad = aim;
   }
 
   /** Edge-triggered menu intents from the raw pad state (independent of gameplay suppression). */
@@ -269,7 +258,6 @@ export class GamepadControls implements InputSource {
     this.latched = 0;
     this.moveX = 0;
     this.moveY = 0;
-    this.aimMrad = null;
   }
 
   sample(): SourceSample {
@@ -278,7 +266,6 @@ export class GamepadControls implements InputSource {
       moveY: this.moveY,
       held: this.held,
       latched: this.latched,
-      aimMrad: this.aimMrad,
       lastUseMs: this.lastUseMs,
     };
   }

@@ -29,10 +29,10 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
     const router = new InputRouter([kb]);
     kb.keyDown('KeyD', false, 0);
     kb.keyDown('KeyZ', false, 0);
-    kb.keyDown('ShiftLeft', false, 0);
+    kb.keyDown('KeyB', false, 0);
     const frame = router.nextFrame();
     expect(frame.moveX).toBe(1);
-    expect(frame.held).toBe(Button.Jump | Button.Roll);
+    expect(frame.held).toBe(Button.Jump | Button.Gadget);
   });
 
   it('OS key repeat is ignored, and a key cleared by a blur stays released until pressed again', () => {
@@ -74,17 +74,14 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
     expect(router.nextFrame().held).toBe(0);
   });
 
-  it('left mouse shoots toward the cursor; right mouse parries; unbound keys are not handled', () => {
+  it('unbound keys (Shift, the old roll; L) are not handled; frames never aim', () => {
     const kb = new KeyboardMouseControls();
     const router = new InputRouter([kb]);
-    kb.setAimResolver((x, y) => Math.round(Math.atan2(y, x) * 1000));
-    kb.pointerMove(0, 10);
-    kb.pointerDown(0, 0);
-    kb.pointerDown(2, 0);
-    const frame = router.nextFrame();
-    expect(frame.held).toBe(Button.Shoot | Button.Parry | Button.AimManual);
-    expect(frame.aimMrad).toBe(1571);
     expect(kb.keyDown('KeyL', false, 0)).toBe(false);
+    expect(kb.keyDown('ShiftLeft', false, 0)).toBe(false);
+    const frame = router.nextFrame();
+    expect(frame.held).toBe(0);
+    expect(frame.aimMrad).toBe(0);
   });
 
   it('W climbs (moveY -1); holding Q walks at half deflection (GAME_DESIGN §3.2)', () => {
@@ -111,13 +108,14 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
 });
 
 describe('gamepad, standard mapping (spec 8.9, 14.4)', () => {
-  it('A jumps, B rolls, X and RT shoot, RB parries, Y is the gadget', () => {
+  it('A jumps and Y is the gadget; B, X, the bumpers and triggers do nothing in play', () => {
     const gp = new GamepadControls();
     const router = new InputRouter([gp]);
-    gp.poll([pad({ buttons: [PadButton.South, PadButton.East, PadButton.RightBumper, PadButton.North] })], 0);
-    expect(router.nextFrame().held).toBe(Button.Jump | Button.Roll | Button.Parry | Button.Gadget);
-    gp.poll([pad({ values: { [PadButton.RightTrigger]: 0.8 } })], 1);
-    expect(router.nextFrame().held).toBe(Button.Shoot);
+    gp.poll([pad({ buttons: [PadButton.South, PadButton.North] })], 0);
+    expect(router.nextFrame().held).toBe(Button.Jump | Button.Gadget);
+    gp.poll([pad({ buttons: [PadButton.East, PadButton.West, PadButton.RightBumper] })], 1);
+    gp.poll([pad({ values: { [PadButton.RightTrigger]: 0.8 } })], 2);
+    expect(router.nextFrame().held).toBe(0);
   });
 
   it('left stick moves with the radial deadzone; the D-pad works too', () => {
@@ -131,13 +129,14 @@ describe('gamepad, standard mapping (spec 8.9, 14.4)', () => {
     expect(router.nextFrame().moveX).toBe(-1);
   });
 
-  it('the right stick aims (world space, +y down)', () => {
+  it('the right stick does nothing in play (no aiming since Step 4c)', () => {
     const gp = new GamepadControls();
     const router = new InputRouter([gp]);
     gp.poll([pad({ axes: [0, 0, 0, 1] })], 0);
     const frame = router.nextFrame();
-    expect(frame.aimMrad).toBe(1571);
-    expect(frame.held & Button.AimManual).toBe(Button.AimManual);
+    expect(frame.aimMrad).toBe(0);
+    expect(frame.held).toBe(0);
+    expect(frame.moveY).toBe(0);
   });
 
   it('after a release-all, a button still held does not fire until it is released and pressed again', () => {

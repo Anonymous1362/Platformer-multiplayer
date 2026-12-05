@@ -1,27 +1,23 @@
 import { GameConfig, Ticks } from '../GameConfig';
 import { HAZARD_FLAGS, TileFlag, type Level } from '../level/LevelTypes';
 import { overlapsSolid, PLAYER_SIZE, tileFlags, type CollisionWorld, type Support } from '../Collision';
-import type { DifficultyId } from '../Ids';
 import type { Assists, DeathCause, HazardCause, PlayerState, SimulationEvent } from '../SimulationTypes';
 import { bodySize } from './PlayerBody';
 
-/** The rules a damage call needs: difficulty scaling and the run's assists (spec 3.4). */
-export interface DamageRules {
-  readonly difficulty: DifficultyId;
+/** The rules a lethal touch needs: the run's assists (spec 3.4). */
+export interface DeathRules {
   readonly assists: Assists;
 }
 
 /**
- * Hazards, damage, safe ground, and respawn (spec section 4.3). Hazard contact always sends the player
- * back to safe ground; damage is skipped while invulnerable, so a respawn can never chain into a loop.
+ * One-hit deaths (GAME_DESIGN §4.5): anything that harms Kes kills him, and he is back at the checkpoint
+ * in under 1.5 s. No HP, shield or healing. Safe ground is kept for the assists: with invulnerability or
+ * "hazards don't kill", a hazard sends Kes back to safe ground instead.
  */
 
 const TILE = GameConfig.world.tileSizeU;
-const H = GameConfig.health;
 const HURT = GameConfig.player.hurtboxU;
 const CLEARANCE_U = GameConfig.hazard.safeGroundClearanceTiles * TILE;
-/** Keeps counters inside the u32 range the state hash writes. */
-const COUNTER_CAP = 1_000_000;
 
 interface HurtBox {
   readonly left: number;
@@ -32,7 +28,7 @@ interface HurtBox {
 
 /**
  * Hurtbox: smaller than the collider and the sprite (M5), bottom-center anchored like the collider. Crouching
- * and rolling lower it with the collider, so low cover shields a crouching Kes (GAME_DESIGN §3.1).
+ * and sliding lower it with the collider, so low cover shields a crouching Kes (GAME_DESIGN §3.1).
  */
 export function hurtBox(player: Pick<PlayerState, 'x' | 'y' | 'mode' | 'crouching'>): HurtBox {
   const height = HURT.height - (PLAYER_SIZE.height - bodySize(player).height);
@@ -126,34 +122,6 @@ function respawnPoint(player: PlayerState, world: CollisionWorld, tick: number):
   return world.level.spawn;
 }
 
-/** Damage taken, scaled by the difficulty's integer percentage (spec 3.4) and rounded. */
-export function scaledDamage(amount: number, difficulty: DifficultyId): number {
-  return Math.round((amount * GameConfig.difficulty[difficulty].damageTakenPct) / 100);
-}
-
-/**
- * A roll dodges attacks and bolts between 0.06 and 0.30 s (GAME_DESIGN §3.1); never traps, falls or kill
- * volumes, so hazards ignore it.
- */
-export function isDodging(player: Pick<PlayerState, 'mode' | 'modeTicks'>): boolean {
-  return (
-    player.mode === 'roll' &&
-    player.modeTicks >= Ticks.rollIframesFrom &&
-    player.modeTicks <= Ticks.rollIframesTo
-  );
-}
-
-/** Shield first, then HP (spec 4.3). Returns the damage actually dealt. */
-export function applyDamage(player: PlayerState, amount: number): number {
-  if (amount <= 0 || player.invulnTicks > 0) return 0;
-  const toShield = Math.min(player.shield, amount);
-  player.shield -= toShield;
-  player.hp = Math.max(0, player.hp - (amount - toShield));
-  player.invulnTicks = Ticks.hurtInvuln;
-  player.ticksSinceHit = 0;
-  return amount;
-}
-
 function freeze(player: PlayerState): void {
   player.vx = 0;
   player.vy = 0;
@@ -161,7 +129,6 @@ function freeze(player: PlayerState): void {
   player.groundPlatform = -1;
   player.groundGradient = 0;
   player.jumpBufferTicks = 0;
-  player.rollBufferTicks = 0;
   player.skidTicks = 0;
   player.modeTicks = 0;
 }
@@ -179,20 +146,19 @@ export function killPlayer(
 }
 
 /**
- * Hazard contact or a crush: damage (unless invulnerable, or with the "hazard respawn without damage"
- * or invulnerability assist), then the fade-and-respawn sequence or death.
+ * Hazard contact or a crush kills Kes. The invulnerability and "hazards don't kill" assists spare him:
+ * he fades back to safe ground instead.
  */
 export function hitHazard(
   player: PlayerState,
   cause: HazardCause,
-  rules: DamageRules,
+  rules: DeathRules,
   events: SimulationEvent[],
   tick: number,
 ): void {
   const spared = rules.assists.invulnerable || rules.assists.hazardNoDamage;
-  const damage = spared ? 0 : applyDamage(player, scaledDamage(GameConfig.hazard.damage, rules.difficulty));
-  events.push({ type: 'hazardHit', playerId: player.id, tick, cause, damage });
-  if (player.hp <= 0) {
+  events.push({ type: 'hazardHit', playerId: player.id, tick, cause, lethal: !spared });
+  if (!spared) {
     killPlayer(player, 'hazard', events, tick);
     return;
   }
@@ -200,41 +166,15 @@ export function hitHazard(
   player.mode = 'hazardRespawn';
 }
 
-/**
- * An enemy hit (spec 4.3): difficulty-scaled damage, shield first, then knockback away from the
- * source (280 u/s, vy -320) with a short control lock; a hit knocks Kes off a ledge or ladder, while a
- * roll carries on. Ignored while invulnerable or dodging in a roll. Returns whether damage landed.
- */
-export function hurtPlayer(
+/** A creature catches Kes: death, unless the invulnerability assist is on. Returns whether he died. */
+export function catchPlayer(
   player: PlayerState,
-  amount: number,
-  sourceX: number,
-  rules: DamageRules,
+  rules: DeathRules,
   events: SimulationEvent[],
   tick: number,
 ): boolean {
-  if (rules.assists.invulnerable || isDodging(player)) return false;
-  const dealt = applyDamage(player, scaledDamage(amount, rules.difficulty));
-  if (dealt === 0) return false;
-  events.push({ type: 'playerHurt', playerId: player.id, tick, damage: dealt, sourceX });
-  if (player.hp <= 0) {
-    killPlayer(player, 'enemy', events, tick);
-    return true;
-  }
-  if (player.mode === 'roll') return true;
-  const away: 1 | -1 = player.x > sourceX ? 1 : player.x < sourceX ? -1 : player.facing === 1 ? -1 : 1;
-  const k = GameConfig.combat.knockback;
-  player.vx = away * k.vxUps;
-  player.vy = k.vyUps;
-  player.airBaseVx = player.vx;
-  player.grounded = false;
-  player.groundPlatform = -1;
-  player.groundGradient = 0;
-  player.coyoteAvailable = false;
-  player.skidTicks = 0;
-  player.controlLockTicks = Math.max(player.controlLockTicks, Ticks.knockbackLock);
-  player.mode = 'air';
-  player.modeTicks = 0;
+  if (rules.assists.invulnerable) return false;
+  killPlayer(player, 'enemy', events, tick);
   return true;
 }
 
@@ -278,27 +218,11 @@ export function stepTimedRespawn(
     }
   } else if (player.mode === 'dead' && player.modeTicks >= Ticks.deathSequence) {
     placeOnGround(player, checkpoint.x, checkpoint.y);
-    player.hp = H.baseHp;
-    player.shield = H.baseShield;
-    player.rollCooldownTicks = 0;
-    player.heat = 0;
-    player.ventTicks = 0;
-    player.fireCooldownTicks = 0;
-    player.invulnTicks = Ticks.hurtInvuln;
     player.safeX = checkpoint.x;
     player.safeY = checkpoint.y;
     player.pendingSafeTick = -1;
     player.mode = 'ground';
     player.modeTicks = 0;
     events.push({ type: 'respawned', playerId: player.id, tick, fromDeath: true });
-  }
-}
-
-/** Shield recharge (spec 4.3): starts `shieldDelay` after the last hit, then `shieldRegenPerS`. */
-export function tickHealth(player: PlayerState): void {
-  if (player.mode === 'dead') return;
-  player.ticksSinceHit = Math.min(COUNTER_CAP, player.ticksSinceHit + 1);
-  if (player.ticksSinceHit >= Ticks.shieldDelay && player.shield < H.baseShield) {
-    player.shield = Math.min(H.baseShield, player.shield + H.shieldRegenPerS / GameConfig.sim.tickRate);
   }
 }

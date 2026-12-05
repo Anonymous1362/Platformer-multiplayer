@@ -4,7 +4,8 @@
  * Recomputed on every resize; nothing caches startup coordinates (spec 14.2).
  */
 
-export type TouchControlRole = 'move' | 'jump' | 'dash' | 'parry' | 'gadget' | 'shoot';
+/** Shoot, Roll (`dash`) and Parry went with the fighting (Step 4c); Step 4e redoes touch (GAME_DESIGN §3.2). */
+export type TouchControlRole = 'move' | 'jump' | 'gadget';
 export type TouchButtonRole = Exclude<TouchControlRole, 'move'>;
 export type TouchHit = TouchControlRole | 'pause';
 
@@ -19,10 +20,7 @@ export interface ButtonSpec {
 /** Classic preset (spec 8.8, baseline values). */
 export const CLASSIC_BUTTONS: readonly ButtonSpec[] = [
   { role: 'jump', diameter: 84, dx: -88, dy: 88 },
-  { role: 'shoot', diameter: 76, dx: -196, dy: 72 },
-  { role: 'dash', diameter: 64, dx: -84, dy: 196 },
-  { role: 'parry', diameter: 64, dx: -192, dy: 180 },
-  { role: 'gadget', diameter: 56, dx: -144, dy: 284 },
+  { role: 'gadget', diameter: 64, dx: -196, dy: 80 },
 ];
 
 export const TOUCH_METRICS = {
@@ -93,14 +91,9 @@ export const MAX_CONTROL_SCALE = 1.5;
 
 const clampScale = (s: number): number => Math.min(MAX_CONTROL_SCALE, Math.max(MIN_CONTROL_SCALE, s));
 
-/** The buttons of a preset: Simple hides Shoot (it auto-fires); Left-handed uses the same set, mirrored. */
+/** The buttons of a preset: Simple shows Jump alone; Left-handed uses the Classic set, mirrored. */
 export function presetButtons(preset: LayoutPreset): readonly ButtonSpec[] {
-  return preset === 'simple' ? CLASSIC_BUTTONS.filter((b) => b.role !== 'shoot') : CLASSIC_BUTTONS;
-}
-
-/** Simple turns auto-fire on (spec 8.8). */
-export function presetAutoFire(preset: LayoutPreset): boolean {
-  return preset === 'simple';
+  return preset === 'simple' ? CLASSIC_BUTTONS.filter((b) => b.role === 'jump') : CLASSIC_BUTTONS;
 }
 
 /** Buttons sit on the right, the stick on the left; Left-handed mirrors both. */

@@ -16,9 +16,6 @@ export interface ActiveTouch {
 
 const ROLE_BITS: Readonly<Record<Exclude<TouchControlRole, 'move'>, number>> = {
   jump: Button.Jump,
-  dash: Button.Roll,
-  shoot: Button.Shoot,
-  parry: Button.Parry,
   gadget: Button.Gadget,
 };
 
@@ -129,7 +126,7 @@ export class TouchControls implements InputSource {
     let held = 0;
     for (const role of this.owners.keys()) if (role !== 'move') held |= ROLE_BITS[role];
     const s = this.stick();
-    return { moveX: s.x, moveY: s.y, held, latched: this.latched, aimMrad: null, lastUseMs: this.lastUseMs };
+    return { moveX: s.x, moveY: s.y, held, latched: this.latched, lastUseMs: this.lastUseMs };
   }
 
   consumeLatched(): void {

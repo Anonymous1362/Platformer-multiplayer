@@ -40,10 +40,11 @@ test('audio starts locked and unlocks on the first gesture; game events play sou
     attack: expect.closeTo(0.003, 4) as unknown,
     release: 0.25,
   });
-  await page.keyboard.down('KeyX');
+  // Running (footsteps) and a jump.
+  await page.keyboard.down('KeyD');
   await page.keyboard.press('Space');
   await expect.poll(async () => (await stats(page)).played, { timeout: 10_000 }).toBeGreaterThan(2);
-  await page.keyboard.up('KeyX');
+  await page.keyboard.up('KeyD');
   const s = await stats(page);
   expect(s.voices.sfx).toBeLessThanOrEqual(24);
   expect(errors).toEqual([]);

@@ -1,6 +1,6 @@
 # Handoff
 
-State: Pass 2A, Pass 2B and Art & UI B Steps 1–3b are merged (#4–#12). **Step 4, moves and camera, is merged** (#13), and so is the CI fix (#14); `main` is green (run #112: 210 browser tests and the Android build). Issue #1 is closed. **Step 4b, the grounded turn (docs only), with its patch v3.1 and the owner's picks (v3.2), is approved** (2026-12-05 late evening) (4b is commit 140c0a4 on `ccr-f2221422-h9aasd`, not merged; the patch is on `ccr-383a9378-fga4ab`, which was fast-forwarded onto 140c0a4, so a PR from it carries both). `docs/GAME_DESIGN.md` **v3.3** is the design (working title **Huskfall**; the repo, package, code names and save keys stay `cosmic-drift`/`cd`): it overrides spec Parts I–III where they disagree (spec §0.9). Read it before any gameplay or art work. The plan page in the artifacts tab (https://claude.ai/artifact/KmDR7xJBhWM81gpNZVcYsb, private to the owner) mirrors GAME_DESIGN, ROADMAP and this file; republish it after each step. Manual mode. Ask the owner before using any outside site. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check.
+State: Pass 2A, Pass 2B and Art & UI B Steps 1–3b are merged (#4–#12). **Step 4, moves and camera, is merged** (#13), and so is the CI fix (#14); `main` is green (run #112: 210 browser tests and the Android build). Issue #1 is closed. **Step 4b, the grounded turn (docs only), with its patch v3.1 and the owner's picks (v3.2), is approved** (2026-12-05 late evening) (4b is commit 140c0a4 on `ccr-f2221422-h9aasd`, not merged; the patch is on `ccr-383a9378-fga4ab`, which was fast-forwarded onto 140c0a4, so a PR from it carries both). **Step 4c, strip fighting, is done and waiting for the owner's OK** (2026-12-05 night, on `ccr-383a9378-fga4ab`). `docs/GAME_DESIGN.md` **v3.3** is the design (working title **Huskfall**; the repo, package, code names and save keys stay `cosmic-drift`/`cd`): it overrides spec Parts I–III where they disagree (spec §0.9). Read it before any gameplay or art work. The plan page in the artifacts tab (https://claude.ai/artifact/KmDR7xJBhWM81gpNZVcYsb, private to the owner) mirrors GAME_DESIGN, ROADMAP and this file; republish it after each step. Manual mode. Ask the owner before using any outside site. Owner phone checks still open: docs/DEVICES.md and the 2A "no long tasks on a Mid device" check.
 
 **Owner review of v3 (2026-12-05 evening; GAME_DESIGN §14.4, v3.1):** the owner's notes plus 20 screenshots of a Gemini review.
 
@@ -34,15 +34,26 @@ The picks came late in the evening through Gemini's prompt (5 more screenshots, 
 
 The feel of Inside, Limbo and Little Nightmares, never their content: no creature that does one of their signature things.
 
-**Next: Step 4c, strip fighting** (Extra), in a fresh session; the owner said to go ("proceed straight into Step 4c"). The restart in 4c goes to the latest checkpoint; the room reset comes with Step 8. Then 4d (camera and look, Max), 4e (controls, Extra), then Step 5 (the rig) opens straight on the boy's rig and the 3-clip spike. Each step stops for the owner's OK.
+**Next: Step 4d, camera and look** (Max), in a fresh session, once the owner says OK to 4c. Then 4e (controls, Extra), then Step 5 (the rig) opens straight on the boy's rig and the 3-clip spike. Each step stops for the owner's OK.
 
-- **4c starting points:**
-  - Fighting: `src/core/combat/` (Projectiles, Raycast, Weapons), `src/core/enemies/Enemies.ts` (`damageEnemy`).
-  - HP and shield: `PlayerController.ts`, `Hazards.ts`, `Progress.ts`, `StateHash.ts`, `SimulationTypes.ts`.
-  - Heat: `Weapons.ts`, `GameConfig.ts`, `HudModel.ts`, `TouchControlView.ts`, `LevelScene.ts`, `GameServices.ts`.
-  - Settings: `src/settings/SettingsSchema.ts` (aimMode, shoot, autoFire, damageNumbers go).
-  - Input: keep the Shoot (`1 << 2`) and AimManual bits unused so the replay layout keeps its meaning; the Roll input id `dash` becomes the slide (Down while running), so its button goes.
-  - Then the gym's autopilot (`tests/fixtures/autopilot.ts`), `tests/sim/arena-run.test.ts`, `npm run golden:record`.
+What Step 4c added (2026-12-05 night):
+
+- **No fighting.** `src/core/combat/` and `src/core/DMath.ts` are gone; `LineOfSight.ts` keeps the tile raycast for Crawler sight. `PlayerState` has no HP, shield, heat, invulnerability or knockback; enemies have no HP and drop nothing; `WorldState` has no projectiles. Events gone: shots, hits, hurts, defeats, vents. `hazardHit` carries `lethal`.
+- **Death** (`player/Hazards.ts`): `hitHazard` kills unless an assist spares Kes (then the 0.5 s fade to safe ground); `catchPlayer` (a Crawler's charge) kills unless invulnerable. `death.sequenceMs` 1200, then back at the latest checkpoint (`Progress.ts`); the respawn section's creatures reset.
+- **The slide** (`PlayerController.ts`: `canSlide`, `startSlide`, `stepSlide`, `slideSpeed`; `Collision.SLIDE_SIZE`; mode `slide`): Down while running. The touch button, the key (Shift) and the pad button (B) for the roll are gone.
+- **Input**: `Button` is Jump, Gadget, Interact; the other bits are reserved. No mouse play, no aim (`InputOptions.ts` deleted). Touch roles are `move`, `jump`, `gadget`; Simple shows Jump alone (`presetAutoFire` gone).
+- **Presentation**: `HudView` is an empty layer (captions live in it; `setHighContrast`); `HudModel.ts` is gone. `ScreenFx` keeps only the death's dark edges. `Effects` lost hit flashes, recoil and damage numbers; a death gives hit-stop, dark edges and a small shake. Shards: one soft pitch, a faint glow, a slow turn. `GameAudio.frame(world, listenerX, viewWidthU, dtMs)` (no low-HP heartbeat; the captions key stays for later).
+- **Settings**: aimMode, shoot, autoFire and damageNumbers removed; their rows and strings too ("Hazards don't kill" is the new label of `hazardNoDamage`).
+- **The gym**: `ledgeCorners(level)` (`player/Ledges.ts`) lists the corners Kes can hang from; `TerrainView.drawLedgeWear` gives each a worn, lighter edge. `tests/fixtures/autopilot.ts` jumps each Crawler's charge (`dodgeCharge`: run at it, jump at a 96–170 u gap), slides into the tunnel and holds Down through it, and stops before the roots so Down climbs instead of sliding. Exit at tick 2,611, no deaths, on every difficulty.
+
+Gotchas learned in Step 4c:
+
+- `Harness.until` checks its condition before the first step: step the first slide (or any new input) once before waiting for it to end, or the wait returns at once.
+- The slide only starts at 260 u/s: tests need a run-up (`runUp` in `traversal.test.ts`), and Down from a standstill or a walk crouches.
+- A slide covers about 200 u, then Kes is crouched and stands up as soon as Down is released, if there is room. A pilot that releases Down short of a tunnel stands up against its wall.
+- `Palette.rockEdge` is darker than the walk top (`rockTop`): a highlight drawn in it disappears. Lighter-than-top marks use `rockTop` with a warm `starKey` polish.
+- WebKit is not installed in this container: run `npx playwright test --project=chromium` here; CI runs both.
+
 - **4d starting points:**
   - Install Blender as `bpy` (allowed per session; DECISIONS 2026-11-27/28).
   - `npm run art:kit` (about 6 min) and `npm run art:slice` (about 15 min wall on 4 cores).
@@ -71,7 +82,6 @@ Gotchas learned in Step 4:
 - Vitest hides `console.log` from passing tests here. To watch a pilot tick by tick, run a scratch script with `npx tsx` against `tests/fixtures/levels.ts` (that is how the drop-through regrab showed up).
 - After changing the gym: `tests/sim/arena-run.test.ts`, then `npm run golden:record`; the hardening e2e replays `arena_autopilot` in the browser and checks its hash. The level's hash ignores formatting (canonical JSON), so Prettier on the level file changes nothing.
 - In the browser the game runs far below real time under software rendering: about 20 ticks a second here and less in CI (at most 4 ticks a frame at a few frames a second). An e2e test that has Kes travel must wait on game time (`sim().tick`), not seconds: running to the gym's first Crawler takes about 215 ticks, which took CI more than 20 s (`tests/e2e/accessibility.spec.ts`, `walkUntilCaption`). CI runners vary: one ran the suite in 17.6 min, the next in 27.1 min (under 3 ticks a second), so walking and jumping tests get long caps (`test.setTimeout`); the job limit is 40 min (a slow runner took 28.5). CI run 47341983806 on main, before any Step 4 code, failed the live keyboard run and the keyboard jump the same way: runner speed, not the fixed jump.
-- The Roll keeps the input id `dash`, but every label says Roll: e2e selectors use the id (`data-control="dash"`, `key:dash:1`) and the visible text says Roll ("Roll size", the conflict note).
 
 What Step 3 added:
 

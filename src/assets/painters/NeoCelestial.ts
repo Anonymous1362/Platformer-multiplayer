@@ -185,19 +185,6 @@ const shardStrip: Painter = (ctx, w, h) => {
   }
 };
 
-/** Plasma bolt: a bright core with a soft cyan glow, pointing +x. */
-const bolt: Painter = (ctx, w, h) => {
-  ctx.clearRect(0, 0, w, h);
-  const g = ctx.createLinearGradient(0, 0, w, 0);
-  g.addColorStop(0, rgba(Palette.tech, 0));
-  g.addColorStop(0.6, rgba(Palette.tech, 0.8));
-  g.addColorStop(1, 'rgba(255,255,255,1)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.roundRect(0, h / 2 - 4, w, 8, 4);
-  ctx.fill();
-};
-
 /** Contact shadow: a soft dark ellipse. */
 const shadow: Painter = (ctx, w, h) => {
   ctx.clearRect(0, 0, w, h);
@@ -296,7 +283,6 @@ export const NEO_CELESTIAL_PAINTERS: Readonly<Record<string, PainterSpec>> = {
     paint: shardStrip,
     frames: { width: 32, height: 32, count: SHARD_FRAMES },
   },
-  fx_bolt: { width: 44, height: 12, paint: bolt },
   fx_glow: { width: 64, height: 64, paint: softDot },
   fx_shadow: { width: 64, height: 20, paint: shadow },
   fx_ring: { width: 96, height: 96, paint: ring },

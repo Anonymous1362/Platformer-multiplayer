@@ -13,7 +13,7 @@ import type { RandomState } from './Random';
  * Player state machine (GAME_DESIGN §3.1, replacing spec section 4.1). `ground` and `air` follow from
  * contact each tick (crouching and skids are flags on `ground`); `hang` (a wall ledge) and `hangBar` (the
  * edge of a one-way catwalk above, with shimmy) hold Kes still; `climbUp` and `vault` are timed paths;
- * `ladder` climbs ladders and roots; `roll`, `hardLanding`, `hazardRespawn` and `dead` are timed states.
+ * `ladder` climbs ladders and roots; `slide`, `hardLanding`, `hazardRespawn` and `dead` are timed states.
  */
 export const PLAYER_MODES = [
   'ground',
@@ -23,7 +23,7 @@ export const PLAYER_MODES = [
   'climbUp',
   'vault',
   'ladder',
-  'roll',
+  'slide',
   'hardLanding',
   'hazardRespawn',
   'dead',
@@ -62,12 +62,8 @@ export interface PlayerState {
   crouching: boolean;
   /** Ticks left in a skid (reversing at speed). */
   skidTicks: number;
-  /** Horizontal input is ignored while this counts down (knockback). */
-  controlLockTicks: number;
-  /** Ticks left in the roll buffer (a press shortly before landing still rolls). */
-  rollBufferTicks: number;
-  rollDir: 1 | -1;
-  rollCooldownTicks: number;
+  /** Direction of the current slide. */
+  slideDir: 1 | -1;
   /** No ledge, bar or ladder grabs while this counts down (after letting go or leaping off). */
   grabLockTicks: number;
   /** Ticks left in which one-way tops are ignored after a drop-through. */
@@ -80,15 +76,10 @@ export interface PlayerState {
   pathY0: number;
   pathX1: number;
   pathY1: number;
-  hp: number;
-  shield: number;
-  invulnTicks: number;
-  ticksSinceHit: number;
-  /** Pulse Blaster (spec 4.2, 4.7): ticks until the next shot, heat 0–100, ticks left venting. */
-  fireCooldownTicks: number;
-  heat: number;
-  ventTicks: number;
-  /** Committed safe ground (feet position), at least 1 s old (spec section 4.3). */
+  /**
+   * Committed safe ground (feet position), at least 1 s old (spec section 4.3). Only the invulnerability
+   * and "hazards don't kill" assists use it: a hazard then sends Kes back here instead of killing him.
+   */
   safeX: number;
   safeY: number;
   /** The newest safe-ground sample and the tick it was taken; becomes `safe*` once old enough. */
@@ -113,17 +104,7 @@ export interface PlatformState {
 }
 
 /** Shared enemy state machine (spec section 4.4). */
-export const ENEMY_MODES = [
-  'idle',
-  'patrol',
-  'alert',
-  'engage',
-  'windup',
-  'attack',
-  'recover',
-  'stunned',
-  'dead',
-] as const;
+export const ENEMY_MODES = ['idle', 'patrol', 'alert', 'engage', 'windup', 'attack', 'recover'] as const;
 export type EnemyMode = (typeof ENEMY_MODES)[number];
 
 export interface EnemyState {
@@ -137,8 +118,6 @@ export interface EnemyState {
   vx: number;
   vy: number;
   facing: 1 | -1;
-  hp: number;
-  readonly maxHp: number;
   mode: EnemyMode;
   modeTicks: number;
   grounded: boolean;
@@ -152,30 +131,13 @@ export interface EnemyState {
   chargeU: number;
 }
 
-export interface ProjectileState {
-  readonly id: EntityId;
-  /** The entity that fired it (a player or an enemy). */
-  readonly ownerId: EntityId;
-  readonly team: 'player' | 'enemy';
-  x: number;
-  y: number;
-  readonly vx: number;
-  readonly vy: number;
-  readonly damage: number;
-  rangeLeftU: number;
-}
-
 export interface PickupState {
   readonly id: EntityId;
-  /** Index into `level.shards`, or -1 for an enemy drop. */
+  /** Index into `level.shards`. */
   readonly source: number;
+  /** Center position; shards hover in their hiding places and fly to Kes's hand when he is close. */
   x: number;
-  /** Center position. */
   y: number;
-  vx: number;
-  vy: number;
-  /** No gravity: level shards hover, landed drops rest, magnetized shards fly to a player. */
-  floating: boolean;
 }
 
 /** Shard status per level shard (spec 3.5). */
@@ -200,10 +162,12 @@ export interface RunState {
 
 /**
  * Assist options that change the simulation (spec 3.4). They are part of the setup, so replays and
- * matches carry them. Game speed and auto-fire act outside the simulation (step rate, input).
+ * matches carry them. Game speed acts outside the simulation (step rate).
  */
 export interface Assists {
+  /** Nothing kills Kes; a hazard sends him back to safe ground. */
   readonly invulnerable: boolean;
+  /** Hazards send Kes back to safe ground instead of killing him (the id predates one-hit deaths). */
   readonly hazardNoDamage: boolean;
 }
 
@@ -239,14 +203,12 @@ export interface WorldState {
   readonly platforms: PlatformState[];
   /** Kept sorted by ascending entity ID (stable iteration, spec 13.4). */
   readonly enemies: EnemyState[];
-  readonly projectiles: ProjectileState[];
   readonly pickups: PickupState[];
   readonly run: RunState;
 }
 
 export type HazardCause = 'spikes' | 'lava' | 'pit' | 'crush';
-export type DamageSource = 'enemy' | 'hazard';
-/** What killed Kes (the death animation follows it, GAME_DESIGN §4.4). */
+/** What killed Kes (the death animation follows it, GAME_DESIGN §4.5). */
 export type DeathCause = 'enemy' | 'hazard' | 'fall';
 export type GrabKind = 'ledge' | 'bar' | 'ladder';
 
@@ -260,7 +222,7 @@ export type SimulationEvent =
       readonly hard: boolean;
     }
   | { readonly type: 'droppedThrough'; readonly playerId: EntityId; readonly tick: number }
-  | { readonly type: 'rolled'; readonly playerId: EntityId; readonly tick: number }
+  | { readonly type: 'slid'; readonly playerId: EntityId; readonly tick: number }
   | { readonly type: 'skidded'; readonly playerId: EntityId; readonly tick: number }
   | {
       readonly type: 'grabbed';
@@ -280,7 +242,8 @@ export type SimulationEvent =
       readonly playerId: EntityId;
       readonly tick: number;
       readonly cause: HazardCause;
-      readonly damage: number;
+      /** False when an assist spares Kes: he fades back to safe ground instead of dying. */
+      readonly lethal: boolean;
     }
   | {
       readonly type: 'respawned';
@@ -295,48 +258,8 @@ export type SimulationEvent =
       readonly tick: number;
       readonly cause: DeathCause;
     }
-  | {
-      readonly type: 'playerHurt';
-      readonly playerId: EntityId;
-      readonly tick: number;
-      readonly damage: number;
-      readonly sourceX: number;
-    }
-  | {
-      readonly type: 'shotFired';
-      readonly playerId: EntityId;
-      readonly tick: number;
-      readonly x: number;
-      readonly y: number;
-      readonly dirX: number;
-      readonly dirY: number;
-    }
-  | { readonly type: 'weaponVented'; readonly playerId: EntityId; readonly tick: number }
-  | {
-      readonly type: 'projectileHit';
-      readonly tick: number;
-      readonly x: number;
-      readonly y: number;
-      /** The entity hit, or 0 for a wall. */
-      readonly targetId: EntityId;
-    }
-  | {
-      readonly type: 'enemyHurt';
-      readonly enemyId: EntityId;
-      readonly tick: number;
-      readonly damage: number;
-      readonly x: number;
-      readonly y: number;
-    }
   | { readonly type: 'enemyAlert'; readonly enemyId: EntityId; readonly tick: number }
   | { readonly type: 'enemyWindup'; readonly enemyId: EntityId; readonly tick: number }
-  | {
-      readonly type: 'enemyDefeated';
-      readonly enemyId: EntityId;
-      readonly tick: number;
-      readonly x: number;
-      readonly y: number;
-    }
   | {
       readonly type: 'shardCollected';
       readonly playerId: EntityId;

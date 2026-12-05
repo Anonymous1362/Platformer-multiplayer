@@ -17,7 +17,7 @@ export interface PrevPoses {
 
 export function capturePoses(world: WorldState): PrevPoses {
   const entities = new Map<number, RenderPose>();
-  for (const list of [world.players, world.enemies, world.projectiles, world.pickups]) {
+  for (const list of [world.players, world.enemies, world.pickups]) {
     for (const e of list) entities.set(e.id, { x: e.x, y: e.y });
   }
   return { entities, platforms: world.platforms.map((p) => ({ x: p.x, y: p.y })) };

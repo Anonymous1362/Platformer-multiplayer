@@ -4,7 +4,7 @@ import type { InputSource, SourceSample } from './InputRouter';
 import { MenuIntentQueue, menuIntentForKey } from './MenuNav';
 
 /**
- * Keyboard and mouse (spec sections 8.9 and 14.4). Both keyboard columns work at the same time. Only
+ * Keyboard (spec sections 8.9 and 14.4); the mouse no longer plays (no aiming or shooting since Step 4c). Both keyboard columns work at the same time. Only
  * physical down/up changes state: OS key repeat is ignored, so a key cleared by a blur stays released
  * until it is pressed again. Bindings are rebindable (`setBindings`, spec 8.13).
  */
@@ -12,14 +12,8 @@ export type { KeyAction } from './Bindings';
 
 const ACTION_BITS: Partial<Readonly<Record<KeyAction, number>>> = {
   jump: Button.Jump,
-  shoot: Button.Shoot,
-  dash: Button.Roll,
-  parry: Button.Parry,
   gadget: Button.Gadget,
 };
-
-/** Mouse buttons (MouseEvent.button): left shoots toward the cursor, right parries. */
-const MOUSE_BITS: Readonly<Record<number, number>> = { 0: Button.Shoot, 2: Button.Parry };
 
 export class KeyboardMouseControls implements InputSource {
   readonly kind = 'keyboard';
@@ -28,12 +22,9 @@ export class KeyboardMouseControls implements InputSource {
   /** A code may drive several actions while a conflict is flagged in Settings. */
   private readonly codeToActions = new Map<string, KeyAction[]>();
   private readonly down = new Set<string>();
-  private readonly mouseDown = new Set<number>();
   private latched = 0;
   private pauses = 0;
   private lastUseMs = Number.NEGATIVE_INFINITY;
-  private cursor: { x: number; y: number } | null = null;
-  private aimResolver: ((clientX: number, clientY: number) => number | null) | null = null;
 
   constructor(bindings: KeyBindings = DEFAULT_KEYS) {
     this.setBindings(bindings);
@@ -77,30 +68,8 @@ export class KeyboardMouseControls implements InputSource {
     return true;
   }
 
-  pointerDown(button: number, nowMs: number): void {
-    const bit = MOUSE_BITS[button];
-    if (bit === undefined) return;
-    this.mouseDown.add(button);
-    this.latched |= bit;
-    this.lastUseMs = nowMs;
-  }
-
-  pointerUp(button: number): void {
-    this.mouseDown.delete(button);
-  }
-
-  pointerMove(clientX: number, clientY: number): void {
-    this.cursor = { x: clientX, y: clientY };
-  }
-
-  /** The scene turns a cursor position into an aim angle (player to cursor, world space). */
-  setAimResolver(resolver: ((clientX: number, clientY: number) => number | null) | null): void {
-    this.aimResolver = resolver;
-  }
-
   releaseAll(): void {
     this.down.clear();
-    this.mouseDown.clear();
     this.latched = 0;
     this.menu.clear();
   }
@@ -115,7 +84,6 @@ export class KeyboardMouseControls implements InputSource {
     for (const code of this.down) {
       for (const action of this.codeToActions.get(code) ?? []) held |= ACTION_BITS[action] ?? 0;
     }
-    for (const button of this.mouseDown) held |= MOUSE_BITS[button] ?? 0;
     // Holding Walk moves at half deflection, which the simulation reads as walking (GAME_DESIGN §3.2).
     const pace = this.isActionDown('walk') ? 0.5 : 1;
     let x = ((this.isActionDown('right') ? 1 : 0) - (this.isActionDown('left') ? 1 : 0)) * pace;
@@ -126,12 +94,7 @@ export class KeyboardMouseControls implements InputSource {
       x /= length;
       y /= length;
     }
-    const mouseShooting = this.mouseDown.has(0);
-    const aimMrad =
-      mouseShooting && this.cursor && this.aimResolver
-        ? this.aimResolver(this.cursor.x, this.cursor.y)
-        : null;
-    return { moveX: x, moveY: y, held, latched: this.latched, aimMrad, lastUseMs: this.lastUseMs };
+    return { moveX: x, moveY: y, held, latched: this.latched, lastUseMs: this.lastUseMs };
   }
 
   consumeLatched(): void {
@@ -174,26 +137,10 @@ export function attachKeyboardMouse(
     // Key-ups always reach the game, so a key held before focusing a control is still released.
     if (controls.keyUp(e.code) && !isFormControl(e.target)) e.preventDefault();
   };
-  const onMouseDown = (e: MouseEvent): void => {
-    controls.pointerMove(e.clientX, e.clientY);
-    controls.pointerDown(e.button, now());
-  };
-  const onMouseUp = (e: MouseEvent): void => {
-    controls.pointerUp(e.button);
-  };
-  const onMouseMove = (e: MouseEvent): void => {
-    controls.pointerMove(e.clientX, e.clientY);
-  };
   win.addEventListener('keydown', onKeyDown);
   win.addEventListener('keyup', onKeyUp);
-  canvas.addEventListener('mousedown', onMouseDown);
-  win.addEventListener('mouseup', onMouseUp);
-  canvas.addEventListener('mousemove', onMouseMove);
   return () => {
     win.removeEventListener('keydown', onKeyDown);
     win.removeEventListener('keyup', onKeyUp);
-    canvas.removeEventListener('mousedown', onMouseDown);
-    win.removeEventListener('mouseup', onMouseUp);
-    canvas.removeEventListener('mousemove', onMouseMove);
   };
 }

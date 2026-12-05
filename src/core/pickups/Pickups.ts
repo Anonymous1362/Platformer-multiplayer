@@ -1,4 +1,3 @@
-import { moveX, moveY, type BodySize } from '../Collision';
 import { freeEntity } from '../EntityIds';
 import { DT, GameConfig } from '../GameConfig';
 import { insertById, newEntityId, type SimContext } from '../SimContext';
@@ -6,14 +5,13 @@ import { ShardStatus, type PickupState, type PlayerState, type WorldState } from
 import type { Level } from '../level/LevelTypes';
 
 /**
- * Star Shards (spec 3.5): level shards float in place; enemy drops pop out and fall to the ground.
- * Within the magnet radius a shard flies to the nearest player; within the pickup radius (M5,
- * enlarged) it is collected. Collected shards are carried until a checkpoint banks them.
+ * Star Shards (GAME_DESIGN §7, §9.3): silent secrets, hidden in place. Within reach a shard comes to the
+ * nearest player's hand; within the pickup radius (M5, enlarged) it is collected. Collected shards are
+ * carried until a checkpoint banks them. Nothing drops them any more (no fighting, Step 4c).
  */
 
 const PK = GameConfig.pickups;
 const PLAYER_CENTER_U = GameConfig.player.colliderU.height / 2;
-const SHARD: BodySize = { halfW: PK.shardSizeU / 2, height: PK.shardSizeU };
 
 function addPickup(state: WorldState, init: Omit<PickupState, 'id'>): void {
   const id = newEntityId(state);
@@ -25,23 +23,8 @@ function addPickup(state: WorldState, init: Omit<PickupState, 'id'>): void {
 export function spawnLevelShards(state: WorldState, level: Level): void {
   level.shards.forEach((shard, i) => {
     if (state.run.shardStatus[i] !== ShardStatus.Present) return;
-    addPickup(state, { source: i, x: shard.x, y: shard.y, vx: 0, vy: 0, floating: true });
+    addPickup(state, { source: i, x: shard.x, y: shard.y });
   });
-}
-
-/** Enemy drops: a small fan that pops up and falls (spec 13.8 "drop burst"). */
-export function spawnDrops(ctx: SimContext, x: number, y: number, count: number): void {
-  for (let i = 0; i < count; i += 1) {
-    const spread = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
-    addPickup(ctx.state, {
-      source: -1,
-      x,
-      y,
-      vx: spread * PK.dropSpreadVxUps,
-      vy: PK.dropPopVyUps,
-      floating: false,
-    });
-  }
 }
 
 export function removeAllPickups(state: WorldState): void {
@@ -65,32 +48,7 @@ function collector(ctx: SimContext, pickup: PickupState, radius: number): Player
   return best;
 }
 
-function fall(ctx: SimContext, pickup: PickupState): void {
-  // Drops use their center as y; collision works on a small box whose feet sit half a size lower.
-  const feet = pickup.y + SHARD.height / 2;
-  pickup.vy = Math.min(
-    pickup.vy + GameConfig.player.gravityFallUps2 * ctx.planet.gravity * DT,
-    GameConfig.player.terminalFallUps,
-  );
-  const mx = moveX(ctx.world, pickup.x, feet, pickup.vx * DT, { stepUpU: 0, size: SHARD });
-  if (mx.blocked) pickup.vx = 0;
-  const my = moveY(ctx.world, mx.x, feet, pickup.vy * DT, {
-    ignoreOneWay: false,
-    cornerCorrection: false,
-    preferDir: 1,
-    size: SHARD,
-  });
-  pickup.x = mx.x;
-  pickup.y = my.y - SHARD.height / 2;
-  if (my.bonked) pickup.vy = 0;
-  if (my.landed) {
-    pickup.floating = true;
-    pickup.vx = 0;
-    pickup.vy = 0;
-  }
-}
-
-/** Part of step 6: shard physics, magnet pull, and collection. */
+/** Part of step 6: the pull to Kes's hand, and collection. */
 export function stepPickups(ctx: SimContext): void {
   for (const pickup of [...ctx.state.pickups]) {
     const magnet = collector(ctx, pickup, PK.magnetRadiusU);
@@ -105,11 +63,6 @@ export function stepPickups(ctx: SimContext): void {
         pickup.x += (dx / dist) * step;
         pickup.y += (dy / dist) * step;
       }
-      pickup.floating = true;
-      pickup.vx = 0;
-      pickup.vy = 0;
-    } else if (!pickup.floating) {
-      fall(ctx, pickup);
     }
     const taker = collector(ctx, pickup, PK.shardRadiusU);
     if (!taker) continue;

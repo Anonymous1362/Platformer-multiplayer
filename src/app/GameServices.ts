@@ -24,7 +24,7 @@ export interface SimProbe {
   /** The WebGL context is lost and the level is waiting for the restore (N13). */
   readonly contextLost: boolean;
   readonly lastFrame: InputFrame;
-  readonly counts: { readonly enemies: number; readonly projectiles: number; readonly pickups: number };
+  readonly counts: { readonly enemies: number; readonly pickups: number };
   /** Enemy positions and modes (feet), for tests and the capture autopilot. */
   readonly enemies: readonly { readonly x: number; readonly y: number; readonly mode: string }[];
   /** Render-side counters for the leak and budget checks; never read by the simulation. */
@@ -57,9 +57,6 @@ export interface SimProbe {
     readonly vy: number;
     readonly mode: PlayerMode;
     readonly grounded: boolean;
-    readonly hp: number;
-    readonly shield: number;
-    readonly heat: number;
   }[];
 }
 

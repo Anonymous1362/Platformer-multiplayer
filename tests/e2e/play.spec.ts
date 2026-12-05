@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 interface Probe {
   tick: number;
   paused: boolean;
-  counts: { enemies: number; projectiles: number; pickups: number };
+  counts: { enemies: number; pickups: number };
   lastFrame: { moveX: number; moveY: number; held: number; aimMrad: number };
   players: { x: number; y: number; vx: number; vy: number; mode: string; grounded: boolean }[];
 }
@@ -62,15 +62,17 @@ test('keyboard: run, jump, pause and resume', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('the arena has enemies and shards; X fires the blaster and builds heat', async ({ page }) => {
+test('the arena has enemies and shards; X and Shift (the old fire and roll) do nothing', async ({ page }) => {
   const errors = await boot(page);
   const start = await probe(page);
   expect(start.counts.enemies).toBe(3);
   expect(start.counts.pickups).toBeGreaterThan(10);
   await page.keyboard.down('KeyX');
-  await expect
-    .poll(async () => (await probe(page)).counts.projectiles, { timeout: 10_000 })
-    .toBeGreaterThan(0);
+  await page.keyboard.down('ShiftLeft');
+  const tick = (await probe(page)).tick;
+  await expect.poll(async () => (await probe(page)).tick, { timeout: 10_000 }).toBeGreaterThan(tick + 2);
+  expect((await probe(page)).lastFrame.held).toBe(0);
+  await page.keyboard.up('ShiftLeft');
   await page.keyboard.up('KeyX');
   expect(errors).toEqual([]);
 });

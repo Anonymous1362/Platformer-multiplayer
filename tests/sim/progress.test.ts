@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { GameConfig, Ticks } from '../../src/core/GameConfig';
-import { Button } from '../../src/core/InputTypes';
 import { parseLevel } from '../../src/core/level/AsciiParser';
 import { ShardStatus } from '../../src/core/SimulationTypes';
 import { Harness, input, makeLevel, rawLevel } from '../fixtures/levels';
@@ -64,17 +63,13 @@ describe('checkpoints, death, and the exit (spec 4.3)', () => {
     { id: 'exit', type: 'exit', x: 36, y: 9 },
   ];
 
-  it('a checkpoint banks carried shards, restores health, and becomes the respawn point', () => {
+  it('a checkpoint banks carried shards and becomes the respawn point', () => {
     const h = new Harness(progressLevel(objects));
-    h.player.hp = 40;
-    h.player.shield = 0;
     h.until((s) => s.eventsOf('checkpointReached').length > 0, RIGHT, 200);
     const run = h.world.run;
     expect(run.shardsBanked).toBe(1);
     expect(run.shardsCarried).toBe(0);
     expect(run.shardStatus[0]).toBe(ShardStatus.Banked);
-    expect(h.player.hp).toBe(GameConfig.health.baseHp);
-    expect(h.player.shield).toBe(GameConfig.health.baseShield);
     expect(run.respawnX).toBe(10.5 * TILE);
     expect(run.respawnY).toBe(10 * TILE);
   });
@@ -83,13 +78,12 @@ describe('checkpoints, death, and the exit (spec 4.3)', () => {
     const h = new Harness(progressLevel(objects));
     h.until((s) => s.eventsOf('checkpointReached').length > 0, RIGHT, 200);
     h.until((s) => s.world.run.shardsCarried === 1, RIGHT, 200); // the shard after the checkpoint
-    // Shoot the crawler dead, then die on purpose.
-    const crawlerId = h.world.enemies[0]?.id;
-    for (const e of h.world.enemies) e.asleep = false;
-    h.until((s) => s.world.enemies.length === 0, input({ held: Button.Shoot }), 400);
-    h.player.hp = 1;
-    h.player.shield = 0;
-    h.player.invulnTicks = 0;
+    // Move the crawler off its post, then die on purpose (one hit kills).
+    const crawler = h.world.enemies[0];
+    if (!crawler) throw new Error('no crawler');
+    const crawlerId = crawler.id;
+    crawler.x = 26 * TILE;
+    crawler.mode = 'recover';
     h.placePlayer(30.5 * TILE, 10 * TILE + 20); // into the spikes
     h.until((s) => s.player.mode === 'dead', input(), 10);
     h.run(Ticks.deathSequence);
@@ -99,10 +93,10 @@ describe('checkpoints, death, and the exit (spec 4.3)', () => {
     expect(run.shardsCarried).toBe(0);
     expect(run.shardsBanked).toBe(1);
     expect(run.shardStatus).toEqual([ShardStatus.Banked, ShardStatus.Present]);
-    expect(h.world.pickups.map((p) => p.source)).toEqual([1]); // s2 is back; the drops are gone
+    expect(h.world.pickups.map((p) => p.source)).toEqual([1]); // s2 is back
     expect(h.world.enemies).toHaveLength(1);
-    expect(h.world.enemies[0]?.id).not.toBe(crawlerId); // a fresh enemy, not the old one revived
-    expect(h.world.projectiles).toHaveLength(0);
+    expect(h.world.enemies[0]?.id).not.toBe(crawlerId); // a fresh enemy at its post, not the old one
+    expect(h.world.enemies[0]?.x).toBe(24.5 * TILE);
   });
 
   it('only the enemies of the respawn section reset when the level has sections', () => {
@@ -124,14 +118,12 @@ describe('checkpoints, death, and the exit (spec 4.3)', () => {
     const far = h.world.enemies.find((e) => e.spawnIndex === 1);
     const near = h.world.enemies.find((e) => e.spawnIndex === 0);
     if (!far || !near) throw new Error('missing enemies');
-    far.hp = 7; // damaged earlier
-    h.player.hp = 1;
-    h.player.shield = 0;
-    h.player.invulnTicks = 0;
+    far.x += 40; // moved earlier
     h.placePlayer(30.5 * TILE, 10 * TILE + 20);
     h.until((s) => s.player.mode === 'dead', input(), 10);
     h.run(Ticks.deathSequence);
-    expect(h.world.enemies.find((e) => e.spawnIndex === 1)?.hp).toBe(7);
+    expect(h.world.enemies.find((e) => e.spawnIndex === 1)?.id).toBe(far.id);
+    expect(h.world.enemies.find((e) => e.spawnIndex === 1)?.x).toBe(far.x);
     expect(h.world.enemies.find((e) => e.spawnIndex === 0)?.id).not.toBe(near.id);
   });
 

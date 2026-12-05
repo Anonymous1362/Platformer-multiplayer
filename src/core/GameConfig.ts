@@ -21,7 +21,10 @@ export const GameConfig = {
   input: {
     /** Stick axes are quantized to this many steps per direction (matches the i8 network encoding). */
     axisSteps: 127,
-    /** Six buttons (jump, roll, shoot, parry, gadget, interact) plus the AimManual flag. */
+    /**
+     * Seven bits, kept so the replay and network layout keep their meaning. In use: jump (bit 0), gadget
+     * (bit 4) and interact (bit 5); bits 1–3 and 6 (roll, shoot, parry, aim) are unused since Step 4c.
+     */
     heldMask: 0b1111111,
     aimLimitMrad: 3142,
     downThreshold: 0.6,
@@ -30,9 +33,9 @@ export const GameConfig = {
   player: {
     /** Standing collider (Kes is 104 u tall with the helmet; the collider stops below it). */
     colliderU: { width: 40, height: 88 },
-    /** Crouching fits 1-tile gaps; rolling fits 48 u gaps. */
+    /** Crouching fits 1-tile gaps; sliding fits 48 u gaps. */
     crouchHeightU: 56,
-    rollHeightU: 48,
+    slideHeightU: 48,
     hurtboxU: { width: 32, height: 76 },
     walkSpeedUps: 140,
     runSpeedUps: 330,
@@ -59,7 +62,7 @@ export const GameConfig = {
     coyoteMs: 90,
     jumpBufferMs: 120,
     cornerCorrectionU: 10,
-    /** Walking or rolling lifts the feet onto anything this low; in the air only small lips. */
+    /** Walking or sliding lifts the feet onto anything this low; in the air only small lips. */
     stepUpGroundU: 48,
     stepUpAirU: 14,
     /** Walking down slopes and small drops keeps the feet on the ground within this distance. */
@@ -74,34 +77,23 @@ export const GameConfig = {
     /** Landing speeds, as fall heights in tiles at 1.0 g (low gravity forgives more). */
     hardLanding: { fromTiles: 4.5, ms: 500 },
     fallDeathFromTiles: 7.5,
-    /** Ground only; dodges attacks between `iframesFromMs` and `iframesToMs`; never falls or traps. */
-    roll: { distanceU: 190, ms: 400, iframesFromMs: 60, iframesToMs: 300, cooldownMs: 350 },
+    /**
+     * The slide (GAME_DESIGN §3.1, replaces the roll): Down while running at `minSpeedUps` or more. Speed
+     * eases from `startUps` to `endUps` over `ms` (about 200 u), then Kes is crouched. No cooldown and no
+     * invulnerability.
+     */
+    slide: { ms: 450, startUps: 520, endUps: 370, minSpeedUps: 260 },
     /** Ladders, roots and chains. `grabHalfWidthU`: how far from a column's middle Up still grabs it. */
     climb: { upUps: 120, downUps: 180, grabHalfWidthU: 24, leapVxUps: 200 },
     dropThroughGraceMs: 150,
     platformInheritCapUps: 300,
   },
-  /** Spec section 4.3. */
-  health: {
-    baseHp: 100,
-    baseShield: 40,
-    shieldDelayMs: 3000,
-    shieldRegenPerS: 20,
-    hurtInvulnMs: 800,
-    deathSequenceMs: 1200,
-  },
-  /** Spec sections 4.2 and 4.3. */
-  combat: {
-    knockback: { vxUps: 280, vyUps: -320, controlLockMs: 200 },
-    autoAim: { coneHalfAngleDeg: 30, rangeU: 900 },
-    heat: { max: 100, dissipateFiringPerS: 12, dissipateIdlePerS: 40, ventMs: 1200 },
-    projectile: { radiusU: 6, maxRangeU: 1200 },
-    /** Muzzle offset from the player's feet: forward along the facing, and up. */
-    muzzleU: { forward: 28, up: 52 },
-  },
-  /** Spec section 4.7. */
-  weapons: {
-    pulse_blaster: { fireIntervalMs: 200, damage: 10, speedUps: 750, heatPerShot: 4 },
+  /**
+   * One-hit deaths (GAME_DESIGN §4.5): the death plays, then Kes is back at the checkpoint, in control,
+   * `sequenceMs` after the hit (under 1.5 s). No HP, shield, healing or weapons (Step 4c).
+   */
+  death: {
+    sequenceMs: 1200,
   },
   /** Spec section 4.4. */
   enemies: {
@@ -112,7 +104,6 @@ export const GameConfig = {
     loseInterestMs: 2000,
     gravityUps2: 4160,
     crawler: {
-      hp: 30,
       colliderU: { width: 56, height: 40 },
       patrolUps: 120,
       windupMs: 350,
@@ -120,26 +111,24 @@ export const GameConfig = {
       chargeMaxU: 520,
       /** Charges start when the target is this close, horizontally and vertically. */
       chargeReachU: { x: 560, y: 96 },
-      contactDamage: 15,
       recoverMs: 600,
-      shards: 3,
     },
   },
   /** Spec sections 3.5 and 4.3; M5 enlarged pickup radius. */
   pickups: {
     shardRadiusU: 44,
-    /** shard_magnet Lv0 (spec 4.8). */
+    /** A shard within this reach comes to Kes's hand (GAME_DESIGN §9.3). */
     magnetRadiusU: 65,
     magnetUps: 600,
     shardSizeU: 16,
-    dropPopVyUps: -380,
-    dropSpreadVxUps: 140,
     checkpointU: { width: 64, height: 128 },
     exitU: { width: 96, height: 128 },
   },
+  /**
+   * Hazards kill (GAME_DESIGN §4.5). With the invulnerability or "hazards don't kill" assist, a hazard
+   * sends Kes back to safe ground instead: fade out, move at the midpoint, fade in, control at the end.
+   */
   hazard: {
-    damage: 25,
-    /** Fade out, move to safe ground at the midpoint, fade in; control returns at the end. */
     respawnFadeMs: 500,
     safeGroundMinAgeMs: 1000,
     safeGroundClearanceTiles: 2,
@@ -168,48 +157,20 @@ export const GameConfig = {
   /** Percentages relative to Normal (spec section 3.4). */
   difficulty: {
     easy: {
-      damageTakenPct: 50,
-      enemyFireRatePct: 75,
-      enemyHpPct: 80,
-      bossHpPct: 80,
-      elitePct: 0,
       telegraphPct: 100,
       checkpointDensityPct: 100,
-      bossPhaseCheckpoints: true,
-      starfallParryWindowMs: 600,
     },
     normal: {
-      damageTakenPct: 100,
-      enemyFireRatePct: 100,
-      enemyHpPct: 100,
-      bossHpPct: 100,
-      elitePct: 0,
       telegraphPct: 100,
       checkpointDensityPct: 100,
-      bossPhaseCheckpoints: false,
-      starfallParryWindowMs: 300,
     },
     hard: {
-      damageTakenPct: 120,
-      enemyFireRatePct: 110,
-      enemyHpPct: 115,
-      bossHpPct: 115,
-      elitePct: 10,
       telegraphPct: 90,
       checkpointDensityPct: 100,
-      bossPhaseCheckpoints: false,
-      starfallParryWindowMs: 300,
     },
     drift_plus: {
-      damageTakenPct: 130,
-      enemyFireRatePct: 100,
-      enemyHpPct: 115,
-      bossHpPct: 115,
-      elitePct: 30,
       telegraphPct: 80,
       checkpointDensityPct: 50,
-      bossPhaseCheckpoints: false,
-      starfallParryWindowMs: 300,
     },
     minTelegraphMs: 300,
   },
@@ -234,21 +195,13 @@ export const Ticks = {
   climbUp: msToTicks(GameConfig.player.ledge.climbMs),
   regrabLock: msToTicks(GameConfig.player.ledge.regrabLockMs),
   hardLanding: msToTicks(GameConfig.player.hardLanding.ms),
-  roll: msToTicks(GameConfig.player.roll.ms),
-  rollIframesFrom: msToTicks(GameConfig.player.roll.iframesFromMs),
-  rollIframesTo: msToTicks(GameConfig.player.roll.iframesToMs),
-  rollCooldown: msToTicks(GameConfig.player.roll.cooldownMs),
+  slide: msToTicks(GameConfig.player.slide.ms),
   dropThroughGrace: msToTicks(GameConfig.player.dropThroughGraceMs),
-  hurtInvuln: msToTicks(GameConfig.health.hurtInvulnMs),
-  knockbackLock: msToTicks(GameConfig.combat.knockback.controlLockMs),
-  vent: msToTicks(GameConfig.combat.heat.ventMs),
-  blasterInterval: msToTicks(GameConfig.weapons.pulse_blaster.fireIntervalMs),
   enemyAlert: msToTicks(GameConfig.enemies.alertMs),
   loseInterest: msToTicks(GameConfig.enemies.loseInterestMs),
   crawlerWindup: msToTicks(GameConfig.enemies.crawler.windupMs),
   crawlerRecover: msToTicks(GameConfig.enemies.crawler.recoverMs),
-  shieldDelay: msToTicks(GameConfig.health.shieldDelayMs),
-  deathSequence: msToTicks(GameConfig.health.deathSequenceMs),
+  deathSequence: msToTicks(GameConfig.death.sequenceMs),
   hazardRespawn: msToTicks(GameConfig.hazard.respawnFadeMs),
   safeGroundMinAge: msToTicks(GameConfig.hazard.safeGroundMinAgeMs),
 } as const;

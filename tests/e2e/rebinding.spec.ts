@@ -66,19 +66,19 @@ test('a conflict is flagged on both actions; Esc cancels a capture; Reset to def
 }) => {
   await boot(page);
   await openBindings(page);
-  await slot(page, 'key:dash:1').click();
+  await slot(page, 'key:gadget:1').click();
   await page.keyboard.press('Space');
-  await expect(page.locator('[data-conflict="dash"]')).toContainText('Jump');
-  await expect(page.locator('[data-conflict="jump"]')).toContainText('Roll'); // the `dash` id is the Roll
+  await expect(page.locator('[data-conflict="gadget"]')).toContainText('Jump');
+  await expect(page.locator('[data-conflict="jump"]')).toContainText('Gadget');
   // Esc while capturing cancels that capture only.
-  await slot(page, 'key:parry:1').click();
+  await slot(page, 'key:walk:1').click();
   await page.keyboard.press('Escape');
-  await expect(slot(page, 'key:parry:1')).toHaveText('Not set');
+  await expect(slot(page, 'key:walk:1')).toHaveText('Not set');
   await expect(page.locator('[data-screen="bindings"]')).toBeVisible();
   // Backspace clears a slot.
-  await slot(page, 'key:gadget:1').click();
+  await slot(page, 'key:pause:1').click();
   await page.keyboard.press('Backspace');
-  await expect(slot(page, 'key:gadget:1')).toHaveText('Not set');
+  await expect(slot(page, 'key:pause:1')).toHaveText('Not set');
 
   await page.evaluate(() =>
     Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
@@ -94,8 +94,8 @@ test('a conflict is flagged on both actions; Esc cancels a capture; Reset to def
 
   await page.locator('[data-action="reset-keys"]').click();
   await expect(page.locator('[data-conflict]')).toHaveCount(0);
-  await expect(slot(page, 'key:dash:1')).toHaveText('C');
   await expect(slot(page, 'key:gadget:1')).toHaveText('B');
+  await expect(slot(page, 'key:pause:1')).toHaveText('P');
 });
 
 test.describe('with a controller', () => {

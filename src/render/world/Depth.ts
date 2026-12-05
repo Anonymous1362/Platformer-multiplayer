@@ -25,7 +25,6 @@ export const Depth = {
   Shadows: 3,
   Pickups: 4,
   Enemies: 5,
-  Projectiles: 6,
   Players: 7,
   Fx: 8,
   Foreground: 20,

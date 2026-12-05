@@ -36,7 +36,6 @@ export function fxPrefs(s: Settings): FxPrefs {
     shake: s.gameplay.cameraShake / 100,
     hitStop: s.gameplay.hitStop,
     flashes: s.gameplay.screenFlashes,
-    damageNumbers: s.gameplay.damageNumbers,
   };
 }
 

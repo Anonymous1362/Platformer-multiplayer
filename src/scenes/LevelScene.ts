@@ -26,7 +26,6 @@ import { createWorld, setupFor, WorldSimulation } from '../core/WorldSimulation'
 import { CAPTION_KEYS, CaptionQueue, captionDirection } from '../audio/Captions';
 import { GameAudio, type SfxPlayer } from '../audio/GameAudio';
 import { CaptionView } from '../hud/CaptionView';
-import { hudState } from '../hud/HudModel';
 import { HudView } from '../hud/HudView';
 import type { PauseAction } from '../ui/screens/Screens';
 import {
@@ -241,12 +240,12 @@ export class LevelScene extends Phaser.Scene {
       backdropAt: dressing.dressing.backdropAt ?? null,
     });
     let fx = fxPrefs(settings);
-    // The colorblind palette recolors in-world effects from the next level start; the HUD, touch
-    // rings, captions, and menus follow it at once.
+    // The colorblind palette recolors in-world effects from the next level start; captions and menus
+    // follow it at once.
     const colors = worldColors(semanticColors(settings.accessibility.colorblind));
     const applyHudStyle = (): void => {
       const a = this.services.settings.get().accessibility;
-      hud?.setStyle(semanticColors(a.colorblind), a.highContrastHud);
+      hud?.setHighContrast(a.highContrastHud);
       captionView?.setHighContrast(a.highContrastHud);
     };
     const offSettings = this.services.settings.subscribe(() => {
@@ -256,7 +255,7 @@ export class LevelScene extends Phaser.Scene {
     const readFx = (): FxPrefs => fx;
     const view = new LevelView(this, level, world, reducedMotion, colors, rim, art);
     const rig = new CameraRig(camera, reducedMotion, readFx);
-    const screen = new ScreenFx(this, reducedMotion, readFx, colors);
+    const screen = new ScreenFx(this, readFx);
     const particleTier = particleTierFor(settings.graphics.particles, tier);
     const particles = new Particles(this, PARTICLE_CAPS[particleTier]);
     const crystals = new CrystalField(this, dressing.dressing.crystals, {
@@ -274,10 +273,9 @@ export class LevelScene extends Phaser.Scene {
       screen,
       level,
       reducedMotion,
-      snapshot: (id) => view.snapshot(id),
     });
     const parent = this.game.canvas.parentElement;
-    const hud = parent ? new HudView(parent, reducedMotion) : null;
+    const hud = parent ? new HudView(parent) : null;
     // Captions belong to the HUD layer (no extra node under #game-root).
     const captionView = hud ? new CaptionView(hud.element) : null;
     const captions = new CaptionQueue();
@@ -340,7 +338,6 @@ export class LevelScene extends Phaser.Scene {
 
     const input = this.services.input;
     input.router.releaseAll();
-    input.keyboard.setAimResolver((clientX, clientY) => this.aimAt(clientX, clientY));
     const offInterrupt = input.onInterrupted(() => {
       this.setPaused(true);
     });
@@ -366,7 +363,6 @@ export class LevelScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       // M6 and N13: a scene change releases all input and every listener and DOM node it added.
       input.router.releaseAll();
-      input.keyboard.setAimResolver(null);
       offSettings();
       offInterrupt();
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
@@ -437,16 +433,6 @@ export class LevelScene extends Phaser.Scene {
   private designView(): FramingView {
     const zoom = cameraZoomFor(this.scale.gameSize.height);
     return { w: this.scale.gameSize.width / zoom, h: this.scale.gameSize.height / zoom };
-  }
-
-  /** Mouse aim: angle from the player's center to the cursor, in world space (+y down). */
-  private aimAt(clientX: number, clientY: number): number | null {
-    const player = this.run?.world.players[0];
-    if (!player) return null;
-    const rect = this.game.canvas.getBoundingClientRect();
-    const point = this.cameras.main.getWorldPoint(clientX - rect.left, clientY - rect.top);
-    const angle = Math.atan2(point.y - (player.y - PLAYER_H / 2), point.x - player.x);
-    return Math.round(angle * 1000);
   }
 
   private setPaused(paused: boolean): void {
@@ -684,9 +670,7 @@ export class LevelScene extends Phaser.Scene {
     run.front.update(camera, dtMs, keep);
     run.post.update(camera);
     run.effects.update(dtMs);
-    const state = hudState(run.world.players[0], run.world.run);
-    run.screen.update(camera, dtMs, state.lowHp);
-    run.hud?.update(state);
+    run.screen.update(camera, dtMs);
     const translator = this.services.i18n.get();
     run.captionView?.render(
       run.captions.visible(performance.now()),
@@ -697,8 +681,7 @@ export class LevelScene extends Phaser.Scene {
       },
       this.services.settings.get().accessibility.captions,
     );
-    run.audio.frame(run.world, run.rig.centerX, camera.width / camera.zoom, state.lowHp, dtMs);
-    this.services.input.touchView?.setRings(state.heatPct, state.venting, state.rollCooldownPct);
+    run.audio.frame(run.world, run.rig.centerX, camera.width / camera.zoom, dtMs);
   }
 
   private showNotice(role: string, text: string, top: string): HTMLElement | null {
@@ -757,7 +740,6 @@ export class LevelScene extends Phaser.Scene {
       enemies: (run?.world.enemies ?? []).map((e) => ({ x: e.x, y: e.y, mode: e.mode })),
       counts: {
         enemies: run?.world.enemies.length ?? 0,
-        projectiles: run?.world.projectiles.length ?? 0,
         pickups: run?.world.pickups.length ?? 0,
       },
       fx: {
@@ -787,9 +769,6 @@ export class LevelScene extends Phaser.Scene {
         vy: p.vy,
         mode: p.mode,
         grounded: p.grounded,
-        hp: p.hp,
-        shield: p.shield,
-        heat: p.heat,
       })),
     };
   }

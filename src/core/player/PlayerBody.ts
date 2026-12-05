@@ -3,7 +3,7 @@ import {
   CROUCH_SIZE,
   findSupport,
   PLAYER_SIZE,
-  ROLL_SIZE,
+  SLIDE_SIZE,
   type BodySize,
   type CollisionWorld,
 } from '../Collision';
@@ -49,9 +49,9 @@ export function isPressed(player: PlayerState, button: number): boolean {
   return (player.held & button) !== 0 && (player.prevHeld & button) === 0;
 }
 
-/** The collider in use: rolling, crouching, or standing. */
+/** The collider in use: sliding, crouching, or standing. */
 export function bodySize(player: Pick<PlayerState, 'mode' | 'crouching'>): BodySize {
-  if (player.mode === 'roll') return ROLL_SIZE;
+  if (player.mode === 'slide') return SLIDE_SIZE;
   return player.crouching ? CROUCH_SIZE : PLAYER_SIZE;
 }
 

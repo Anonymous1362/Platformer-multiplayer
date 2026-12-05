@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { GameConfig } from '../../core/GameConfig';
 import { TileFlag, type Level } from '../../core/level/LevelTypes';
 import { slopeAt } from '../../core/level/TileShapes';
+import { ledgeCorners } from '../../core/player/Ledges';
 import { Palette } from '../../theme/ThemePalette';
 import { Depth } from './Depth';
 import type { PlayPiece } from './Dressing';
@@ -110,7 +111,30 @@ export class TerrainView {
       }
     }
     TerrainView.drawRamps(scene.add.graphics().setDepth(Depth.TerrainFront), level);
+    TerrainView.drawLedgeWear(scene.add.graphics().setDepth(Depth.TerrainFront + 0.03), level);
     this.drawSpecialTiles(level, hazards, true);
+  }
+
+  /**
+   * Things Kes can use catch the light (Art Bible v2, GAME_DESIGN §8.3): every corner he can hang from gets a
+   * worn, lighter edge, a short polished band along the lip and down the face, with a faint glint of the
+   * key light right on the corner. No icon, no glow; the same corners the simulation lets him catch.
+   */
+  static drawLedgeWear(g: Phaser.GameObjects.Graphics, level: Level): void {
+    for (const c of ledgeCorners(level)) {
+      // Along the top, from the corner inward (away from the side Kes hangs on): lighter than the walk
+      // top, polished warm by the key light where the hands go.
+      const inward = -c.side;
+      const along = (len: number): number => (inward > 0 ? c.x : c.x - len);
+      const face = (w: number): number => (inward > 0 ? c.x : c.x - w);
+      g.fillStyle(Palette.rockTop, 1).fillRect(along(44), c.y - 1, 44, 4);
+      g.fillStyle(Palette.starKey, 0.32).fillRect(along(30), c.y - 1, 30, 3);
+      // Down the face, where the fingers wear it.
+      g.fillStyle(Palette.rockTop, 0.85).fillRect(face(3), c.y, 3, 26);
+      g.fillStyle(Palette.starKey, 0.22).fillRect(face(2), c.y, 2, 16);
+      // A faint glint right on the corner.
+      g.fillStyle(Palette.starKey, 0.8).fillRect(along(10), c.y - 1, 10, 2);
+    }
   }
 
   /**

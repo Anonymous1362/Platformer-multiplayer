@@ -1,4 +1,3 @@
-import { clearProjectiles } from './combat/Projectiles';
 import { resetEnemies } from './enemies/Enemies';
 import { GameConfig } from './GameConfig';
 import type { Level, LevelPoint } from './level/LevelTypes';
@@ -8,9 +7,9 @@ import type { SimContext } from './SimContext';
 import { ShardStatus, type PlayerState, type RunState } from './SimulationTypes';
 
 /**
- * Level progress (spec 3.5 and 4.3): checkpoints bank shards, restore health, and move the respawn
- * point; the exit completes the level; a death loses the shards carried since the last checkpoint,
- * puts them back in the level, and resets the enemies of the respawn section.
+ * Level progress (spec 3.5 and 4.3): checkpoints bank shards and move the respawn point; the exit
+ * completes the level; a death loses the shards carried since the last checkpoint, puts them back in
+ * the level, and resets the enemies of the respawn section (the full room reset comes in Step 8).
  */
 
 const PK = GameConfig.pickups;
@@ -59,11 +58,6 @@ export function stepTriggers(ctx: SimContext): void {
     run.respawnX = cp.x;
     run.respawnY = cp.y;
     bankCarried(run);
-    for (const p of ctx.state.players) {
-      if (p.mode === 'dead') continue;
-      p.hp = GameConfig.health.baseHp;
-      p.shield = GameConfig.health.baseShield;
-    }
     ctx.events.push({ type: 'checkpointReached', playerId: toucher.id, tick: ctx.tick, index: i });
   });
   if (run.completeTick >= 0) return;
@@ -91,7 +85,7 @@ function sectionAt(
 
 /**
  * Step 7, after a death respawn: shards carried since the checkpoint are lost and return to the level,
- * projectiles vanish, and enemies of the respawn section reset (all enemies if the level has no
+ * and enemies of the respawn section reset (all enemies if the level has no
  * sections).
  */
 export function resetAfterDeath(ctx: SimContext): void {
@@ -102,7 +96,6 @@ export function resetAfterDeath(ctx: SimContext): void {
   });
   removeAllPickups(ctx.state);
   spawnLevelShards(ctx.state, ctx.level);
-  clearProjectiles(ctx);
   const section = sectionAt(ctx.level, run.respawnX, run.respawnY);
   resetEnemies(ctx, (spawn) =>
     section === null

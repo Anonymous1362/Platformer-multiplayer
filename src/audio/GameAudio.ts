@@ -1,7 +1,6 @@
 import type { Level } from '../core/level/LevelTypes';
 import type { SimulationEvent, WorldState } from '../core/SimulationTypes';
 import type { PlayOptions } from './SoundEngine';
-import { PitchChain } from './Spatial';
 import type { SfxKey } from './SynthRecipes';
 
 /** The part of `SoundEngine` the game uses (lets tests record calls). */
@@ -12,7 +11,6 @@ export interface SfxPlayer {
   setListener(x: number, viewWidthU: number): void;
 }
 
-const HEARTBEAT_MS = 900;
 /** Footsteps: one per stride at nominal run speed, faster when running faster (render-side only). */
 const STEP_MS = 290;
 const STEP_SPEED_U = 420;
@@ -23,16 +21,13 @@ const BIG_LANDING_U = 128;
 
 /**
  * Turns each tick's simulation events into sounds (spec 10.3, 13.8), exactly once per tick, and keeps
- * the continuous sounds (footsteps, the low-HP heartbeat) in step with the state. Positions pan and
+ * the footsteps in step with the state. No fighting sounds since Step 4c; shards are a soft low note. Positions pan and
  * attenuate relative to the camera. Render-side only: nothing here reaches the simulation.
  */
 export class GameAudio {
   private readonly engine: SfxPlayer;
   private readonly level: Level;
-  private readonly shards = new PitchChain();
   private readonly stepMs = new Map<number, number>();
-  private heartbeatMs = 0;
-  private clockMs = 0;
 
   constructor(engine: SfxPlayer, level: Level) {
     this.engine = engine;
@@ -60,8 +55,8 @@ export class GameAudio {
           break;
         }
         // Placeholders from the existing set until the Step 10 sound pass (GAME_DESIGN §9.2).
-        case 'rolled':
-          e.play('sfx_dash', { x: playerX(ev.playerId), pitch: 0.75, gain: 0.7 });
+        case 'slid':
+          e.play('sfx_dash', { x: playerX(ev.playerId), pitch: 0.6, gain: 0.6 });
           break;
         case 'skidded':
           e.play('sfx_footstep', { x: playerX(ev.playerId), pitch: 0.7, gain: 0.9 });
@@ -76,18 +71,6 @@ export class GameAudio {
         case 'climbed':
           e.play('sfx_jump', { x: playerX(ev.playerId), pitch: 0.8, gain: 0.55 });
           break;
-        case 'shotFired':
-          e.play('sfx_shoot_pulse_blaster', { x: ev.x });
-          break;
-        case 'weaponVented':
-          e.play('sfx_overheat_vent', { x: playerX(ev.playerId) });
-          break;
-        case 'projectileHit':
-          if (ev.targetId === 0) e.play('sfx_impact_metal', { x: ev.x, gain: 0.7 });
-          break;
-        case 'enemyHurt':
-          e.play('sfx_crawler_hurt', { x: ev.x });
-          break;
         case 'enemyAlert': {
           const enemy = world.enemies.find((n) => n.id === ev.enemyId);
           e.play('sfx_crawler_alert', { x: enemy?.x });
@@ -99,12 +82,9 @@ export class GameAudio {
           e.play('sfx_crawler_windup', { x: enemy?.x });
           break;
         }
-        case 'enemyDefeated':
-          e.play('sfx_crawler_death', { x: ev.x });
-          break;
-        case 'playerHurt':
         case 'hazardHit':
-          e.play('sfx_hurt', { x: playerX(ev.playerId) });
+          // A lethal hit is the death's sound; an assist's fade back to safe ground gets the hurt sound.
+          if (!ev.lethal) e.play('sfx_hurt', { x: playerX(ev.playerId) });
           break;
         case 'died':
           e.play('sfx_death', { x: playerX(ev.playerId) });
@@ -113,7 +93,8 @@ export class GameAudio {
           e.play('sfx_revive', { x: playerX(ev.playerId) });
           break;
         case 'shardCollected':
-          e.play('sfx_shard_pickup', { x: ev.x, pitch: this.shards.next(this.clockMs) });
+          // Silent secrets (GAME_DESIGN §9.3): one low, soft note, the same every time.
+          e.play('sfx_shard_pickup', { x: ev.x, pitch: 0.6, gain: 0.45 });
           break;
         case 'checkpointReached':
           e.play('sfx_checkpoint', { x: this.level.checkpoints[ev.index]?.x });
@@ -127,12 +108,8 @@ export class GameAudio {
     }
   }
 
-  /**
-   * Per rendered frame: listener position, footsteps (also on ladders), and the low-HP heartbeat. `dtMs` is
-   * 0 while paused.
-   */
-  frame(world: WorldState, listenerX: number, viewWidthU: number, lowHp: boolean, dtMs: number): void {
-    this.clockMs += dtMs;
+  /** Per rendered frame: listener position and footsteps (also on ladders). `dtMs` is 0 while paused. */
+  frame(world: WorldState, listenerX: number, viewWidthU: number, dtMs: number): void {
     this.engine.setListener(listenerX, viewWidthU);
     if (dtMs <= 0) return;
     for (const p of world.players) {
@@ -151,19 +128,10 @@ export class GameAudio {
         this.stepMs.set(p.id, 0);
       }
     }
-    if (lowHp) {
-      this.heartbeatMs -= dtMs;
-      if (this.heartbeatMs <= 0) {
-        this.engine.play('sfx_heartbeat', { x: world.players[0]?.x, gain: 0.9 });
-        this.heartbeatMs = HEARTBEAT_MS;
-      }
-    } else {
-      this.heartbeatMs = 0;
-    }
   }
 
-  /** Pause and scene changes: the heartbeat restarts from the state on resume. */
+  /** Pause and scene changes: footsteps start fresh on resume. */
   pause(): void {
-    this.heartbeatMs = 0;
+    this.stepMs.clear();
   }
 }

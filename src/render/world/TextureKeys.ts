@@ -31,7 +31,6 @@ export const LEVEL_TEXTURES = [
   'char_hero_accent',
   'enemy_crawler',
   'pickup_shard',
-  'fx_bolt',
   'fx_glow',
   'fx_shadow',
   'fx_ring',

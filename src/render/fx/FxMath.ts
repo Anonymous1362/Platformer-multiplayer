@@ -13,8 +13,6 @@ export const SHAKE = {
 
 /** Hit-stop (spec 13.7): involved sprites freeze and the camera kicks for 45 ms. */
 export const HIT_STOP_MS = 45;
-/** Hit flash on the target (spec 13.8). */
-export const HIT_FLASH_MS = 60;
 
 /** Particle caps by quality tier (spec 13.8). Adaptive quality picks the tier in 1F; Balanced until then. */
 export const PARTICLE_CAPS = { battery: 300, balanced: 600, high: 1200 } as const;
@@ -37,11 +35,6 @@ export function followFactor(perFrame: number, dtMs: number): number {
   return 1 - (1 - perFrame) ** (dtMs / (1000 / 60));
 }
 
-/** Low-HP warning threshold (spec 8.7): below 25% HP. */
-export function isLowHp(hp: number, maxHp: number): boolean {
-  return maxHp > 0 && hp > 0 && hp / maxHp < 0.25;
-}
-
 /** Landing dust and squash play only for falls above 2 tiles (spec 13.8). */
 export const BIG_LANDING_U = 128;
 
@@ -56,17 +49,13 @@ export interface FxPrefs {
   /** Camera shake scale, 0 to 1 (Settings: 0–100). */
   readonly shake: number;
   readonly hitStop: boolean;
-  /**
-   * Full: as designed. Reduced (default): the damage vignette at half strength. Off: no vignette and no
-   * white hit flash on sprites (a hit still shows sparks, knockback, and the sound).
-   */
+  /** Full: as designed. Reduced (default): the death's dark edges at half strength. Off: none. */
   readonly flashes: 'full' | 'reduced' | 'off';
-  readonly damageNumbers: boolean;
 }
 
-export const DEFAULT_FX_PREFS: FxPrefs = { shake: 1, hitStop: true, flashes: 'reduced', damageNumbers: true };
+export const DEFAULT_FX_PREFS: FxPrefs = { shake: 1, hitStop: true, flashes: 'reduced' };
 
-/** Damage vignette strength for the flash setting. */
+/** Screen-edge effect strength for the flash setting. */
 export function flashScale(flashes: FxPrefs['flashes']): number {
   return flashes === 'full' ? 1 : flashes === 'reduced' ? 0.5 : 0;
 }

@@ -5,7 +5,7 @@ import { createWorld, setupFor, WorldSimulation } from '../../src/core/WorldSimu
 import { scriptedInput } from '../../tests/fixtures/scenarios';
 import { loadLevelById } from '../shared/levels';
 
-/** Spec budget for a full simulation step (4 players plus enemies, projectiles, and pickups). */
+/** Spec budget for a full simulation step (4 players plus enemies and pickups). */
 const BUDGET_MS = 2.0;
 const WARMUP_TICKS = 2000;
 const MEASURED_TICKS = 20000;
@@ -36,7 +36,7 @@ console.log(
       meanMs: Number(mean.toFixed(5)),
       p95Ms: Number(p95.toFixed(5)),
       budgetMs: BUDGET_MS,
-      note: 'Pass 1C: players, tile collision, and moving platforms. Enemies, projectiles, and pickups arrive later.',
+      note: 'Players, tile collision, moving platforms, enemies, and pickups (no projectiles since Step 4c).',
     },
     null,
     2,

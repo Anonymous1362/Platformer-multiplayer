@@ -113,17 +113,17 @@ describe('Crawler (spec 4.4)', () => {
     expect(h.eventsOf('enemyWindup')).toHaveLength(1);
   });
 
-  it('the charge deals 15 contact damage (shield first) with knockback, once per invulnerability window', () => {
+  it('the charge kills on contact: one hit, then back at the start in control after the death', () => {
     const h = new Harness(crawlerLevel({ x: 10, y: 9, facing: -1 }, { spawn: [4, 9] }));
-    h.until((s) => s.eventsOf('playerHurt').length > 0, input(), 240);
-    const hurt = h.eventsOf('playerHurt')[0];
-    expect(hurt?.type === 'playerHurt' && hurt.damage).toBe(C.contactDamage);
-    expect(h.player.shield).toBe(GameConfig.health.baseShield - C.contactDamage);
-    expect(h.player.hp).toBe(GameConfig.health.baseHp);
-    expect(h.player.vx).toBe(-GameConfig.combat.knockback.vxUps);
-    expect(h.player.vy).toBe(GameConfig.combat.knockback.vyUps);
-    h.run(30);
-    expect(h.eventsOf('playerHurt')).toHaveLength(1);
+    h.until((s) => s.eventsOf('died').length > 0, input(), 240);
+    const died = h.eventsOf('died')[0];
+    expect(died?.type === 'died' && died.cause).toBe('enemy');
+    expect(h.player.mode).toBe('dead');
+    h.until((s) => s.eventsOf('respawned').length > 0, input(), Ticks.deathSequence + 1);
+    const back = h.eventsOf('respawned')[0];
+    expect(back?.type === 'respawned' && back.fromDeath).toBe(true);
+    expect(h.player.x).toBe(4 * TILE + TILE / 2);
+    expect(h.eventsOf('died')).toHaveLength(1);
   });
 
   it('jumping over the charge avoids it', () => {
@@ -134,45 +134,34 @@ describe('Crawler (spec 4.4)', () => {
     h.until(() => e.mode === 'attack' && e.x - h.player.x < 90, input(), 300);
     h.step(input({ moveX: 1, held: Button.Jump }));
     h.until(() => e.mode !== 'attack', input({ moveX: 1 }), 240);
-    expect(h.eventsOf('playerHurt')).toHaveLength(0);
+    expect(h.eventsOf('died')).toHaveLength(0);
     expect(e.x).toBeLessThan(h.player.x); // it went underneath
   });
 
-  it('a roll through the charge dodges it', () => {
-    const h = new Harness(crawlerLevel({ x: 10, y: 9, facing: -1 }, { spawn: [4, 9] }));
+  it('a slide does not dodge the charge: it has no invulnerability, and the Crawler is under 48 u', () => {
+    const h = new Harness(crawlerLevel({ x: 10, y: 9, facing: -1 }, { spawn: [2, 9] }));
     const e = crawler(h);
-    h.until(() => e.mode === 'attack' && e.x - h.player.x < 120, input(), 300);
-    h.step(input({ moveX: 1, held: Button.Roll }));
+    h.until(() => e.mode === 'attack', input(), 300);
+    h.until((s) => s.player.vx >= GameConfig.player.slide.minSpeedUps, input({ moveX: 1 }), 60);
+    h.until((s) => s.eventsOf('died').length > 0, input({ moveX: 1, moveY: 1 }), 120);
+    expect(h.eventsOf('slid')).toHaveLength(1);
+  });
+
+  it('the invulnerability assist: the charge passes through Kes', () => {
+    const level = crawlerLevel({ x: 10, y: 9, facing: -1 }, { spawn: [4, 9] });
+    const h = new Harness(level, 1, 1, 'normal', { invulnerable: true, hazardNoDamage: false });
+    const e = crawler(h);
+    h.until(() => e.mode === 'attack', input(), 300);
     h.until(() => e.mode !== 'attack', input(), 240);
-    expect(h.eventsOf('playerHurt')).toHaveLength(0);
-    expect(e.x).toBeLessThan(h.player.x);
+    expect(h.eventsOf('died')).toHaveLength(0);
+    expect(h.player.mode).toBe('ground');
   });
 
-  it('30 HP: three blaster hits defeat it and it drops 3 shards that land and can be collected', () => {
-    const h = new Harness(crawlerLevel({ x: 9, y: 9, facing: 1, patrol: [8, 10] }, { spawn: [3, 9] }));
-    const e = crawler(h);
-    e.asleep = false;
-    h.until((s) => s.eventsOf('enemyDefeated').length > 0, input({ held: Button.Shoot }), 300);
-    expect(h.eventsOf('enemyHurt')).toHaveLength(3);
-    expect(h.world.enemies).toHaveLength(0);
-    expect(h.world.pickups).toHaveLength(C.shards);
-    h.run(60);
-    for (const shard of h.world.pickups) expect(shard.floating).toBe(true);
-    h.until((s) => s.world.pickups.length === 0, input({ moveX: 1 }), 300);
-    expect(h.world.run.shardsCarried).toBe(C.shards);
-  });
-
-  it('difficulty scales HP, damage taken, and telegraphs (never below 300 ms)', () => {
-    const level = crawlerLevel({ x: 10, y: 9 });
-    const easy = new Harness(level, 1, 1, 'easy');
-    const hard = new Harness(level, 1, 1, 'hard');
-    expect(crawler(easy).hp).toBe(24);
-    expect(crawler(hard).hp).toBe(35);
+  it('difficulty shortens the telegraph (never below 300 ms)', () => {
+    expect(telegraphTicks(Ticks.crawlerWindup, 'easy')).toBe(21);
     expect(telegraphTicks(Ticks.crawlerWindup, 'normal')).toBe(21);
     expect(telegraphTicks(Ticks.crawlerWindup, 'hard')).toBe(19);
     expect(telegraphTicks(Ticks.crawlerWindup, 'drift_plus')).toBe(18);
-    easy.until((s) => s.eventsOf('playerHurt').length > 0, input(), 300);
-    const hit = easy.eventsOf('playerHurt')[0];
-    expect(hit?.type === 'playerHurt' && hit.damage).toBe(8);
+    expect(telegraphTicks(10, 'drift_plus')).toBe(18);
   });
 });

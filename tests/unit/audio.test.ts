@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LIMITER, MIN_REPEAT_MS, VOICE_CAPS } from '../../src/audio/AudioTypes';
 import { GameAudio, type SfxPlayer } from '../../src/audio/GameAudio';
 import type { PlayOptions } from '../../src/audio/SoundEngine';
-import { PitchChain, spatial } from '../../src/audio/Spatial';
+import { spatial } from '../../src/audio/Spatial';
 import { RECIPES, recipeDuration, type SfxKey } from '../../src/audio/SynthRecipes';
 import { VoicePool } from '../../src/audio/VoicePool';
 import type { SimulationEvent } from '../../src/core/SimulationTypes';
@@ -63,16 +63,6 @@ describe('space (spec 10.4)', () => {
     expect(20 * Math.log10(spatial(960 + 1920, 0, 1920).gain)).toBeCloseTo(-6, 6);
     expect(spatial(Number.NaN, 0, 1920)).toEqual({ pan: 0, gain: 1 });
   });
-
-  it('shard pitch rises a semitone per pickup in a chain, up to an octave, and resets after a gap', () => {
-    const chain = new PitchChain(1200);
-    expect(chain.next(0)).toBe(1);
-    expect(chain.next(500)).toBeCloseTo(2 ** (1 / 12), 9);
-    let p = 1;
-    for (let i = 0; i < 20; i += 1) p = chain.next(600 + i * 10);
-    expect(p).toBe(2);
-    expect(chain.next(5000)).toBe(1);
-  });
 });
 
 describe('synth recipes (spec 10.5)', () => {
@@ -123,19 +113,12 @@ describe('game audio: events to sounds, once per tick', () => {
     const id = world.players[0]?.id ?? 0;
     const events: SimulationEvent[] = [
       { type: 'jumped', playerId: id, tick: 1 },
-      { type: 'shotFired', playerId: id, tick: 1, x: 300, y: 500, dirX: 1, dirY: 0 },
-      { type: 'projectileHit', tick: 1, x: 700, y: 500, targetId: 0 },
       { type: 'enemyAlert', enemyId: 999, tick: 1 },
       { type: 'landed', playerId: id, tick: 1, hard: false },
     ];
     audio.onTick(events, world, new Map([[id, 20]]));
-    expect(rec.plays.map((p) => p.key)).toEqual([
-      'sfx_jump',
-      'sfx_shoot_pulse_blaster',
-      'sfx_impact_metal',
-      'sfx_crawler_alert',
-    ]);
-    expect(rec.plays[1]?.options.x).toBe(300);
+    expect(rec.plays.map((p) => p.key)).toEqual(['sfx_jump', 'sfx_crawler_alert']);
+    expect(rec.plays[0]?.options.x).toBe(world.players[0]?.x);
     expect(rec.ducks).toBe(1);
     audio.onTick([{ type: 'landed', playerId: id, tick: 2, hard: false }], world, new Map([[id, 200]]));
     expect(rec.plays.at(-1)).toEqual({ key: 'sfx_land', options: { x: world.players[0]?.x, gain: 1 } });
@@ -146,14 +129,14 @@ describe('game audio: events to sounds, once per tick', () => {
     });
   });
 
-  it('the new moves are heard: roll, skid, grabs and climbs', () => {
+  it('the new moves are heard: slide, skid, grabs and climbs', () => {
     const rec = new Recorder();
     const audio = new GameAudio(rec, level);
     const world = fresh();
     const id = world.players[0]?.id ?? 0;
     audio.onTick(
       [
-        { type: 'rolled', playerId: id, tick: 1 },
+        { type: 'slid', playerId: id, tick: 1 },
         { type: 'skidded', playerId: id, tick: 1 },
         { type: 'grabbed', playerId: id, tick: 1, kind: 'ledge' },
         { type: 'grabbed', playerId: id, tick: 1, kind: 'ladder' },
@@ -172,7 +155,7 @@ describe('game audio: events to sounds, once per tick', () => {
     expect(rec.plays[3]?.options.pitch).toBeGreaterThan(rec.plays[2]?.options.pitch ?? 2);
   });
 
-  it('shard pickups in a chain rise in pitch', () => {
+  it('shards are quiet, at one pitch (no rising chain); a death is heard, a spared hazard hit is a hurt', () => {
     const rec = new Recorder();
     const audio = new GameAudio(rec, level);
     const world = fresh();
@@ -185,21 +168,36 @@ describe('game audio: events to sounds, once per tick', () => {
       y: 0,
     });
     audio.onTick([shard(1)], world, new Map());
-    audio.frame(world, 0, 1920, false, 100);
+    audio.frame(world, 0, 1920, 100);
     audio.onTick([shard(2)], world, new Map());
-    const pitches = rec.plays.map((p) => p.options.pitch ?? 1);
-    expect(pitches[1]).toBeGreaterThan(pitches[0] ?? 1);
+    expect(rec.plays.map((p) => p.options.pitch)).toEqual([0.6, 0.6]);
+    expect(rec.plays.every((p) => (p.options.gain ?? 1) < 0.5)).toBe(true);
+    audio.onTick(
+      [
+        { type: 'hazardHit', playerId: id, tick: 3, cause: 'spikes', lethal: true },
+        { type: 'died', playerId: id, tick: 3, cause: 'hazard' },
+        { type: 'hazardHit', playerId: id, tick: 3, cause: 'lava', lethal: false },
+      ],
+      world,
+      new Map(),
+    );
+    expect(rec.plays.slice(2).map((p) => p.key)).toEqual(['sfx_death', 'sfx_hurt']);
   });
 
-  it('the heartbeat beats while HP is low, and pausing restarts it', () => {
+  it('footsteps follow the run and restart after a pause; nothing plays while paused', () => {
     const rec = new Recorder();
     const audio = new GameAudio(rec, level);
     const world = fresh();
-    for (let i = 0; i < 120; i += 1) audio.frame(world, 0, 1920, true, 16);
-    const beats = rec.plays.filter((x) => x.key === 'sfx_heartbeat').length;
-    expect(beats).toBe(3); // 1.92 s at one beat per 900 ms, the first one immediately
+    const p = world.players[0];
+    if (!p) throw new Error('no player');
+    p.vx = 330;
+    for (let i = 0; i < 60; i += 1) audio.frame(world, 0, 1920, 16);
+    const steps = rec.plays.filter((x) => x.key === 'sfx_footstep').length;
+    expect(steps).toBeGreaterThan(1);
+    audio.frame(world, 0, 1920, 0);
+    expect(rec.plays.filter((x) => x.key === 'sfx_footstep')).toHaveLength(steps);
     audio.pause();
-    audio.frame(world, 0, 1920, true, 16);
-    expect(rec.plays.filter((x) => x.key === 'sfx_heartbeat')).toHaveLength(4);
+    audio.frame(world, 0, 1920, 16);
+    expect(rec.plays.filter((x) => x.key === 'sfx_footstep')).toHaveLength(steps + 1);
   });
 });

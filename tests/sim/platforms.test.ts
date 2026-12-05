@@ -118,7 +118,7 @@ describe('moving platforms (spec 4.1, 13.5)', () => {
     expect(h.player.vy).toBeCloseTo(-jumpVelocity(1) - 150 + P.gravityRiseUps2 * DT, 6);
   });
 
-  it('a platform pressing a player into the floor crushes: hazard respawn, never stuck', () => {
+  it('a platform pressing a player into the floor crushes him (one hit), never leaving him stuck', () => {
     const press = platformLevel({
       x: 5,
       y: 5,
@@ -134,10 +134,10 @@ describe('moving platforms (spec 4.1, 13.5)', () => {
     });
     const h = new Harness(press);
     h.standAt(5 * 64 + 96, 640);
-    h.until((s) => s.player.mode === 'hazardRespawn', input(), 200);
+    h.until((s) => s.player.mode === 'dead', input(), 200);
     const hit = h.eventsOf('hazardHit')[0];
     expect(hit?.type === 'hazardHit' && hit.cause).toBe('crush');
-    h.until((s) => s.player.mode !== 'hazardRespawn', input());
+    h.until((s) => s.player.mode !== 'dead', input());
     expect(overlapsSolid({ level: h.level, platforms: h.world.platforms }, h.player.x, h.player.y)).toBe(
       false,
     );
@@ -165,7 +165,7 @@ describe('moving platforms (spec 4.1, 13.5)', () => {
     expect(overlapsSolid({ level: h.level, platforms: h.world.platforms }, h.player.x, h.player.y)).toBe(
       false,
     );
-    h.until((s) => s.player.mode === 'hazardRespawn', input(), 200);
+    h.until((s) => s.player.mode === 'dead', input(), 200);
     const hit = h.eventsOf('hazardHit')[0];
     expect(hit?.type === 'hazardHit' && hit.cause).toBe('crush');
   });

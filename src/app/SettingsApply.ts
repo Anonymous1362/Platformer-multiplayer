@@ -1,7 +1,6 @@
 import type Phaser from 'phaser';
 import type { SoundEngine } from '../audio/SoundEngine';
 import { busGains, fpsLimit, manualTier, stickTuning } from '../settings/Derived';
-import { presetAutoFire } from '../input/TouchLayout';
 import type { Settings } from '../settings/SettingsSchema';
 import type { TouchLayoutStore } from '../settings/TouchLayoutStore';
 import { semanticColors } from '../theme/ThemePalette';
@@ -51,17 +50,11 @@ export function applySettings(store: SettingsStore, t: SettingsTargets): () => v
     if (prev?.audio !== s.audio) {
       t.audio.setMix({ gains: busGains(s), mono: s.audio.mono, night: s.audio.dynamicRange === 'night' });
     }
-    if (prev?.controls !== s.controls || prev.gameplay.autoFire !== s.gameplay.autoFire) {
+    if (prev?.controls !== s.controls) {
       const tuning = stickTuning(s);
       t.input.touch.setTuning(tuning);
       t.input.gamepad.setTuning(tuning);
       applyTouch(s);
-      t.input.router.setOptions({
-        shoot: s.controls.shoot,
-        // The Simple preset hides Shoot and fires on its own (spec 8.8).
-        autoFire: s.gameplay.autoFire || presetAutoFire(s.controls.layoutPreset),
-        aim: s.controls.aimMode,
-      });
     }
     if (prev?.graphics !== s.graphics) {
       if (!t.safeMode) t.quality.setManual(manualTier(s), performance.now());

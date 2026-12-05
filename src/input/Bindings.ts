@@ -4,22 +4,11 @@
  * Pure data and helpers; the adapters apply them and the settings layer stores them.
  */
 
-export const KEY_ACTIONS = [
-  'left',
-  'right',
-  'up',
-  'down',
-  'walk',
-  'jump',
-  'shoot',
-  'dash',
-  'parry',
-  'gadget',
-  'pause',
-] as const;
+export const KEY_ACTIONS = ['left', 'right', 'up', 'down', 'walk', 'jump', 'gadget', 'pause'] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 
-export const PAD_ACTIONS = ['jump', 'shoot', 'dash', 'parry', 'gadget', 'pause'] as const;
+/** Shoot, Roll (id `dash`) and Parry went with the fighting (Step 4c); saved bindings for them are dropped. */
+export const PAD_ACTIONS = ['jump', 'gadget', 'pause'] as const;
 export type PadAction = (typeof PAD_ACTIONS)[number];
 
 export const PAD_FAMILIES = ['xbox', 'playstation', 'nintendo', 'generic'] as const;
@@ -30,10 +19,7 @@ export type Slots<T> = readonly [T | null, T | null];
 export type KeyBindings = Readonly<Record<KeyAction, Slots<string>>>;
 export type PadBindings = Readonly<Record<PadAction, Slots<number>>>;
 
-/**
- * Spec 8.9: the keyboard-and-mouse column first, the keyboard-only column second. The `dash` action is
- * the Roll (GAME_DESIGN §3.2); its id stays so saved bindings and touch layouts carry over.
- */
+/** Spec 8.9: the keyboard-and-mouse column first, the keyboard-only column second. */
 export const DEFAULT_KEYS: KeyBindings = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
@@ -42,19 +28,13 @@ export const DEFAULT_KEYS: KeyBindings = {
   // GAME_DESIGN §3.2 asks for Alt, which is left to the browser (spec 8.13): Q instead (DECISIONS).
   walk: ['KeyQ', null],
   jump: ['Space', 'KeyZ'],
-  shoot: ['KeyX', null],
-  dash: ['ShiftLeft', 'KeyC'],
-  parry: ['KeyV', null],
   gadget: ['KeyE', 'KeyB'],
   pause: ['Escape', 'KeyP'],
 };
 
-/** Standard-mapping indexes (spec 8.9 gamepad column): A jump, X or RT shoot, B roll (id `dash`), RB parry, Y gadget. */
+/** Standard-mapping indexes (spec 8.9 gamepad column): A jump, Y gadget, Start pause. */
 export const DEFAULT_PAD: PadBindings = {
   jump: [0, null],
-  shoot: [2, 7],
-  dash: [1, null],
-  parry: [5, null],
   gadget: [3, null],
   pause: [9, null],
 };

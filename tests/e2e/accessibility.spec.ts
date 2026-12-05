@@ -36,10 +36,8 @@ const cssVar = (page: Page, name: string): Promise<string> =>
     name,
   );
 
-test('a colorblind palette swaps the UI tokens and the HUD colors live', async ({ page }) => {
+test('a colorblind palette swaps the UI tokens live', async ({ page }) => {
   await boot(page);
-  const shield = page.locator('[data-hud="shield"]');
-  const before = await shield.evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.keyboard.press('Escape');
   await page.locator('[data-role="pause-overlay"] [data-action="settings"]').click();
   await page.getByRole('tab', { name: 'Accessibility' }).click();
@@ -47,19 +45,16 @@ test('a colorblind palette swaps the UI tokens and the HUD colors live', async (
   // Look B's protanopia alternates (src/theme/style-tokens.json).
   await expect.poll(() => cssVar(page, '--danger')).toBe('#FF352B');
   expect(await cssVar(page, '--accent')).toBe('#2EF3E9');
-  const after = await shield.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(after).toBe('rgb(46, 243, 233)');
-  expect(after).not.toBe(before);
   await page.getByRole('radio', { name: 'Off' }).first().click();
   await expect.poll(() => cssVar(page, '--danger')).toBe('#FF3B2E');
 });
 
-test('high-contrast HUD: opaque, outlined HUD and opaque menus; axe still passes', async ({ page }) => {
+test('high-contrast HUD: the HUD layer (captions) and the menus go high contrast; axe still passes', async ({
+  page,
+}) => {
   await boot(page, { highContrastHud: true });
   await expect(page.locator('[data-role="hud"]')).toHaveAttribute('data-contrast', 'high');
   await expect(page.locator('.cd-ui')).toHaveAttribute('data-contrast', 'high');
-  const border = await page.locator('[data-hud="hp"]').evaluate((el) => getComputedStyle(el).borderTopWidth);
-  expect(border).toBe('2px');
   await page.keyboard.press('Escape');
   await page.locator('[data-role="pause-overlay"] [data-action="settings"]').click();
   await page.getByRole('tab', { name: 'Accessibility' }).click();

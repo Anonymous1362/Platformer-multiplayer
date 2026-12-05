@@ -180,7 +180,6 @@ export function BindingsScreen(props: BindingsScreenProps): JSX.Element {
           keyConflicts.get(a),
         ),
       )}
-      <p class="cd-caption">{t('bindings.mouse')}</p>
       <div class="cd-row cd-settings-footer">
         <span class="cd-caption">{t('bindings.keyHint')}</span>
         <Button

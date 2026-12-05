@@ -82,7 +82,7 @@ test('a dragged control is saved, survives a reload, and Reset to preset restore
 
 test('resize a control; arrow keys nudge it; Esc cancels without saving; axe passes', async ({ page }) => {
   await boot(page);
-  const before = await find(page, 'dash');
+  const before = await find(page, 'gadget');
   await openEditor(page);
   await page.evaluate(() =>
     Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
@@ -96,40 +96,35 @@ test('resize a control; arrow keys nudge it; Esc cancels without saving; axe pas
     [],
   );
 
-  // The Roll button keeps the old control id `dash` (DECISIONS, Step 4), so saved layouts still apply.
-  const dash = page.locator('[data-screen="layout-editor"] [data-control="dash"]');
-  await dash.focus();
+  const gear = page.locator('[data-screen="layout-editor"] [data-control="gadget"]');
+  await gear.focus();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
-  const size = page.getByRole('slider', { name: 'Roll size' });
+  const size = page.getByRole('slider', { name: 'Gear size' });
   await size.focus();
   await page.keyboard.press('End');
   await expect(size).toHaveValue('150');
   await page.locator('[data-action="save-layout"]').click();
-  const edited = await find(page, 'dash');
+  const edited = await find(page, 'gadget');
   expect(Math.round(edited?.cx ?? 0)).toBe(Math.round((before?.cx ?? 0) - 16));
   expect(edited?.radius).toBeCloseTo((before?.radius ?? 0) * 1.5);
 
   // Esc closes the editor without saving, and the game stays paused.
   await page.locator('[data-action="edit-layout"]').click();
-  await dash.focus();
+  await gear.focus();
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-screen="layout-editor"]')).toHaveCount(0);
-  expect(Math.round((await find(page, 'dash'))?.cy ?? 0)).toBe(Math.round(edited?.cy ?? 0));
+  expect(Math.round((await find(page, 'gadget'))?.cy ?? 0)).toBe(Math.round(edited?.cy ?? 0));
   expect(await page.evaluate(() => window.__CD_TEST__?.sim()?.paused)).toBe(true);
 });
 
-test('presets: Left-handed mirrors the controls; Simple hides Fire and auto-fires', async ({ page }) => {
+test('presets: Left-handed mirrors the controls; Simple shows Jump alone', async ({ page }) => {
   await boot(page);
   await openControls(page);
   await page.getByRole('radio', { name: 'Left-handed' }).click();
   expect((await find(page, 'jump'))?.cx).toBe(88);
   await page.getByRole('radio', { name: 'Simple' }).click();
-  expect(await find(page, 'shoot')).toBeUndefined();
-  await page.locator('[data-action="close-settings"]').click();
-  await page.keyboard.press('Escape');
-  await expect
-    .poll(() => page.evaluate(() => ((window.__CD_TEST__?.sim()?.lastFrame.held ?? 0) & (1 << 2)) !== 0))
-    .toBe(true);
+  expect(await find(page, 'jump')).toBeDefined();
+  expect(await find(page, 'gadget')).toBeUndefined();
 });

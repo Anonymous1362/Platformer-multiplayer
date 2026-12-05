@@ -5,9 +5,6 @@ import { DEFAULT_SEMANTIC, UiTokens, type SemanticColors } from '../theme/ThemeP
 /** Label keys (spec 8.11); the pause button shows a symbol, not a word. */
 const LABEL_KEYS: Readonly<Record<Exclude<PlacedButton['role'], 'pause'>, string>> = {
   jump: 'touch.jump',
-  shoot: 'touch.shoot',
-  dash: 'touch.dash',
-  parry: 'touch.parry',
   gadget: 'touch.gadget',
 };
 
@@ -40,9 +37,6 @@ export class TouchControlView {
   private readonly controls: TouchControls;
   private readonly buttons = new Map<PlacedButton['role'], HTMLDivElement>();
   private readonly pressedState = new Map<PlacedButton['role'], boolean>();
-  private readonly rings = new Map<'shoot' | 'dash', HTMLDivElement>();
-  private readonly ringKeys = new Map<'shoot' | 'dash', string>();
-  private ringValues = { heatPct: 0, venting: false, dashPct: 0 };
   private readonly stickBase: HTMLDivElement;
   private readonly stickKnob: HTMLDivElement;
   private layoutKey = '';
@@ -96,10 +90,9 @@ export class TouchControlView {
     }
   }
 
-  /** Colorblind palette for the press glow and the rings (spec 8.6). */
+  /** Colorblind palette for the press glow (spec 8.6). */
   setColors(colors: SemanticColors): void {
     this.colors = colors;
-    this.ringKeys.clear(); // redraw the rings in the new colors
   }
 
   /** Button opacity from Settings (30–100%). */
@@ -120,8 +113,6 @@ export class TouchControlView {
     for (const el of this.buttons.values()) el.remove();
     this.buttons.clear();
     this.pressedState.clear();
-    this.rings.clear();
-    this.ringKeys.clear();
     for (const b of layout.buttons) {
       const el = circle(b.radius * 2);
       el.dataset['control'] = b.role;
@@ -138,46 +129,13 @@ export class TouchControlView {
         alignItems: 'center',
         justifyContent: 'center',
       });
-      // The label has its own node so re-labelling never removes the cooldown ring.
       const label = document.createElement('span');
       label.dataset['label'] = b.role;
       label.textContent = labelFor(b.role, this.translate);
       el.append(label);
-      if (b.role === 'shoot' || b.role === 'dash') {
-        // Heat ring on Shoot, cooldown ring on Roll (spec 8.7): a conic fill masked to a thin ring.
-        const ring = document.createElement('div');
-        ring.dataset['ring'] = b.role;
-        const mask = 'radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px))';
-        Object.assign(ring.style, {
-          position: 'absolute',
-          inset: '-6px',
-          borderRadius: '50%',
-          pointerEvents: 'none',
-          display: 'none',
-          webkitMask: mask,
-          mask,
-        });
-        el.append(ring);
-        this.rings.set(b.role, ring);
-      }
       this.root.append(el);
       this.buttons.set(b.role, el);
     }
-  }
-
-  /** Ring values from the HUD model (whole percentages); drawn on the next `update`. */
-  setRings(heatPct: number, venting: boolean, rollCooldownPct: number): void {
-    this.ringValues = { heatPct, venting, dashPct: rollCooldownPct };
-  }
-
-  private drawRing(role: 'shoot' | 'dash', pct: number, color: string): void {
-    const ring = this.rings.get(role);
-    if (!ring) return;
-    const key = `${String(pct)}|${color}`;
-    if (this.ringKeys.get(role) === key) return;
-    this.ringKeys.set(role, key);
-    ring.style.display = pct > 0 ? 'block' : 'none';
-    ring.style.background = `conic-gradient(${color} ${String(pct)}%, rgba(12, 19, 25, 0.35) 0)`;
   }
 
   /** Called once per rendered frame. */
@@ -193,14 +151,6 @@ export class TouchControlView {
       el.style.background = pressed ? 'rgba(79, 240, 216, 0.30)' : 'rgba(12, 19, 25, 0.42)';
       el.style.boxShadow = pressed ? `0 0 18px ${this.colors.accent}` : 'none';
     }
-    const { heatPct, venting, dashPct } = this.ringValues;
-    const heatColor = venting
-      ? this.colors.danger
-      : heatPct >= 70
-        ? UiTokens.warning
-        : this.colors.currencyShard;
-    this.drawRing('shoot', venting ? Math.max(heatPct, 1) : heatPct, heatColor);
-    this.drawRing('dash', dashPct, this.colors.accent);
     const layout = this.controls.currentLayout;
     const origin = view.stickOrigin ?? { x: layout.fixedStick.cx, y: layout.fixedStick.cy };
     const knob = view.stickKnob ?? origin;

@@ -67,6 +67,39 @@ function findLedge(
   return null;
 }
 
+/** A wall-ledge corner: `x` is the wall face, `y` the top; `side` is where Kes hangs (-1 left of the face). */
+export interface LedgeCorner {
+  readonly x: number;
+  readonly y: number;
+  readonly side: -1 | 1;
+}
+
+/**
+ * Every wall-ledge corner of the static level that `findLedge` could catch: a solid cell with open space
+ * above, a full-height corner, and room to hang beside and below it (moving platforms aside). The renderer
+ * gives these corners a worn, light-catching edge (Art Bible v2: things Kes can use catch the light).
+ */
+export function ledgeCorners(level: Level): LedgeCorner[] {
+  const world: CollisionWorld = { level, platforms: [] };
+  const out: LedgeCorner[] = [];
+  for (let row = 1; row < level.heightTiles; row += 1) {
+    for (let col = 0; col < level.widthTiles; col += 1) {
+      if (!solid(level, col, row) || solid(level, col, row - 1)) continue;
+      const shape = slopeAt(level, col, row);
+      for (const side of [-1, 1] as const) {
+        if (solid(level, col + side, row)) continue;
+        // Kes faces the wall from `side`: the corner nearest him must be at the cell's full top.
+        if (shape && (side < 0 ? shape.left : shape.right) !== 0) continue;
+        const x = side < 0 ? col * TILE : (col + 1) * TILE;
+        const top = row * TILE;
+        if (!fits(world, x + side * PLAYER_SIZE.halfW, top + L.reachU, PLAYER_SIZE)) continue;
+        out.push({ x, y: top, side });
+      }
+    }
+  }
+  return out;
+}
+
 /** The top of a one-way catwalk above Kes's centre whose top is in the hand window, with room below. */
 function findBar(world: CollisionWorld, player: PlayerState, prevFeetY: number): number | null {
   const col = Math.floor(player.x / TILE);

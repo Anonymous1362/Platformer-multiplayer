@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { CROUCH_SIZE, PLAYER_SIZE, ROLL_SIZE } from '../../src/core/Collision';
-import { raycastTiles } from '../../src/core/combat/Raycast';
-import { GameConfig, Ticks } from '../../src/core/GameConfig';
+import { CROUCH_SIZE, PLAYER_SIZE, SLIDE_SIZE } from '../../src/core/Collision';
+import { DT, GameConfig, Ticks } from '../../src/core/GameConfig';
 import { slopeSink } from '../../src/core/Ground';
 import { PLANET_IDS, type PlanetId } from '../../src/core/Ids';
 import { Button } from '../../src/core/InputTypes';
+import { raycastTiles } from '../../src/core/LineOfSight';
 import { bodySize } from '../../src/core/player/PlayerBody';
-import { hurtBox, isDodging } from '../../src/core/player/Hazards';
+import { hurtBox } from '../../src/core/player/Hazards';
+import { ledgeCorners } from '../../src/core/player/Ledges';
+import { slideSpeed } from '../../src/core/player/PlayerController';
 import type { SimulationEvent } from '../../src/core/SimulationTypes';
 import { Harness, input, makeLevel } from '../fixtures/levels';
 
-/** Ledges, bars, vaults, crouching, rolls, landings, ladders and ramps (GAME_DESIGN §3.1). */
+/** Ledges, bars, vaults, crouching, slides, landings, ladders and ramps (GAME_DESIGN §3.1). */
 
 const P = GameConfig.player;
 const JUMP = input({ held: Button.Jump });
-const ROLL = input({ held: Button.Roll });
+const SLIDE_R = input({ moveX: 1, moveY: 1 });
 const UP = input({ moveY: -1 });
 const DOWN = input({ moveY: 1 });
 const RUN_R = input({ moveX: 1 });
@@ -111,6 +113,23 @@ describe('ledge grab and climb', () => {
     h.placePlayer(1024 - PLAYER_SIZE.halfW, 300);
     h.until((s) => s.player.grounded, DOWN);
     expect(h.eventsOf('grabbed')).toHaveLength(0);
+  });
+});
+
+describe('lit ledge corners (Art Bible v2: things Kes can use catch the light)', () => {
+  it('lists the corners Kes can hang from, on both sides of a wall, and not a block too low to hang from', () => {
+    const corners = ledgeCorners(LEDGES).map((c) => `${String(c.x)},${String(c.y)},${String(c.side)}`);
+    expect(corners).toEqual(
+      expect.arrayContaining([
+        '512,512,-1',
+        '640,512,1',
+        '1024,448,-1',
+        '1152,448,1',
+        '1536,384,-1',
+        '1664,384,1',
+      ]),
+    );
+    expect(corners).toHaveLength(6); // the 1-tile block is vaulted; hanging from it would put the feet in the floor
   });
 });
 
@@ -242,74 +261,88 @@ describe('crouch (hold Down)', () => {
   });
 });
 
-describe('roll (0.40 s, 190 u, ground only)', () => {
-  it('covers 190 u in 0.40 s with the 48 u collider, then a 0.35 s cooldown', () => {
+/** Runs right until Kes is fast enough to slide. */
+function runUp(h: Harness): void {
+  h.until((s) => s.player.vx >= P.slide.minSpeedUps, RUN_R, 60);
+}
+
+describe('slide (Down at a run, 0.45 s, about 200 u)', () => {
+  it('eases from 520 to 370 u/s over 0.45 s with the 48 u collider, then Kes is crouched', () => {
     const h = new Harness(TUNNEL);
     h.standAt(200, 640);
-    const events = h.step(ROLL);
-    expect(has(events, 'rolled')).toBe(true);
-    expect(bodySize(h.player)).toBe(ROLL_SIZE);
-    h.until((s) => s.player.mode !== 'roll', input());
-    expect(h.player.x).toBeCloseTo(200 + P.roll.distanceU, 6);
-    expect(h.player.rollCooldownTicks).toBe(Ticks.rollCooldown);
-    h.step(input());
-    h.step(ROLL);
-    expect(h.player.mode).toBe('ground');
-    h.until(
-      (s) => s.player.mode === 'roll',
-      (s) => (s.world.tick % 2 === 0 ? ROLL : input()),
-      40,
-    );
+    runUp(h);
+    const x0 = h.player.x;
+    const events = h.step(SLIDE_R);
+    expect(has(events, 'slid')).toBe(true);
+    expect(h.player.mode).toBe('slide');
+    expect(bodySize(h.player)).toBe(SLIDE_SIZE);
+    expect(h.player.vx).toBe(P.slide.startUps);
+    const ticks = h.until((s) => s.player.mode !== 'slide', SLIDE_R) + 1;
+    expect(ticks).toBe(Ticks.slide);
+    let distance = 0;
+    for (let n = 1; n <= Ticks.slide; n += 1) distance += slideSpeed(n) * DT;
+    expect(h.player.x - x0).toBeCloseTo(distance, 6);
+    expect(distance).toBeGreaterThan(190);
+    expect(distance).toBeLessThan(210);
+    expect(slideSpeed(Ticks.slide)).toBe(P.slide.endUps);
+    expect(h.player.crouching).toBe(true);
+    expect(h.player.vx).toBe(P.crouchSpeedUps);
   });
 
-  it('dodges attacks from 0.06 to 0.30 s', () => {
-    const h = new Harness(TUNNEL);
-    h.standAt(200, 640);
-    h.step(ROLL);
-    const dodging: boolean[] = [];
-    while (h.player.mode === 'roll') {
-      dodging.push(isDodging(h.player));
-      h.step(input());
-    }
-    const first = dodging.indexOf(true) + 1; // modeTicks of the first dodging tick
-    const last = dodging.lastIndexOf(true) + 1;
-    expect(first).toBe(Ticks.rollIframesFrom);
-    expect(last).toBe(Ticks.rollIframesTo);
+  it('only from a run: Down while standing or walking crouches', () => {
+    const still = new Harness(TUNNEL);
+    still.run(10, DOWN);
+    expect(still.player.crouching).toBe(true);
+    const walk = new Harness(TUNNEL);
+    walk.run(30, input({ moveX: 0.5 }));
+    walk.run(10, input({ moveX: 0.5, moveY: 1 }));
+    expect(walk.player.crouching).toBe(true);
+    expect(still.eventsOf('slid').length + walk.eventsOf('slid').length).toBe(0);
   });
 
-  it('rolls under a 1-tile gap and comes up crouched when only that fits', () => {
+  it('no cooldown, but holding Down never chains: Kes stays crouched until he runs again', () => {
     const h = new Harness(TUNNEL);
-    h.standAt(560, 640);
-    h.step(input({ moveX: 1, held: Button.Roll }));
-    h.until((s) => s.player.mode !== 'roll', input());
+    h.standAt(100, 640);
+    runUp(h);
+    h.step(SLIDE_R);
+    h.until((s) => s.player.mode !== 'slide', SLIDE_R);
+    h.run(20, SLIDE_R);
+    expect(h.eventsOf('slid')).toHaveLength(1);
+    expect(h.player.crouching).toBe(true);
+    h.step(RUN_R); // stands up
+    runUp(h);
+    h.step(SLIDE_R);
+    expect(h.eventsOf('slid')).toHaveLength(2);
+  });
+
+  it('slides under a 1-tile gap and comes up crouched when only that fits', () => {
+    const h = new Harness(TUNNEL);
+    h.standAt(450, 640);
+    runUp(h);
+    h.step(SLIDE_R);
+    h.until((s) => s.player.mode !== 'slide', SLIDE_R);
     expect(h.player.x).toBeGreaterThan(640);
+    h.run(5, RUN_R); // Down released inside: no room to stand
     expect(h.player.crouching).toBe(true);
   });
 
-  it('is ground only: a press high in the air does nothing', () => {
+  it('is ground only: Down in the air does not slide', () => {
     const h = new Harness(TUNNEL);
-    h.step(JUMP);
-    h.until((s) => s.player.vy > 0, input());
-    h.step(ROLL);
-    h.until((s) => s.player.grounded, input());
-    h.run(5, input());
-    expect(h.eventsOf('rolled')).toHaveLength(0);
+    h.standAt(200, 640);
+    runUp(h);
+    h.step(input({ moveX: 1, held: Button.Jump }));
+    h.until((s) => s.player.vy > 0, input({ moveX: 1, moveY: 1 }), 60);
+    expect(h.eventsOf('slid')).toHaveLength(0);
+    expect(h.player.mode).toBe('air');
   });
 
-  it('a press just before landing is buffered and rolls on the first grounded tick', () => {
-    const h = new Harness(TUNNEL);
-    h.placePlayer(300, 640 - 0.5);
-    h.step(ROLL); // lands at the end of this tick
-    expect(h.player.grounded).toBe(true);
-    h.step(input());
-    expect(h.eventsOf('rolled')).toHaveLength(1);
-  });
-
-  it('rolling off an edge falls with coyote time', () => {
+  it('sliding off an edge falls with coyote time', () => {
     const h = new Harness(LEDGES);
-    h.standAt(1100, 448);
-    h.step(input({ moveX: 1, held: Button.Roll }));
-    h.until((s) => s.player.mode !== 'roll', input());
+    h.standAt(1040, 448);
+    runUp(h);
+    h.step(SLIDE_R);
+    h.until((s) => s.player.mode !== 'slide', SLIDE_R);
+    expect(h.eventsOf('slid')).toHaveLength(1);
     expect(h.player.mode).toBe('air');
     expect(h.player.coyoteAvailable).toBe(true);
   });
@@ -540,7 +573,7 @@ describe('ramps (45° and 26.6°)', () => {
     expect(h.player.groundGradient).toBe(-1);
   });
 
-  it('shots pass over a ramp and hit below its surface', () => {
+  it('sight lines pass over a ramp and stop below its surface', () => {
     // Across the '/' cell (11, 9) at y 620: the surface there is at x 724, so the ray enters at x 724.
     expect(raycastTiles(HILLS, 650, 620, 760, 620)).toBeCloseTo((724 - 650) / 110, 6);
     expect(raycastTiles(HILLS, 650, 600, 700, 600)).toBeNull();

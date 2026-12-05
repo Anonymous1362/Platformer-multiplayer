@@ -12,7 +12,7 @@ const VERSION = 1;
 
 const coord = z.number().min(0).max(4000);
 const override = z.object({ x: coord, y: coord, scale: z.number().min(0.75).max(1.5) });
-const ROLES: readonly TouchButtonRole[] = ['jump', 'shoot', 'dash', 'parry', 'gadget'];
+const ROLES: readonly TouchButtonRole[] = ['jump', 'gadget'];
 const PRESETS: readonly LayoutPreset[] = ['classic', 'simple', 'leftHanded'];
 
 const customSchema = z.object({
