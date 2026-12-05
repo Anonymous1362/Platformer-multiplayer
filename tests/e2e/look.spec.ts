@@ -63,8 +63,12 @@ test('High draws every depth layer, mist, shafts, crystals, occluders, the rim a
     'fg_kepler',
   ])
     expect(assets[key]?.status, key).toBe('loaded');
-  // Not blank and not crushed: the frame has the sky's gradient and the layers' detail.
-  const stats = await sharp(await page.locator('#game-root').screenshot()).stats();
+  // Not blank and not crushed: the frame has the sky's gradient and the layers' detail. A page screenshot
+  // clipped to the root skips the element screenshot's wait for a stable box (extra frames, seconds each on
+  // High in software WebGL).
+  const root = await page.locator('#game-root').boundingBox();
+  expect(root).not.toBeNull();
+  const stats = await sharp(await page.screenshot(root ? { clip: root } : {})).stats();
   expect(stats.channels.reduce((sum, c) => sum + c.stdev, 0)).toBeGreaterThan(20);
   expect(errors).toEqual([]);
 });

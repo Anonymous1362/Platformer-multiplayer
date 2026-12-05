@@ -27,8 +27,11 @@ for (const vp of viewports) {
     expect(Math.round(box?.width ?? 0)).toBe(expected.width);
     expect(Math.round(box?.height ?? 0)).toBe(expected.height);
 
-    // Not blank: the fallback background must contain visible variation.
-    const png = await page.locator('#game-root').screenshot();
+    // Not blank: the fallback background must contain visible variation. A page screenshot clipped to the
+    // root skips the element screenshot's wait for a stable box (extra frames, seconds each in software WebGL).
+    const root = await page.locator('#game-root').boundingBox();
+    expect(root).not.toBeNull();
+    const png = await page.screenshot(root ? { clip: root } : {});
     const stats = await sharp(png).stats();
     const spread = stats.channels.reduce((sum, c) => sum + c.stdev, 0);
     expect(spread).toBeGreaterThan(8);
