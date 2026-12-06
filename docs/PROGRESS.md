@@ -26,7 +26,7 @@
 - **Touch controls** (Settings → Controls → Touch controls): **Gestures** (the default): nothing on screen but the pause icon; drag anywhere on the left half to move (further runs; the stick's centre follows the thumb, so turning around is quick; it only crouches or climbs when dragged more up or down than sideways); on the right half, swipe up to jump or climb (Up held while the thumb stays down), swipe down to crouch, drop or slide (Down held), press and hold to grab. A tap or a sideways slide does nothing. The game reads where Kes stands: a swipe up at a ladder climbs it (with the move thumb sideways it jumps or leaps off), a swipe down on a thin floor drops through. Left-handed mirrors the halves. **Buttons**: the stick, Jump and Grab; in Extended also Run (a lock until the stick thumb lifts, so the same thumb can jump) and Crouch (glows while on). Simple hides Grab. The layout editor, stick type, size and opacity rows show only in Buttons.
 - The simulation never sees the style or the touch mode: they shape the input frame, which replays record as before (golden replays unchanged).
 - Phone test: `docs/DEVICES.md` (Step 4e checklist), pending with the owner; gesture numbers to tune from it (swipe 28 px, hold 0.22 s).
-- Checks: see the end of this section after the final run.
+- Checks: `npm run verify` green (50 files, 530 unit and sim tests, 7 golden, both levels lint, build); `npx playwright test --project=chromium` 109 passed in 6.4 min (WebKit is not installed in this container; CI runs both).
 
 ## Step 4d part 2 · the grounded look at the picked camera (2026-12-06)
 
