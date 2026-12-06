@@ -35,10 +35,14 @@ type Working = Readonly<Partial<Record<TouchButtonRole, Placed>>>;
 const NAME_KEYS: Readonly<Record<TouchButtonRole, string>> = {
   jump: 'editor.control.jump',
   gadget: 'editor.control.gadget',
+  run: 'editor.control.run',
+  crouch: 'editor.control.crouch',
 };
 const LABEL_KEYS: Readonly<Record<TouchButtonRole, string>> = {
   jump: 'touch.jump',
   gadget: 'touch.gadget',
+  run: 'touch.run',
+  crouch: 'touch.crouch',
 };
 const DIAMETER: Readonly<Record<TouchButtonRole, number>> = Object.fromEntries(
   CLASSIC_BUTTONS.map((b) => [b.role, b.diameter]),
@@ -66,7 +70,13 @@ export function LayoutEditor(props: LayoutEditorProps): JSX.Element {
   const fromLayout = (
     custom: CustomLayout | null,
   ): { buttons: Working; stick: { cx: number; cy: number } } => {
-    const layout = buildLayout(width, height, { preset, buttonScale: 1, custom, floatingStick: false });
+    const layout = buildLayout(width, height, {
+      preset,
+      style: settings.controls.style,
+      buttonScale: 1,
+      custom,
+      floatingStick: false,
+    });
     const buttons: Partial<Record<TouchButtonRole, Placed>> = {};
     for (const b of layout.buttons) {
       if (b.role === 'pause') continue;

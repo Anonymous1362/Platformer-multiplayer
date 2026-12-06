@@ -3,17 +3,22 @@ import { installInputCleanup, InputRouter } from '../input/InputRouter';
 import { attachKeyboardMouse, KeyboardMouseControls } from '../input/KeyboardMouseControls';
 import { attachTouchListeners, TouchControls } from '../input/TouchControls';
 import type { MenuIntent } from '../input/MenuNav';
+import type { ControlStyle } from '../input/ControlStyle';
+import type { GestureContext } from '../input/TouchGestures';
 import {
   buildLayout,
   classicLayout,
   layoutProfile,
   type CustomLayout,
   type LayoutPreset,
+  type TouchMode,
 } from '../input/TouchLayout';
 import { TouchControlView } from '../hud/TouchControlView';
 
 /** Touch layout preferences from Settings plus the saved edits for a layout profile. */
 export interface TouchPrefs {
+  /** Gestures (the default) or Buttons (GAME_DESIGN §3.2). */
+  readonly mode: TouchMode;
   readonly preset: LayoutPreset;
   readonly floatingStick: boolean;
   readonly buttonScale: number;
@@ -22,6 +27,7 @@ export interface TouchPrefs {
 }
 
 const DEFAULT_TOUCH_PREFS: TouchPrefs = {
+  mode: 'gestures',
   preset: 'classic',
   floatingStick: true,
   buttonScale: 1,
@@ -45,6 +51,7 @@ export class GameInput {
   private readonly detach: (() => void)[] = [];
   private size = { width: 0, height: 0 };
   private touchPrefs: TouchPrefs = DEFAULT_TOUCH_PREFS;
+  private style: ControlStyle = 'standard';
   private translate: (key: string) => string = (key) => key;
 
   constructor(win: Window, touchDevice: boolean) {
@@ -91,6 +98,22 @@ export class GameInput {
     this.view?.setOpacity(prefs.opacity);
   }
 
+  /** Standard or Extended for every device (Settings → Controls → Control style); applied at once. */
+  setControlStyle(style: ControlStyle): void {
+    if (style === this.style) return;
+    this.style = style;
+    this.keyboard.setStyle(style);
+    this.gamepad.setStyle(style);
+    this.touch.setStyle(style);
+    this.router.clearCrouch();
+    this.relayout();
+  }
+
+  /** Where Kes stands, for the touch gestures (the level scene sets it every frame). */
+  setGestureContext(context: GestureContext): void {
+    this.touch.setContext(context);
+  }
+
   /** The layout profile (orientation and shape) of the current canvas size. */
   get layoutProfile(): string {
     return layoutProfile(this.size.width, this.size.height);
@@ -107,6 +130,8 @@ export class GameInput {
     if (width <= 0 || height <= 0) return;
     this.touch.setLayout(
       buildLayout(width, height, {
+        mode: p.mode,
+        style: this.style,
         preset: p.preset,
         floatingStick: p.floatingStick,
         buttonScale: p.buttonScale,
@@ -115,8 +140,9 @@ export class GameInput {
     );
   }
 
-  /** Once per rendered frame: poll the Gamepad API and refresh the touch view. */
+  /** Once per rendered frame: poll the Gamepad API, time the touch gestures, refresh the touch view. */
   frame(): void {
+    this.touch.update(this.win.performance.now());
     const nav = this.win.navigator as Navigator & { getGamepads?: () => (Gamepad | null)[] };
     if (typeof nav.getGamepads === 'function') {
       let pads: readonly (GamepadLike | null)[] = [];
@@ -127,7 +153,7 @@ export class GameInput {
       }
       this.gamepad.poll(pads, this.win.performance.now());
     }
-    this.view?.update();
+    this.view?.update(this.router.crouchToggled);
   }
 
   /** Menu intents from the keyboard and every gamepad since the last call (drain once per frame). */

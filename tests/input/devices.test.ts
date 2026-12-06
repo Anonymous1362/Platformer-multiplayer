@@ -74,14 +74,15 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
     expect(router.nextFrame().held).toBe(0);
   });
 
-  it('unbound keys (Shift, the old roll; L) are not handled; frames never aim', () => {
+  it('unbound keys (L) are not handled; Run and Crouch do nothing in Standard; frames never aim', () => {
     const kb = new KeyboardMouseControls();
     const router = new InputRouter([kb]);
     expect(kb.keyDown('KeyL', false, 0)).toBe(false);
-    expect(kb.keyDown('ShiftLeft', false, 0)).toBe(false);
+    // Shift (Run) and C (Crouch) are bound for the Extended style; in Standard they send nothing.
+    expect(kb.keyDown('ShiftLeft', false, 0)).toBe(true);
+    expect(kb.keyDown('KeyC', false, 0)).toBe(true);
     const frame = router.nextFrame();
-    expect(frame.held).toBe(0);
-    expect(frame.aimMrad).toBe(0);
+    expect(frame).toEqual({ moveX: 0, moveY: 0, held: 0, aimMrad: 0 });
   });
 
   it('W climbs (moveY -1); holding Q walks at half deflection (GAME_DESIGN §3.2)', () => {
@@ -108,12 +109,12 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
 });
 
 describe('gamepad, standard mapping (spec 8.9, 14.4)', () => {
-  it('A jumps and Y is the gadget; B, X, the bumpers and triggers do nothing in play', () => {
+  it('A jumps and X grabs; in Standard B, Y, the bumpers and triggers do nothing in play', () => {
     const gp = new GamepadControls();
     const router = new InputRouter([gp]);
-    gp.poll([pad({ buttons: [PadButton.South, PadButton.North] })], 0);
+    gp.poll([pad({ buttons: [PadButton.South, PadButton.West] })], 0);
     expect(router.nextFrame().held).toBe(Button.Jump | Button.Gadget);
-    gp.poll([pad({ buttons: [PadButton.East, PadButton.West, PadButton.RightBumper] })], 1);
+    gp.poll([pad({ buttons: [PadButton.East, PadButton.North, PadButton.RightBumper] })], 1);
     gp.poll([pad({ values: { [PadButton.RightTrigger]: 0.8 } })], 2);
     expect(router.nextFrame().held).toBe(0);
   });

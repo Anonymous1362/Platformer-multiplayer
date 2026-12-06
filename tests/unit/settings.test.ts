@@ -45,6 +45,9 @@ describe('settings schema (spec 8.6, 15.3)', () => {
       showFps: false,
     });
     expect(DEFAULT_SETTINGS.controls).toMatchObject({
+      // GAME_DESIGN §3.2 (Step 4e): Standard and Gestures by default.
+      style: 'standard',
+      touchMode: 'gestures',
       buttonSize: 100,
       buttonOpacity: 70,
       deadzone: 14,
@@ -247,5 +250,21 @@ describe('derived values', () => {
     expect(parsed.settings.gameplay.difficulty).toBe('hard');
     expect(Object.keys(parsed.settings.gameplay)).not.toContain('cameraDistance');
     expect(Object.keys(parsed.settings.gameplay)).not.toContain('cameraAhead');
+  });
+
+  it('a document from before Step 4e plays Standard with Gestures; bad values fall back alone', () => {
+    const doc = JSON.parse(serializeSettings(DEFAULT_SETTINGS)) as Record<string, Record<string, unknown>>;
+    const older = { ...doc['controls'] };
+    delete older['style'];
+    delete older['touchMode'];
+    doc['controls'] = { ...older, layoutPreset: 'leftHanded' };
+    const parsed = parseSettings(doc);
+    expect(parsed.settings.controls).toMatchObject({
+      style: 'standard',
+      touchMode: 'gestures',
+      layoutPreset: 'leftHanded',
+    });
+    doc['controls'] = { ...older, style: 'expert', touchMode: 'buttons' };
+    expect(parseSettings(doc).settings.controls).toMatchObject({ style: 'standard', touchMode: 'buttons' });
   });
 });

@@ -23,6 +23,7 @@ import {
   type WorldState,
 } from '../core/SimulationTypes';
 import { createWorld, setupFor, WorldSimulation } from '../core/WorldSimulation';
+import { NO_STANDING_HINTS, standingHints } from '../core/player/Standing';
 import { CAPTION_KEYS, CaptionQueue, captionDirection } from '../audio/Captions';
 import { GameAudio, type SfxPlayer } from '../audio/GameAudio';
 import { CaptionView } from '../hud/CaptionView';
@@ -108,7 +109,6 @@ interface Run {
   readonly set: boolean;
   readonly rig: CameraRig;
   readonly framing: CameraFraming;
-  /** The camera test's distance and framing (Settings → Gameplay), read live so a change shows at once. */
   /** Kes respawned this tick: the camera cuts to him instead of gliding across the level. */
   snapCamera: boolean;
   readonly effects: Effects;
@@ -591,6 +591,11 @@ export class LevelScene extends Phaser.Scene {
     const run = this.run;
     if (!run || this.restarting) return;
     const input = this.services.input;
+    // The touch gestures read where Kes stands (jump or climb, crouch or drop), from the last tick.
+    const lead = run.world.players[0];
+    input.setGestureContext(
+      lead ? standingHints(lead, { level: run.level, platforms: run.world.platforms }) : NO_STANDING_HINTS,
+    );
     input.frame();
     const pressedPause = input.router.takePause();
     if (pressedPause && !this.services.ui.closeTopModal()) {

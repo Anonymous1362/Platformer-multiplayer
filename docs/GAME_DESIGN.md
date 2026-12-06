@@ -181,7 +181,15 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
   - Right half: swipe up to jump or climb; swipe down to crouch, drop or slide; press and hold to grab or use (lift the finger to let go).
 - **Buttons:** a floating stick on the left; Jump (largest) and Grab on the right, plus Crouch and Run in Extended. Size, opacity, left-handed and the layout editor stay (Pass 2B).
 
-Rebinding stays. The Fire, Roll and aim inputs go (Step 4c); the Extended inputs and gestures arrive in Step 4e.
+Rebinding stays. The Fire, Roll and aim inputs go (Step 4c); the Extended inputs and gestures arrived in Step 4e.
+
+**As built (Step 4e; numbers in DECISIONS, to tune on the owner's phone):**
+
+- Ctrl stays with the browser (spec 8.13), so Extended's keyboard Crouch is C alone. In Standard, Run and Crouch do nothing; in Extended, Walk (Q) does nothing.
+- Extended's Crouch toggle ends on Up, on a Run press, and after a Jump (a crouched jump on a thin floor drops through, as Down + Jump does).
+- Gestures read the same in both styles (the drag's distance walks or runs). The move half is a floating stick whose centre trails the thumb, so turning around is quick; it sends Up or Down only when dragged more up or down than sideways, so running never crouches by accident.
+- The action half: a swipe is 28 px, a hold 220 ms; a tap or a sideways slide does nothing. The game reads where Kes stands: a swipe up at a ladder climbs it (with the move thumb pointing sideways it jumps or leaps off), a swipe down on a thin floor drops through it.
+- Buttons in Extended: Run is a lock (tap it, run until the move thumb lifts), so the same thumb can then jump; Crouch glows while on. Simple hides Grab.
 
 ### 3.3 Camera
 
@@ -424,7 +432,7 @@ A lethal impact gives a 45 ms hit-stop and edge darkening (§4.5). Close calls g
 
 ### 8.5 Touch controls
 
-§3.2: Gestures by default, Buttons as the option. Step 4e builds both and tests them on the owner's phone.
+§3.2: Gestures by default, Buttons as the option. Step 4e built both; the owner's phone test is in `docs/DEVICES.md`.
 
 ### 8.6 Level flow
 
@@ -581,7 +589,7 @@ Each chapter's creatures are designed with that chapter, by the §5.0 and §5.1 
     - room checkpoints and the room reset (Step 8).
   
   Still deterministic at 60 Hz; golden replays re-recorded when moves change.
-- **Input:** the Shoot bit (`1 << 2`) and AimManual stay unused so the replay layout keeps its meaning; Control style and Touch mode settings (Step 4e).
+- **Input:** the Shoot bit (`1 << 2`) and AimManual stay unused so the replay layout keeps its meaning; Control style and Touch mode settings (built in Step 4e: they shape the input frame only; the simulation never sees them).
 - **The test arena** stays the "gym" for the moves and the kit (tests and the skip-bot run there).
 - **Levels:** each section is a Blender set with a collision collection and markers; an exporter writes the level JSON and the art chunks. LevelLint adds reachability and the skip-bot (Step 11).
 - **Rendering:** the animation controller and atlases (§10), the VFX library (§9), the near-empty HUD (§8), camera zones (§3.3).

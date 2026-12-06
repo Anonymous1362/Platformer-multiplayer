@@ -1,11 +1,12 @@
-import type { InputFrame } from '../core/InputTypes';
+import { Button, type InputFrame } from '../core/InputTypes';
+import { CrouchToggle, LOCAL_BUTTONS, LocalButton } from './ControlStyle';
 
 /** What every input adapter (touch, keyboard and mouse, gamepad) reports. */
 export interface SourceSample {
   /** -1..1 after deadzone and curve; +y is down. */
   readonly moveX: number;
   readonly moveY: number;
-  /** Buttons held right now. */
+  /** Buttons held right now (simulation bits plus the input layer's `LocalButton` bits). */
   readonly held: number;
   /** Buttons pressed at any moment since the last tick, even if already released. */
   readonly latched: number;
@@ -25,12 +26,16 @@ export interface InputSource {
  * Merges every adapter into one `InputFrame` per simulation tick (spec section 14.1). Buttons are
  * OR-ed and latched: a press that started and ended between two ticks still reaches the next tick.
  * Movement takes the strongest stick, so keyboard and touch can be used at the same time. Nothing aims
- * since Step 4c: `aimMrad` is always 0 (the field stays for the replay layout).
+ * since Step 4c: `aimMrad` is always 0 (the field stays for the replay layout). Extended's Crouch presses
+ * become a held Down here (`CrouchToggle`), and the input layer's own bits (`LocalButton`) are stripped,
+ * so the simulation sees only its buttons and axes.
  */
 export class InputRouter {
   private readonly sources: readonly InputSource[];
   private last: InputFrame = { moveX: 0, moveY: 0, held: 0, aimMrad: 0 };
   private releases = 0;
+  private readonly crouch = new CrouchToggle();
+  private runHeld = false;
 
   constructor(sources: readonly InputSource[]) {
     this.sources = sources;
@@ -39,12 +44,14 @@ export class InputRouter {
   /** Call exactly once per simulation tick. */
   nextFrame(): InputFrame {
     let held = 0;
+    let pressed = 0;
     let moveX = 0;
     let moveY = 0;
     let best = 0;
     for (const source of this.sources) {
       const s = source.sample();
       held |= s.held | s.latched;
+      pressed |= s.latched;
       const m = Math.hypot(s.moveX, s.moveY);
       if (m > best) {
         best = m;
@@ -53,8 +60,26 @@ export class InputRouter {
       }
       source.consumeLatched();
     }
-    this.last = { moveX, moveY, held, aimMrad: 0 };
+    const run = (held & LocalButton.Run) !== 0;
+    moveY = this.crouch.step({
+      crouchPressed: (pressed & LocalButton.Crouch) !== 0,
+      jumpPressed: (pressed & Button.Jump) !== 0,
+      runPressed: run && !this.runHeld,
+      moveY,
+    });
+    this.runHeld = run;
+    this.last = { moveX, moveY, held: held & ~LOCAL_BUTTONS, aimMrad: 0 };
     return this.last;
+  }
+
+  /** Extended's crouch toggle is on (the touch Crouch button glows). */
+  get crouchToggled(): boolean {
+    return this.crouch.active;
+  }
+
+  /** A style change ends a toggled crouch. */
+  clearCrouch(): void {
+    this.crouch.clear();
   }
 
   /** The last frame handed to the simulation (debug overlay and tests). */
@@ -89,6 +114,8 @@ export class InputRouter {
    */
   releaseAll(): void {
     for (const source of this.sources) source.releaseAll();
+    this.crouch.clear();
+    this.runHeld = false;
     this.last = { moveX: 0, moveY: 0, held: 0, aimMrad: 0 };
     this.releases += 1;
   }

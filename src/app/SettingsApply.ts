@@ -33,6 +33,7 @@ export function applySettings(store: SettingsStore, t: SettingsTargets): () => v
   const applyTouch = (s: Settings): void => {
     const preset = s.controls.layoutPreset;
     t.input.setTouchPrefs({
+      mode: s.controls.touchMode,
       preset,
       floatingStick: s.controls.stickType === 'floating',
       buttonScale: s.controls.buttonSize / 100,
@@ -52,6 +53,7 @@ export function applySettings(store: SettingsStore, t: SettingsTargets): () => v
     }
     if (prev?.controls !== s.controls) {
       const tuning = stickTuning(s);
+      t.input.setControlStyle(s.controls.style);
       t.input.touch.setTuning(tuning);
       t.input.gamepad.setTuning(tuning);
       applyTouch(s);
