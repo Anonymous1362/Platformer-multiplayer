@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import dressingJson from '../../content/dressing/test_arena.json';
 import { parseDressing } from '../../src/render/world/Dressing';
 import {
+  BEACON,
+  beaconLevel,
   BACKDROP_LAYERS,
   copiesFor,
+  dollyOf,
+  dollyScale,
   FLARE,
+  FRAMED_VIEW_H_U,
+  FRONT_FACTOR,
   flareDurationS,
   flareGain,
   flickerLevel,
@@ -70,6 +76,52 @@ describe('look B layers', () => {
     }
     // Moving right by one period of parallax shift lands on the same offset.
     expect(wrapStart(1000, 0.5, 3840)).toBeCloseTo(wrapStart(1000 + 7680, 0.5, 3840));
+  });
+});
+
+describe('the camera distance as a dolly (Step 4d)', () => {
+  it('the framed view (k = 1) and the play plane keep their size', () => {
+    for (const f of [0, 0.06, 0.22, 0.45, 1, FRONT_FACTOR]) expect(dollyScale(f, 1)).toBeCloseTo(1, 12);
+    for (const k of [1.3, 1.6, 2]) expect(dollyScale(1, k)).toBeCloseTo(1, 12);
+  });
+
+  it('the sky keeps its size on screen; nearer layers grow more; the foreground grows most', () => {
+    for (const k of [1.3, 1.6, 2]) {
+      expect(dollyScale(0, k) * k).toBeCloseTo(1, 12); // drawn 1/k in world units under a k× zoom
+      const onScreen = (f: number): number => dollyScale(f, k) * k;
+      expect(onScreen(0.12)).toBeGreaterThan(onScreen(0));
+      expect(onScreen(0.45)).toBeGreaterThan(onScreen(0.22));
+      expect(onScreen(1)).toBeCloseTo(k, 12);
+      expect(onScreen(FRONT_FACTOR)).toBeGreaterThan(k);
+    }
+  });
+
+  it('matches a pinhole camera moved k times closer to the play plane', () => {
+    // A layer at parallax f sits (1 − f)/f camera distances behind the play plane.
+    const D = 1000;
+    for (const f of [0.06, 0.22, 0.45]) {
+      const depth = (D * (1 - f)) / f;
+      for (const k of [1.3, 2]) {
+        const before = 1 / (D + depth);
+        const after = 1 / (D / k + depth);
+        expect(dollyScale(f, k) * k).toBeCloseTo(after / before, 9);
+        // Its parallax factor relative to the play plane: D' / (D' + depth).
+        expect(f * dollyScale(f, k)).toBeCloseTo(D / k / (D / k + depth), 9);
+      }
+    }
+  });
+
+  it('a layer that would reach the camera is held just in front of it', () => {
+    expect(Number.isFinite(dollyScale(3, 2))).toBe(true);
+    expect(dollyScale(3, 2)).toBeCloseTo(20, 9);
+  });
+
+  it('reads the dolly from the view height', () => {
+    expect(FRAMED_VIEW_H_U).toBe(1080);
+    expect(dollyOf(1080)).toBe(1);
+    expect(dollyOf(540)).toBe(2);
+    expect(dollyOf(1080 / 1.3)).toBeCloseTo(1.3, 12);
+    expect(dollyOf(0)).toBe(1);
   });
 });
 
@@ -141,5 +193,44 @@ describe('level dressing (render-only)', () => {
     });
     expect(dressing.crystals).toEqual([]);
     expect(error).toContain('crystals');
+  });
+});
+
+describe('the rusted amber beacons (Art Bible v2, Step 4d)', () => {
+  const slow = { periodS: 2, phaseS: 0, stutterEvery: 3 };
+
+  it('flash briefly, then sit at a dim idle glow until the next flash', () => {
+    expect(beaconLevel(slow, 0.1)).toBeGreaterThan(0.95);
+    expect(beaconLevel(slow, 1.0)).toBeCloseTo(BEACON.idle, 9);
+    expect(beaconLevel(slow, 2.1)).toBeGreaterThan(0.95); // the next period
+    for (let t = 0; t < 20; t += 0.01) {
+      const v = beaconLevel(slow, t);
+      expect(v).toBeGreaterThanOrEqual(BEACON.idle - 1e-9);
+      expect(v).toBeLessThanOrEqual(1 + 1e-9);
+    }
+  });
+
+  it('now and then a weaker second flash follows: a stutter, every few flashes', () => {
+    const stutterAt = BEACON.stutterDelayS + BEACON.stutterS / 2;
+    expect(beaconLevel(slow, stutterAt)).toBeGreaterThan(0.5); // flash 0 stutters
+    expect(beaconLevel(slow, 2 + stutterAt)).toBeCloseTo(BEACON.idle, 9); // flash 1 does not
+    expect(beaconLevel(slow, 6 + stutterAt)).toBeGreaterThan(0.5); // flash 3 does
+    expect(beaconLevel(slow, stutterAt)).toBeLessThan(beaconLevel(slow, BEACON.flashS / 2));
+  });
+
+  it('two beacons with their own clocks are not in step', () => {
+    const other = { periodS: 2.37, phaseS: 0.9, stutterEvery: 4 };
+    let together = 0;
+    let flashes = 0;
+    for (let t = 0; t < 60; t += 0.02) {
+      const a = beaconLevel(slow, t) > 0.5;
+      const b = beaconLevel(other, t) > 0.5;
+      if (a) flashes += 1;
+      if (a && b) together += 1;
+    }
+    expect(flashes).toBeGreaterThan(0);
+    expect(together / flashes).toBeLessThan(0.2);
+    expect(BEACON.minPeriodS).toBeGreaterThan(1);
+    expect(BEACON.steady).toBeGreaterThan(BEACON.idle);
   });
 });

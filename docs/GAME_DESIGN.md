@@ -185,7 +185,7 @@ Rebinding stays. The Fire, Roll and aim inputs go (Step 4c); the Extended inputs
 
 ### 3.3 Camera
 
-- **Distance** (Step 4d test on the owner's phone): 1.3×, 1.6× and 2.0×, so Kes is about 12%, 15% or 19% of the screen height (he is about 10% at 1.0×). The pick becomes the base zoom, and the sets and clips are baked at that size (2.0× needs the sets baked at twice the size). In the Inside store screenshots the owner sent, the boy is small, roughly a tenth of the picture's height, nearest the 1.3× option; the phone test decides.
+- **Distance** (Step 4d test on the owner's phone): 1.3×, 1.6× and 2.0×, so Kes is about 12%, 15% or 19% of the screen height (he is about 10% at 1.0×). The pick becomes the base zoom, and the sets and clips are baked at that size (2.0× needs the sets baked at twice the size). In the Inside store screenshots the owner sent, the boy is small, roughly a tenth of the picture's height, nearest the 1.3× option. **Picked (2026-12-06; the owner asked Claude to choose for the Inside look): 1.3× with 55% of the view ahead of Kes**, so he sits near the centre like the boy in Inside, with about 3 s of running in view ahead. 1.6× is the fallback if he reads too small on a phone.
 - **Framing:** 60% of the view ahead of Kes (built) or 55%, picked in the same test; the walk line sits low (about 70% down the screen).
 - **Depth:** paths look as if they curve into the depth (set art, rails), but play stays on one plane; scripted spots step in and out (§4.4).
 - **Camera zones** per section (level data): follow, locked, a slow rail along a vista, zoom-out for scale, chase framing that keeps the pursuer in shot, takeovers for world moments.

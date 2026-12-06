@@ -28,8 +28,10 @@ import { GameAudio, type SfxPlayer } from '../audio/GameAudio';
 import { CaptionView } from '../hud/CaptionView';
 import { HudView } from '../hud/HudView';
 import type { PauseAction } from '../ui/screens/Screens';
+import type { FollowSubject } from '../render/fx/CameraFeel';
 import {
   CameraFraming,
+  DEFAULT_CAMERA_STYLE,
   type FramingSubject,
   type FramingView,
   type ThreatPoint,
@@ -43,6 +45,7 @@ import { Particles } from '../render/fx/Particles';
 import { ScreenFx } from '../render/fx/ScreenFx';
 import { LevelView } from '../render/world/LevelView';
 import { BackdropView } from '../render/world/BackdropView';
+import { BeaconField } from '../render/world/BeaconField';
 import { CrystalField } from '../render/world/CrystalField';
 import { parseDressing } from '../render/world/Dressing';
 import { ForegroundView, type KeepClear } from '../render/world/ForegroundView';
@@ -67,9 +70,21 @@ const HOLDING: ReadonlySet<PlayerMode> = new Set(['hang', 'hangBar', 'ladder', '
 /** Crawlers in these modes are engaged: the frame pulls a little toward them. */
 const ENGAGED = new Set(['alert', 'engage', 'windup', 'attack', 'recover']);
 
-/** The player as the camera frames it: the drawn feet, his fall speed, facing, and footing. */
+/** The player as the camera frames it: the drawn feet, his velocity, facing, and footing. */
 function framingSubject(p: PlayerState, pose: { readonly x: number; readonly y: number }): FramingSubject {
-  return { x: pose.x, y: pose.y, vy: p.vy, facing: p.facing, supported: p.grounded || HOLDING.has(p.mode) };
+  return {
+    x: pose.x,
+    y: pose.y,
+    vx: p.vx,
+    vy: p.vy,
+    facing: p.facing,
+    supported: p.grounded || HOLDING.has(p.mode),
+  };
+}
+
+/** What the soft follow keeps in frame: the drawn body and its velocity. */
+function followSubject(p: PlayerState, pose: { readonly x: number; readonly y: number }): FollowSubject {
+  return { x: pose.x, y: pose.y, vx: p.vx, vy: p.vy, heightU: PLAYER_H };
 }
 
 function threatsIn(world: WorldState): ThreatPoint[] {
@@ -86,12 +101,16 @@ interface Run {
   readonly view: LevelView;
   readonly backdrop: BackdropView;
   readonly crystals: CrystalField;
+  readonly beacons: BeaconField;
   readonly front: ForegroundView;
   readonly post: PostChain;
   readonly rim: boolean;
   readonly set: boolean;
   readonly rig: CameraRig;
   readonly framing: CameraFraming;
+  /** The camera test's distance and framing (Settings → Gameplay), read live so a change shows at once. */
+  /** Kes respawned this tick: the camera cuts to him instead of gliding across the level. */
+  snapCamera: boolean;
   readonly effects: Effects;
   readonly screen: ScreenFx;
   readonly hud: HudView | null;
@@ -249,7 +268,8 @@ export class LevelScene extends Phaser.Scene {
       captionView?.setHighContrast(a.highContrastHud);
     };
     const offSettings = this.services.settings.subscribe(() => {
-      fx = fxPrefs(this.services.settings.get());
+      const next = this.services.settings.get();
+      fx = fxPrefs(next);
       applyHudStyle();
     });
     const readFx = (): FxPrefs => fx;
@@ -262,6 +282,7 @@ export class LevelScene extends Phaser.Scene {
       reducedMotion,
       sparks: look.crystalSparks,
     });
+    const beacons = new BeaconField(this, dressing.dressing.beacons ?? [], reducedMotion);
     const front = new ForegroundView(this, dressing.dressing.front);
     const post = new PostChain(this, camera, look);
     const effects = new Effects(this, {
@@ -306,7 +327,9 @@ export class LevelScene extends Phaser.Scene {
 
     const player = world.players[0];
     const framing = new CameraFraming(level.zones);
-    if (player) rig.snap(framing.reset(framingSubject(player, player), this.designView()));
+    rig.setBounds({ x: 0, y: 0, w: widthU, h: heightU });
+    if (player)
+      rig.snap(framing.reset(framingSubject(player, player), this.designView(), DEFAULT_CAMERA_STYLE));
     this.run = {
       level,
       world,
@@ -315,12 +338,14 @@ export class LevelScene extends Phaser.Scene {
       view,
       backdrop,
       crystals,
+      beacons,
       front,
       post,
       rim,
       set: art !== null,
       rig,
       framing,
+      snapCamera: false,
       effects,
       screen,
       hud,
@@ -626,7 +651,11 @@ export class LevelScene extends Phaser.Scene {
     run.effects.onTick(events, run.world, landings);
     if (landings.size > 0) run.crystals.onLandings(landings, run.world, this.cameras.main.worldView);
     run.audio.onTick(events, run.world, landings);
-    for (const e of events) if (e.type === 'levelComplete') this.showBanner(run);
+    const leadId = run.world.players[0]?.id;
+    for (const e of events) {
+      if (e.type === 'levelComplete') this.showBanner(run);
+      else if (e.type === 'respawned' && e.playerId === leadId) run.snapCamera = true;
+    }
   }
 
   private finishPlayback(run: Run, pb: Playback): void {
@@ -658,12 +687,20 @@ export class LevelScene extends Phaser.Scene {
     const lead = run.world.players[0];
     if (focus && lead) {
       const subject = framingSubject(lead, focus);
-      run.rig.update(run.framing.update(subject, this.designView(), threatsIn(run.world), dtMs), dtMs);
+      const style = DEFAULT_CAMERA_STYLE;
+      if (run.snapCamera) {
+        run.snapCamera = false;
+        run.rig.snap(run.framing.reset(subject, this.designView(), style));
+      } else {
+        const target = run.framing.update(subject, this.designView(), threatsIn(run.world), dtMs, style);
+        run.rig.update(target, followSubject(lead, focus), dtMs);
+      }
     }
     run.view.updateTerrain(run.rig.centerX);
     run.backdrop.update(camera, dtMs);
     const view = camera.worldView;
     run.crystals.update(dtMs, view);
+    run.beacons.update(dtMs);
     const keep: KeepClear[] = [];
     for (const p of run.world.players) keep.push({ x: p.x, y: p.y, w: 48, h: PLAYER_H });
     for (const e of run.world.enemies) keep.push({ x: e.x, y: e.y, w: 72, h: 52 });
@@ -747,6 +784,14 @@ export class LevelScene extends Phaser.Scene {
         sprites: run?.view.liveSprites ?? 0,
         shake: run?.rig.shake ?? 0,
       },
+      camera: {
+        zoom: run?.rig.state.zoom ?? 1,
+        distance: DEFAULT_CAMERA_STYLE.distance,
+        ahead: DEFAULT_CAMERA_STYLE.ahead,
+        x: run?.rig.state.x ?? 0,
+        y: run?.rig.state.y ?? 0,
+        handheld: run?.rig.state.handheld ?? 0,
+      },
       shards: { banked: run?.world.run.shardsBanked ?? 0, carried: run?.world.run.shardsCarried ?? 0 },
       complete: (run?.world.run.completeTick ?? -1) >= 0,
       quality: run?.tier ?? '',
@@ -756,6 +801,7 @@ export class LevelScene extends Phaser.Scene {
         mist: run?.backdrop.stats.mist ?? 0,
         shafts: run?.backdrop.stats.shafts ?? 0,
         crystals: run?.crystals.count ?? 0,
+        beacons: run?.beacons.count ?? 0,
         flaring: run?.crystals.flaring ?? 0,
         occluders: run?.front.count ?? 0,
         postPasses: run?.post.passes ?? 0,

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { Depth } from './Depth';
 import type { FrontPlacement } from './Dressing';
-import { FRONT_FACTOR } from './LookB';
+import { dollyOf, dollyScale, FRONT_FACTOR } from './LookB';
 import { sheetScale } from './SpriteSheets';
 
 /** Opacity of an occluder over a character (Art Bible §7.5: about 50%). */
@@ -11,6 +11,8 @@ const FADE_PER_S = 4;
 interface Occluder {
   readonly x: number;
   readonly y: number;
+  /** Scale as framed for the 1080 u view. */
+  readonly scale: number;
   readonly image: Phaser.GameObjects.Image;
   alpha: number;
 }
@@ -27,7 +29,8 @@ export interface KeepClear {
  * Foreground occluders (Art Bible §7.5, owner 2026-11-28): big dark rocks and crystal shards in front of the
  * walk line, moving at the front layer's parallax speed (spec 9.3 projected props: offset = (pos − camera
  * mid) × (factor − 1)). They stay dark and sparse and fade to about 50% wherever they overlap Kes or an
- * enemy, so they never hide a threat, a landing or a telegraph.
+ * enemy, so they never hide a threat, a landing or a telegraph. Under the camera distance's dolly (Step 4d,
+ * `dollyScale`) they grow and move a little more than the play plane, being nearer the camera.
  */
 export class ForegroundView {
   private readonly items: Occluder[] = [];
@@ -42,7 +45,7 @@ export class ForegroundView {
         .setScale(k)
         .setFlipX(p.flip ?? false)
         .setDepth(Depth.Foreground);
-      this.items.push({ x: p.x, y: p.y, image, alpha: 1 });
+      this.items.push({ x: p.x, y: p.y, scale: k, image, alpha: 1 });
     }
   }
 
@@ -53,12 +56,13 @@ export class ForegroundView {
   update(camera: Phaser.Cameras.Scene2D.Camera, dtMs: number, keep: readonly KeepClear[]): void {
     const midX = camera.scrollX + camera.width / 2;
     const midY = camera.scrollY + camera.height / 2;
-    const extra = FRONT_FACTOR - 1;
+    const m = dollyScale(FRONT_FACTOR, dollyOf(camera.height / camera.zoom));
+    const f = FRONT_FACTOR * m;
     const step = (dtMs / 1000) * FADE_PER_S;
     for (const it of this.items) {
-      const x = it.x + (it.x - midX) * extra;
-      const y = it.y + (it.y - midY) * extra;
-      const img = it.image.setPosition(x, y);
+      const x = midX + (it.x - midX) * f;
+      const y = midY + (it.y - midY) * f;
+      const img = it.image.setPosition(x, y).setScale(it.scale * m);
       const w = img.displayWidth;
       const h = img.displayHeight;
       const left = x - w / 2;

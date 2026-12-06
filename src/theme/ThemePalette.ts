@@ -40,6 +40,8 @@ export const Palette = {
   grate: hexNumber(tokens.metal.grate),
   /** Human light: lamps, beacons, jetpack flame. */
   lamp: hexNumber(tokens.light.lamp),
+  /** Rusted amber emergency beacons (Art Bible v2). */
+  beacon: hexNumber(tokens.light.beacon),
   fire: hexNumber(tokens.light.fire),
   starCore: hexNumber(tokens.star.core),
   starGlow: hexNumber(tokens.star.glow),

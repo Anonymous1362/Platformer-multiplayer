@@ -93,7 +93,11 @@ export class TerrainView {
     const hazards = scene.add.graphics().setDepth(Depth.TerrainFront + 0.05);
     if (art) {
       for (const piece of art) {
-        scene.add.image(piece.x, piece.y, piece.key).setOrigin(0, 0).setDepth(Depth.TerrainFront);
+        scene.add
+          .image(piece.x, piece.y, piece.key)
+          .setOrigin(0, 0)
+          .setScale(1 / (piece.pxPerU ?? 1))
+          .setDepth(Depth.TerrainFront);
       }
       this.drawSpecialTiles(level, hazards, false);
       return;

@@ -2,13 +2,16 @@
  * Pure helpers for render-only feel (spec 13.6–13.8). No Phaser, so they are unit-tested in Node.
  */
 
-/** Camera shake (spec 13.6): offset = trauma² × 18 u, rotation trauma² × 1.5°, trauma decays 1.6/s. */
+/**
+ * Camera shake (spec 13.6): offset = trauma² × 18 u, rotation trauma² × 1.5°, trauma decays 1.6/s. Reduce
+ * motion turns it off, with the handheld drift (GAME_DESIGN §3.3, v3.3; was a 25% cap).
+ */
 export const SHAKE = {
   maxOffsetU: 18,
   maxRotationDeg: 1.5,
   decayPerS: 1.6,
-  /** Under reduced motion, shake is capped at 25%. */
-  reducedMotionCap: 0.25,
+  /** Under reduced motion there is no shake. */
+  reducedMotionCap: 0,
 } as const;
 
 /** Hit-stop (spec 13.7): involved sprites freeze and the camera kicks for 45 ms. */

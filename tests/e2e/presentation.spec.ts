@@ -11,6 +11,7 @@ interface Probe {
   menuOpen: boolean;
   contextLost: boolean;
   fx: { particles: number; sprites: number; shake: number };
+  camera: { handheld: number };
   shards: { banked: number; carried: number };
   players: { x: number; y: number }[];
 }
@@ -131,21 +132,28 @@ test('a lost WebGL context pauses the level; after the restore it resumes', asyn
   expect(errors).toEqual([]);
 });
 
-test('reduced motion: detected, the game plays, and camera shake stays capped', async ({ page }) => {
+test('reduced motion: detected, the game plays, and the camera holds still (no shake, no drift)', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await boot(page);
   expect(await page.evaluate(() => window.__CD_TEST__?.capabilities.reducedMotion)).toBe(true);
   // Run right and keep firing for a few seconds. In the gym the first Crawler is further on, so this checks
-  // the game plays under reduced motion; the shake cap itself is unit-tested (fx-math).
+  // the game plays under reduced motion; the rule itself is unit-tested (fx-math, camera-feel). GAME_DESIGN
+  // §3.3 (v3.3): Reduce motion turns the handheld drift and the shakes off.
   await page.keyboard.down('KeyD');
   await page.keyboard.down('KeyX');
   let maxShake = 0;
+  let maxHandheld = 0;
   for (let i = 0; i < 20; i += 1) {
     await page.waitForTimeout(150);
-    maxShake = Math.max(maxShake, (await probe(page)).fx.shake);
+    const p = await probe(page);
+    maxShake = Math.max(maxShake, p.fx.shake);
+    maxHandheld = Math.max(maxHandheld, p.camera.handheld);
   }
   await page.keyboard.up('KeyD');
   await page.keyboard.up('KeyX');
-  expect(maxShake).toBeLessThanOrEqual(0.25);
+  expect(maxShake).toBe(0);
+  expect(maxHandheld).toBe(0);
   expect(errors).toEqual([]);
 });

@@ -6,17 +6,20 @@
     {
       "key": "play_kepler_slice_0",
       "x": 0,
-      "y": 560
+      "y": 560,
+      "pxPerU": 1.3
     },
     {
       "key": "play_kepler_slice_1",
       "x": 1536,
-      "y": 560
+      "y": 560,
+      "pxPerU": 1.3
     },
     {
       "key": "play_kepler_slice_2",
       "x": 3072,
-      "y": 560
+      "y": 560,
+      "pxPerU": 1.3
     }
   ],
   "backdropAt": 1024,
@@ -164,6 +167,23 @@
       "kind": 0,
       "scale": 1.05,
       "flip": false
+    }
+  ],
+  "beacons": [
+    {
+      "x": 363,
+      "y": 870,
+      "glow": 1.0
+    },
+    {
+      "x": 3610,
+      "y": 870,
+      "glow": 0.8
+    },
+    {
+      "x": 1452,
+      "y": 1017,
+      "glow": 0.7
     }
   ],
   "wreck": {

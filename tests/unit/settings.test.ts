@@ -239,4 +239,13 @@ describe('derived values', () => {
     };
     expect(resolvedReducedMotion(off, true)).toBe(false);
   });
+
+  it('the camera test is over (Step 4d): its stored choices are dropped, the rest is kept', () => {
+    const doc = JSON.parse(serializeSettings(DEFAULT_SETTINGS)) as Record<string, Record<string, unknown>>;
+    doc['gameplay'] = { ...doc['gameplay'], cameraDistance: '2.0', cameraAhead: '55', difficulty: 'hard' };
+    const parsed = parseSettings(doc);
+    expect(parsed.settings.gameplay.difficulty).toBe('hard');
+    expect(Object.keys(parsed.settings.gameplay)).not.toContain('cameraDistance');
+    expect(Object.keys(parsed.settings.gameplay)).not.toContain('cameraAhead');
+  });
 });

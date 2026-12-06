@@ -220,6 +220,27 @@ export function gradeMatrix(g: {
 /** The approved frame's grade with its darkness (craft pass: exposure −0.12). */
 export const GRADE_MATRIX = gradeMatrix({ ...StyleTokens.grade, exposure: dark.exposure });
 
+/**
+ * The camera distance as a dolly, not a lens zoom (Step 4d): moving the camera `k` times closer to the play
+ * plane makes the play plane `k` times bigger on screen, but a layer far behind it hardly grows. A layer with
+ * parallax factor `f` (relative to the play plane, as framed for the 1080 u view) is drawn this many times its
+ * framed size about the view's centre, in world units under the camera's zoom: 1 at k = 1 and on the play
+ * plane, 1/k at the sky (it keeps its size on screen), more than 1 in front of the play plane. Its parallax
+ * factor becomes f × dollyScale(f, k). From a pinhole camera: f = D / (D + depth).
+ */
+export function dollyScale(factor: number, k: number): number {
+  // A layer that would land at or behind the camera is held just in front of it.
+  return 1 / Math.max(0.05, factor + k * (1 - factor));
+}
+
+/** The view height (u) the backdrop, the foreground and the sets were framed for. */
+export const FRAMED_VIEW_H_U = 1080;
+
+/** How much closer than the framed view the camera is, from the height (u) it shows now. */
+export function dollyOf(viewHeightU: number): number {
+  return viewHeightU > 0 ? FRAMED_VIEW_H_U / viewHeightU : 1;
+}
+
 /** Left edge of the first copy of a wrapping layer, in [−period, 0). */
 export function wrapStart(scroll: number, factor: number, period: number): number {
   if (period <= 0) return 0;
@@ -278,4 +299,47 @@ export function flareGain(t: number): number {
 
 export function flareDurationS(): number {
   return FLARE.riseS + FLARE.decayS;
+}
+
+/**
+ * Rusted amber emergency beacons (Art Bible v2 §1, §8; Step 4d): each blinks on its own clock, a short flash
+ * every 1.4–2.6 s and now and then a stutter (a second, weaker flash right after), dim between flashes. No two
+ * are in step (random period and phase per beacon). Under reduced motion they glow steadily and dimly.
+ */
+export const BEACON = {
+  /** The housing's glow between flashes, as a share of the flash. */
+  idle: 0.14,
+  flashS: 0.2,
+  stutterDelayS: 0.3,
+  stutterS: 0.11,
+  stutterLevel: 0.65,
+  minPeriodS: 1.4,
+  maxPeriodS: 2.6,
+  /** Steady level under reduced motion. */
+  steady: 0.45,
+} as const;
+
+export interface BeaconParams {
+  readonly periodS: number;
+  readonly phaseS: number;
+  /** Every this many flashes, a stutter follows (2–6). */
+  readonly stutterEvery: number;
+}
+
+/** A flat-topped pulse: 0 outside [start, start + length], rising and falling quickly at its ends. */
+function pulse(t: number, start: number, length: number): number {
+  const k = (t - start) / length;
+  if (k <= 0 || k >= 1) return 0;
+  return Math.sin(Math.PI * k) ** 0.35;
+}
+
+/** A beacon's brightness (0..1) at `timeS`. */
+export function beaconLevel(p: BeaconParams, timeS: number): number {
+  const local = timeS + p.phaseS;
+  const index = Math.floor(local / p.periodS);
+  const t = local - index * p.periodS;
+  let flash = pulse(t, 0, BEACON.flashS);
+  if (((index % p.stutterEvery) + p.stutterEvery) % p.stutterEvery === 0)
+    flash = Math.max(flash, BEACON.stutterLevel * pulse(t, BEACON.stutterDelayS, BEACON.stutterS));
+  return BEACON.idle + (1 - BEACON.idle) * flash;
 }

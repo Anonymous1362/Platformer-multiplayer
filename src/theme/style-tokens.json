@@ -1,5 +1,5 @@
 {
-  "about": "Look B 'Ember Dark' style tokens (docs/ART_BIBLE.md). One file read by the game (src/theme/ThemePalette.ts, src/render/) and by Blender (tools/blender/studio/looks.py, tools/blender/lookdev/craft_pass.py). Colours are sRGB hex. 'dark' scales the base look the way the approved craft-pass frame does (docs/art/craft-pass/craft.jpg); 'depth' is its per-layer haze and parallax speed.",
+  "about": "Look B 'Ember Dark' style tokens, Art Bible v2 (docs/ART_BIBLE.md; Step 4d: the grounded, colder look). One file read by the game (src/theme/ThemePalette.ts, src/render/) and by Blender (tools/blender/studio/looks.py, tools/blender/lookdev/craft_pass.py). Colours are sRGB hex. 'dark' scales the base look the way the approved craft-pass frame does (docs/art/craft-pass/craft.jpg); 'depth' is its per-layer haze and parallax speed.",
   "id": "B",
   "name": "Ember Dark",
   "sky": [
@@ -23,9 +23,9 @@
     "pos": [0.2, 0.2],
     "radius": 28,
     "core": "#FFF7E4",
-    "glow": "#FFC877",
-    "key": "#FFD9A0",
-    "glowStrength": 1.05,
+    "glow": "#E6CB9C",
+    "key": "#EBDCC0",
+    "glowStrength": 0.9,
     "glowRadius": 560,
     "haze": 0.1,
     "rays": 0.06
@@ -35,10 +35,11 @@
     "exposure": -0.12,
     "vignette": 0.45,
     "shafts": 0.45,
-    "starGlow": 0.55,
+    "starGlow": 0.45,
     "starHaze": 0.4,
     "rays": 0.03,
-    "kesRim": 0.72
+    "kesRim": 0.72,
+    "cold": [0.8, 0.92, 1.08]
   },
   "depth": [
     { "layer": "horizon", "haze": "#3A4858", "amount": 0.9, "factor": 0.06 },
@@ -48,8 +49,8 @@
     { "layer": "wreck", "haze": "#283546", "amount": 0.64, "factor": 0.28 },
     { "layer": "near", "haze": "#1E293B", "amount": 0.52, "factor": 0.45 },
     { "layer": "play", "haze": "#10161D", "amount": 0.08, "factor": 1.0 },
-    { "layer": "front", "haze": "#06080B", "amount": 0.62, "factor": 1.15 },
-    { "layer": "fore", "haze": "#06080B", "amount": 0.93, "factor": 1.5 }
+    { "layer": "front", "haze": "#040608", "amount": 0.72, "factor": 1.15 },
+    { "layer": "fore", "haze": "#040608", "amount": 0.95, "factor": 1.5 }
   ],
   "mist": [
     { "after": "horizon", "color": "#42515F", "top": 0.45, "amount": 0.3 },
@@ -69,21 +70,21 @@
     "ground": 0.62,
     "groundTop": 0.6
   },
-  "shafts": { "color": "#FFC97A", "intensity": 0.2, "count": 6 },
-  "motes": { "color": "#FFE3B0", "count": 70, "near": 14, "alpha": 0.5 },
-  "rim": { "color": "#FFD9A0", "amount": 0.5, "width": 2.0 },
+  "shafts": { "color": "#E8D3AE", "intensity": 0.18, "count": 6 },
+  "motes": { "color": "#E9DEC8", "count": 70, "near": 14, "alpha": 0.5 },
+  "rim": { "color": "#EBDCC0", "amount": 0.5, "width": 2.0 },
   "grade": {
     "exposure": 0.0,
     "contrast": 1.12,
-    "saturation": 0.85,
-    "lift": [0.0, 0.01, 0.015],
-    "gain": [1.02, 1.0, 0.98],
+    "saturation": 0.74,
+    "lift": [0.0, 0.01, 0.018],
+    "gain": [0.98, 1.0, 1.03],
     "vignette": 0.5,
     "grain": 0.012,
     "bloom": 0.55,
     "bloomAt": 0.7
   },
-  "foreground": { "color": "#030506", "blur": 7 },
+  "foreground": { "color": "#020304", "blur": 7 },
   "rock": {
     "dark": "#14181B",
     "mid": "#21272B",
@@ -93,9 +94,15 @@
     "edge": "#3A4652",
     "moss": "#122421"
   },
-  "crystal": { "body": "#0C2F31", "glow": "#3FE0C8", "edge": "#2A7A73" },
+  "crystal": { "body": "#0C2B2D", "glow": "#5CCDBE", "edge": "#2A6E68" },
   "metal": { "hull": "#383D42", "dark": "#2F3439", "grate": "#3C4248" },
-  "light": { "lamp": "#FF9E3D", "fire": "#FF9A4A", "eye": "#FFD45A" },
+  "light": {
+    "lamp": "#FF9E3D",
+    "fire": "#FF9A4A",
+    "eye": "#FFD45A",
+    "flood": "#D6E2E6",
+    "beacon": "#F08A32"
+  },
   "semantic": { "accent": "#4FF0D8", "danger": "#FF3B2E", "shard": "#FFC24A", "core": "#A855F7" },
   "slots": ["#C08A62", "#62A8FF", "#ECE3D0", "#93D36A"],
   "cvd": {

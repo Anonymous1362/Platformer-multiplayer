@@ -15,12 +15,13 @@ describe('render-only feel (spec 13.6–13.8)', () => {
     expect(decayTrauma(0.1, 1)).toBe(0);
   });
 
-  it('shake is trauma squared, capped at 25% under reduced motion', () => {
+  it('shake is trauma squared, and Reduce motion turns it off (GAME_DESIGN §3.3, v3.3)', () => {
     expect(shakeStrength(0.5, false)).toBeCloseTo(0.25, 6);
     expect(shakeStrength(1, false)).toBe(1);
     expect(shakeStrength(3, false)).toBe(1);
-    expect(shakeStrength(1, true)).toBe(SHAKE.reducedMotionCap);
-    expect(shakeStrength(0.4, true)).toBeCloseTo(0.16, 6);
+    expect(SHAKE.reducedMotionCap).toBe(0);
+    expect(shakeStrength(1, true)).toBe(0);
+    expect(shakeStrength(0.4, true)).toBe(0);
     expect(SHAKE.maxOffsetU).toBe(18);
     expect(SHAKE.maxRotationDeg).toBe(1.5);
   });

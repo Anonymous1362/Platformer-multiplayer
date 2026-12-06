@@ -29,6 +29,19 @@ export interface SimProbe {
   readonly enemies: readonly { readonly x: number; readonly y: number; readonly mode: string }[];
   /** Render-side counters for the leak and budget checks; never read by the simulation. */
   readonly fx: { readonly particles: number; readonly sprites: number; readonly shake: number };
+  /**
+   * The camera (render-only, Step 4d): its zoom over the base zoom (the camera test's distance times any zoom
+   * zone), the test's two picks, the soft follow's centre (world units), and how far the handheld drift,
+   * jolt and shake move the view off it now (world units; 0 under Reduce motion).
+   */
+  readonly camera: {
+    readonly zoom: number;
+    readonly distance: number;
+    readonly ahead: number;
+    readonly x: number;
+    readonly y: number;
+    readonly handheld: number;
+  };
   readonly shards: { readonly banked: number; readonly carried: number };
   readonly complete: boolean;
   /** Render quality the level was built with (O6) and whether the game runs in Safe Mode. */
@@ -40,6 +53,8 @@ export interface SimProbe {
     readonly mist: number;
     readonly shafts: number;
     readonly crystals: number;
+    /** Rusted amber beacons blinking on the set (Step 4d). */
+    readonly beacons: number;
     readonly flaring: number;
     readonly occluders: number;
     readonly postPasses: number;

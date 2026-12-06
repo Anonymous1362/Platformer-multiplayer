@@ -245,6 +245,9 @@ def sky_air(H, W):
 
 def bake_background(m, tmp, out, keep):
     kepler.scenery(m)
+    # Art Bible v2 (Step 4d): grounded sets, never floating islands in the sky (the craft frame's floaters go).
+    for o in [o for o in bpy.data.objects if o.name.startswith(('mid_float', 'far_float'))]:
+        bpy.data.objects.remove(o, do_unlink=True)
     craft.split_scenery()
     view_h = stage.VIEW_H_U / stage.U_PER_M
     fov = math.degrees(2 * math.atan(view_h / 2 / ST.BG_DIST))
@@ -377,6 +380,10 @@ def bake(out_dir, tmp_dir, quick=False, only=None, keep=None):
             continue
         stage.new_scene(LOOK, samples)
         m = craft.materials(LOOK)
+        if part == 'rock':  # Art Bible v2 (Step 4d): wet seeps beside dry rock (no puddles: the tile repeats), grime
+            from studio import mats
+            m['rock'] = mats.rock_fractured('rock_fractured_v2', *craft.ROCK, lichen='#16262A', wet=0.5, grime=0.7,
+                                            puddles=False)
         if part == 'background':
             files.update(bake_background(m, tmp_dir, out_dir, keep))
         else:
