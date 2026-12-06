@@ -5,6 +5,12 @@ auto stealth by game mechanic, not me toggling." The source is the owner's 14 sc
 the touch controls of Inside and Limbo. Where the two games differ, we follow Inside. There are no options to pick:
 one control scheme, Inside's.
 
+**Gemini's review of this plan (the owner, later that evening):** it confirmed the plan and made two
+corrections, now applied. In Inside, a jump into a ladder or rope catches it only while you hold Grab (or push up
+or down); otherwise Kes falls past. And Inside has no thin floors to drop through: a flick down only lets go of a
+ladder or rope, or lowers Kes off a ledge to hang. We keep dropping through thin floors as our own addition,
+because our levels use them.
+
 Gemini's answer can be wrong in places, and we can't check it here. Where it is unsure, we follow it anyway and tune
 the numbers on the owner's phone. We copy how the controls work, never Inside's content (its creatures, places or
 set pieces).
@@ -19,8 +25,10 @@ Nothing on screen but the pause icon. Each thumb does one job:
 | Jump | Flick up with the moving thumb, or tap or flick up with the other thumb | A | Space |
 | Grab, push, pull, use | Touch and hold with the other thumb; lift it to let go | Hold X | Hold E |
 | Climb a ladder | Drag up or down | Up/Down | W/S |
-| Let go of a ledge or ladder, drop through a thin floor | Flick down with the other thumb, or drag down | Down | S |
-| Lower yourself off a ledge to hang | Drag down at the edge | Down at the edge | S at the edge |
+| Catch a ladder or rope in the air | Hold with the other thumb (Grab), or drag up or down, as you jump into it | Hold X, or Up/Down | Hold E, or W/S |
+| Let go of a ladder or rope | Flick down with the other thumb, or drag down | Down | S |
+| Lower yourself off a ledge to hang | Flick down, or drag down, at the edge | Down at the edge | S at the edge |
+| Drop through a thin floor (our addition, not Inside's) | Drag down with the moving thumb | Down | S |
 | Crouch, crawl, hide, sneak | **Nothing: Kes does it by himself** (next section) | Nothing | Nothing |
 | Pause | The pause icon | Start | Esc |
 
@@ -46,7 +54,8 @@ These come from the screenshots, Inside's way:
 - **Tiptoe:** a tiny drag is a slow, quiet tiptoe anywhere.
 - **Ledges:** a jump near a ledge catches it. Keep dragging toward the wall and he climbs up, with no second jump or
   grab.
-- **Ladders and roots:** jump into one and he catches it.
+- **Ladders and roots:** jump into one while holding Grab (or pushing up or down) and he catches it. Otherwise
+  he falls past, as in Inside.
 - **Water and mud:** shallow water and mud slow him to high steps, with no extra input.
 - **Mid-air:** pushing the other way during a jump slows him a little, so he lands on narrow ledges.
 - **Steep slopes:** he slides down by himself. Drag back to dig his heels in and slow down, or forward to speed up.
@@ -58,7 +67,8 @@ These come from the screenshots, Inside's way:
 - **Step 6 (hands on the world):**
   - grabbing is deliberate, as in Inside: hold to latch onto crates, levers, plugs and cranks, and drag the moving
     thumb to push, pull or turn; his hands line up with the handle by themselves;
-  - ropes and chains catch on a jump, a sideways drag swings, and up or down climbs;
+  - ropes and chains catch on a jump while Grab is held (or up or down is pushed); a sideways drag swings, and up
+    or down climbs;
   - deep water, if a level has it: drag in any direction to swim, and he takes a breath at the surface.
 - **Step 7 (creatures):** the sneak zones and cover are placed around the creatures, and his head turns toward them.
 - **Step 11 (levels):** water, mud and sneak zones are laid out in each level.
@@ -72,7 +82,7 @@ These come from the screenshots, Inside's way:
 - The screen halves: either thumb works anywhere.
 
 **Not taken:**
-- Limbo's automatic grab;
+- Limbo's automatic grab, and Limbo's automatic catch of ladders and ropes on a jump;
 - Inside's own set pieces from the screenshots: mind control, the submarine, the rolling cage, the shockwaves.
 
 ## Build plan (for the new session)
@@ -87,8 +97,9 @@ These come from the screenshots, Inside's way:
      - a hang climbs up while pushing toward the wall;
      - Down at a ledge edge lowers Kes to hang from it.
    - **Thin floors and ladders:**
-     - Down alone drops through a one-way floor;
-     - ladders and roots catch in the air without Up.
+     - Down alone drops through a one-way floor (our addition; the other thumb's flick down never drops through:
+       it only lets go of a ladder or lowers Kes off a ledge to hang);
+     - ladders and roots catch in the air only while Grab, Up or Down is held (today: Up only).
    - **Air and slopes:**
      - air brake;
      - steep-slope slide with dig-in and speed-up;
