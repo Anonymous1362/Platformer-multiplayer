@@ -300,3 +300,46 @@ export function flareGain(t: number): number {
 export function flareDurationS(): number {
   return FLARE.riseS + FLARE.decayS;
 }
+
+/**
+ * Rusted amber emergency beacons (Art Bible v2 §1, §8; Step 4d): each blinks on its own clock, a short flash
+ * every 1.4–2.6 s and now and then a stutter (a second, weaker flash right after), dim between flashes. No two
+ * are in step (random period and phase per beacon). Under reduced motion they glow steadily and dimly.
+ */
+export const BEACON = {
+  /** The housing's glow between flashes, as a share of the flash. */
+  idle: 0.14,
+  flashS: 0.2,
+  stutterDelayS: 0.3,
+  stutterS: 0.11,
+  stutterLevel: 0.65,
+  minPeriodS: 1.4,
+  maxPeriodS: 2.6,
+  /** Steady level under reduced motion. */
+  steady: 0.45,
+} as const;
+
+export interface BeaconParams {
+  readonly periodS: number;
+  readonly phaseS: number;
+  /** Every this many flashes, a stutter follows (2–6). */
+  readonly stutterEvery: number;
+}
+
+/** A flat-topped pulse: 0 outside [start, start + length], rising and falling quickly at its ends. */
+function pulse(t: number, start: number, length: number): number {
+  const k = (t - start) / length;
+  if (k <= 0 || k >= 1) return 0;
+  return Math.sin(Math.PI * k) ** 0.35;
+}
+
+/** A beacon's brightness (0..1) at `timeS`. */
+export function beaconLevel(p: BeaconParams, timeS: number): number {
+  const local = timeS + p.phaseS;
+  const index = Math.floor(local / p.periodS);
+  const t = local - index * p.periodS;
+  let flash = pulse(t, 0, BEACON.flashS);
+  if (((index % p.stutterEvery) + p.stutterEvery) % p.stutterEvery === 0)
+    flash = Math.max(flash, BEACON.stutterLevel * pulse(t, BEACON.stutterDelayS, BEACON.stutterS));
+  return BEACON.idle + (1 - BEACON.idle) * flash;
+}

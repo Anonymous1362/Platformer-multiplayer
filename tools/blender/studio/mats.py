@@ -324,13 +324,19 @@ def _stretch(g, co, sx, sy, sz):
 
 
 def rock_fractured(name, a, b, top, lichen=None, moss='#122421', rim='#3A4652', top_amount=0.7, strata=0.22,
-                   scale=0.7):
+                   scale=0.7, wet=0.0, grime=0.0, puddles=True):
     """Cold, dark weathered rock for the gameplay plane (Step 2 v3; owner: Inside, Little Nightmares,
     Limbo, Dread). Two cold charcoal tones with strata on the faces and a darker cool top. The only
     cracks are a few deep fractures carved into the geometry (craft.ledge): the mesh carries a point
     attribute `fracture` (1 in a crack, falling off at its edges) that this material reads to darken
     the crack and give its broken rim a cool slate highlight. Weathering: faint stains under the lip,
-    moss in the face's hollows, darker crevices."""
+    moss in the face's hollows, darker crevices.
+
+    Art Bible v2 (Step 4d): `wet` (0..1) adds wet rock beside dry: seeps running down the faces under the lip
+    and a few shallow puddles on the tops, darker and glossy (roughness about 0.2 against 0.9), so they catch
+    the key light; `grime` (0..1) darkens the crevices and corners more and adds sparse dark stains. `puddles`
+    False keeps the seeps alone: a tile that repeats would repeat its puddles too, and on a crumbling lip the
+    gloss glitters."""
     mat, g, bsdf = new(name)
     co = obj_coord(g)
     xyz = g.node('ShaderNodeSeparateXYZ')
@@ -358,14 +364,31 @@ def rock_fractured(name, a, b, top, lichen=None, moss='#122421', rim='#3A4652', 
     color = g.mix(g.math('MULTIPLY', g.math('MULTIPLY', _sparse(g, co, 1.5, 0.6, 0.7), face), 0.6), color, moss)
     occ = g.node('ShaderNodeAmbientOcclusion', samples=8)
     occ.inputs['Distance'].default_value = 0.3
-    color = g.mix(1.0, color, g.gray(g.mad(occ.outputs['AO'], 0.5, 0.5)), 'MULTIPLY')
+    keep = 0.5 - 0.25 * grime  # grime: crevices and corners go darker
+    color = g.mix(1.0, color, g.gray(g.mad(occ.outputs['AO'], 1.0 - keep, keep)), 'MULTIPLY')
+    if grime > 0:
+        stains = g.math('MULTIPLY', _sparse(g, co, 3.1, 0.62, 0.72), 0.55 * grime)
+        color = g.mix(stains, color, '#050607')
+    wetness = None
+    if wet > 0:
+        seep = _range(g, g.noise(1.3, 3.0, 0.5, _stretch(g, co, 4.0, 4.0, 0.22)), 0.54, 0.64)
+        # Steep faces only: on the sloped lip a glossy film seen at the camera's grazing angle reads as frost.
+        steep = _range(g, nz.outputs['Z'], 0.35, 0.05)
+        seeps = g.math('MULTIPLY', g.math('MULTIPLY', seep, steep), upper_face)
+        # A few broad puddles, not many glossy specks: standing water fills the grit, so the bump goes flat there.
+        pools = g.math('MULTIPLY', _sparse(g, co, 0.45, 0.6, 0.63), up) if puddles else 0.0
+        wetness = g.math('MULTIPLY', g.math('MAXIMUM', seeps, pools), wet, clamp=True)
+        color = g.mix(1.0, color, g.gray(g.mad(wetness, -0.5, 1.0)), 'MULTIPLY')
     frac = g.node('ShaderNodeAttribute', attribute_type='GEOMETRY', attribute_name='fracture').outputs['Fac']
     core = _range(g, frac, 0.55, 0.9)
     edge = g.math('SUBTRACT', _range(g, frac, 0.12, 0.4), core, clamp=True)
     color = g.mix(g.math('MULTIPLY', edge, 0.45), color, rim)
     color = g.mix(g.math('MULTIPLY', core, 0.95), color, '#020304')
     g.link(color, bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = 0.9
+    if wetness is None:
+        bsdf.inputs['Roughness'].default_value = 0.9
+    else:
+        g.link(g.mad(wetness, -0.7, 0.9), bsdf.inputs['Roughness'])
     height = g.math('MULTIPLY', g.noise(scale * 7, 10.0, 0.7, co), 0.6)
     pits = g.node('ShaderNodeTexVoronoi', feature='F1')  # fine pitting and grit: stone, not clay
     pits.inputs['Scale'].default_value = 26.0
@@ -375,6 +398,8 @@ def rock_fractured(name, a, b, top, lichen=None, moss='#122421', rim='#3A4652', 
     bump = g.node('ShaderNodeBump')
     bump.inputs['Strength'].default_value = 0.5
     bump.inputs['Distance'].default_value = 0.06
+    if wetness is not None and puddles:
+        g.link(g.mad(g.math('MULTIPLY', pools, wet, clamp=True), -0.42, 0.5), bump.inputs['Strength'])
     g.link(height, bump.inputs['Height'])
     g.link(bump.outputs['Normal'], bsdf.inputs['Normal'])
     return mat

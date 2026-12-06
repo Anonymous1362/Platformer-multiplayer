@@ -36,6 +36,15 @@ const PlayPieceSchema = z.object({
   key: z.string(),
   x: z.number(),
   y: z.number(),
+  /** Texture pixels per world unit (Step 4d: baked at the camera's 1.3×, so it stays sharp); default 1. */
+  pxPerU: z.optional(z.number().check(z.positive())),
+});
+
+const BeaconSchema = z.object({
+  /** A rusted amber emergency beacon's lamp, world units (Art Bible v2); it blinks on its own clock. */
+  x: z.number(),
+  y: z.number(),
+  glow: z.optional(z.number().check(z.minimum(0.2), z.maximum(1.6))),
 });
 
 const WreckSchema = z.object({
@@ -56,6 +65,7 @@ export const DressingSchema = z.object({
   backdropAt: z.optional(z.number()),
   crystals: z.array(CrystalSchema),
   front: z.array(FrontSchema),
+  beacons: z.optional(z.array(BeaconSchema)),
   wreck: z.optional(WreckSchema),
 });
 
@@ -63,6 +73,7 @@ export type Dressing = z.infer<typeof DressingSchema>;
 export type CrystalPlacement = Dressing['crystals'][number];
 export type FrontPlacement = Dressing['front'][number];
 export type PlayPiece = z.infer<typeof PlayPieceSchema>;
+export type BeaconPlacement = z.infer<typeof BeaconSchema>;
 
 export const EMPTY_DRESSING: Dressing = { schemaVersion: 1, level: '', crystals: [], front: [] };
 

@@ -14,7 +14,12 @@ One layout drives everything, so art and collision cannot drift apart:
 
 The first screen is the approved craft scene (tools/blender/lookdev/craft.py play_layer: the broken ledge, the
 pylon, the truss catwalk over the chasm, the floating island), its island, catwalk and shard nudged onto the
-collision grid. Then the set goes on: a second long ledge with its own fractures, wreckage driven into the face,
+collision grid. Step 4d (Art Bible v2, the grounded look) changes it: the floating island is a rock spur rising
+out of the chasm fog, the catwalk stands on a rusted steel trestle instead of an anti-gravity crystal, the
+adult-made things (the pylons, the catwalk's rail) are drawn at a child's scale (1 m = 74 u, so about 1.28x the
+v1 size), the rock has wet seeps and puddles beside dry stone and darker grime, the pylons carry rusted amber
+beacons (the engine blinks them), and the chunks are baked at the picked camera distance (1.3 px per u), so the
+set stays sharp at 1.3x. Then the set goes on: a second long ledge with its own fractures, wreckage driven into the face,
 boulders behind, a fallen hull plate and a second pylon, ending at a crumbling cliff over the fog. Its crystals are
 drawn by the engine (they flicker and flare), so the baked ones on the walk line are left out.
 """
@@ -45,6 +50,9 @@ TOP_ROW = 17   # the ledge top, Blender z = 0
 ART_TOP_U = 560
 CHUNK_U = 1536
 CHUNKS = COLS * TILE_U // CHUNK_U
+PX_PER_U = 1.3     # the camera's picked distance (Step 4d): baked at the pixels it is shown at
+CHUNK_PX = round(CHUNK_U * PX_PER_U)  # 1997 px, within the 2048 px texture limit
+CHILD_SCALE = 74 / U_PER_M  # adult-made things at a child's scale (Art Bible v2 §6: 1 m = 74 u)
 
 
 def mx(col):
@@ -70,7 +78,7 @@ CATWALK = {'x': (mx(19), mx(23)), 'z': 2 * TILE_M}
 SHARD_AT = (21, 13)
 
 # Collision (c0, c1, r0, r1), end-exclusive tile ranges.
-SOLID = ((0, 1, 0, ROWS), (0, 17, TOP_ROW, ROWS), (26, 35, TOP_ROW + 1, TOP_ROW + 3), (36, 69, TOP_ROW, ROWS))
+SOLID = ((0, 1, 0, ROWS), (0, 17, TOP_ROW, ROWS), (26, 35, TOP_ROW + 1, ROWS), (36, 69, TOP_ROW, ROWS))  # the spur
 ONE_WAY = ((19, 23, TOP_ROW - 2),)
 OBJECTS = [
     {'id': 'spawn', 'type': 'player_spawn', 'x': 12, 'y': TOP_ROW - 1},
@@ -93,6 +101,12 @@ FRONT = [(-15.9, 0.65, 0, 1.1, False), (-9.0, -3.9, 2, 1.0, False), (-5.0, -4.5,
          (27.5, -4.0, 2, 1.0, True), (37.0, -1.9, 3, 0.85, True), (44.0, -4.3, 1, 1.1, False),
          (52.5, -3.8, 0, 1.05, False)]
 FRONT_TOPS_U = (217, 137, 256, 392)  # content height of each fg_kepler cell above its base (u), from the bake
+PYLONS = ((-11.6, 0.95), (44.6, 0.95))  # craft.PYLON for the first screen, then the second ledge's
+TRESTLE_TOP = 2 * TILE_M - 0.58          # the catwalk's bottom chord (craft.catwalk: z - 0.58)
+# Beacons (x m, depth y m, z m, glow): each pylon's lamp (craft.pylon's py_lamp, scaled to a child's scale about
+# the pylon's foot) and one on the trestle's head over the chasm.
+BEACONS = [(x + 0.12 * CHILD_SCALE, y - 0.26 * CHILD_SCALE, 2.86 * CHILD_SCALE, g)
+           for (x, y), g in zip(PYLONS, (1.0, 0.8))] + [(mx(23) - 0.35, -0.9, TRESTLE_TOP - 0.25, 0.7)]
 
 
 def level():
@@ -121,9 +135,12 @@ def dressing():
         content = FRONT_TOPS_U[kind] * scale
         base = (top + content + 0.15 * mid_y) / 1.15  # undo ForegroundView's projection at rest
         front.append({'x': round(ux(x)), 'y': round(base), 'kind': kind, 'scale': scale, 'flip': flip})
-    play = [{'key': f'play_kepler_slice_{i}', 'x': i * CHUNK_U, 'y': ART_TOP_U} for i in range(CHUNKS)]
+    play = [{'key': f'play_kepler_slice_{i}', 'x': i * CHUNK_U, 'y': ART_TOP_U, 'pxPerU': PX_PER_U}
+            for i in range(CHUNKS)]
+    beacons = [{'x': round(ux(x)), 'y': round(uy(z, y)), 'glow': g} for x, y, z, g in BEACONS]
     return {'schemaVersion': 1, 'level': 'kepler_slice', 'terrain': 'art', 'play': play,
-            'backdropAt': OX * TILE_U, 'crystals': crystals, 'front': front, 'wreck': {'x': OX * TILE_U}}
+            'backdropAt': OX * TILE_U, 'crystals': crystals, 'front': front, 'beacons': beacons,
+            'wreck': {'x': OX * TILE_U}}
 
 
 def write_layout():
@@ -136,6 +153,84 @@ def write_layout():
 
 # The set ------------------------------------------------------------------------------------------------------
 
+def spur(m, layer, rng):
+    """Art Bible v2 §6 (grounded sets): the craft frame's floating island, rebuilt as a rock spur rising out of
+    the chasm fog. The same walkable top (craft.island's cap), then broader broken masses below it, down past
+    the bottom of the frame; its face carries a few dim crystals instead of the island's hanging roots."""
+    import craft
+    from studio import shapes as S
+    top = craft.ISLAND_TOP
+    craft.crag('spur_cap', rng, (15.6, 0.0, top - 1.15), (6.4, 1.9, 1.45), m['rock'], layer, cuts=5, subdiv=6,
+               seed=5.0, top=0.79)
+    for k, (x, y, dz, sx, sy, sz) in enumerate(((15.3, 0.35, 3.0, 6.9, 2.2, 2.2), (16.0, 0.7, 5.6, 7.8, 2.6, 2.4),
+                                                (15.2, 1.0, 8.4, 8.8, 3.0, 2.6))):
+        craft.crag(f'spur_mass{k}', rng, (x, y, top - dz), (sx, sy, sz), m['rock'], layer, cuts=6, subdiv=6,
+                   seed=170.0 + k)
+    for k, (x, dz, h) in enumerate(((12.6, 2.1, 0.8), (17.9, 3.4, 1.0), (14.4, 4.8, 0.7))):
+        S.crystal_cluster(f'spur_cr{k}', rng, (x, -1.6, top - dz), 3, h, 0.2 * h, 0.2, 0.3, m['crystal'], layer,
+                          outward=1.0)
+
+
+def ground_catwalk(m, layer):
+    """The catwalk stands on a rusted steel trestle out of the chasm fog (no anti-gravity crystal: nothing
+    floats, Art Bible v2 §6), and its back rail is at a child's scale: an adult's waist-high rail."""
+    import bpy
+    import craft
+    from studio import shapes as S
+    for o in list(bpy.data.objects):
+        if o.name.startswith(('cw_crystal', 'cw_clamp', 'cw_strut', 'cw_glow', 'cw_post', 'cw_toprail')):
+            bpy.data.objects.remove(o, do_unlink=True)
+    x0, x1 = CATWALK['x']
+    z = CATWALK['z']
+    rail = 1.1 * CHILD_SCALE  # an adult's 1.1 m rail
+    xc, w, panels = (x0 + x1) / 2, x1 - x0, 6
+    for i in range(panels + 1):  # craft.catwalk's posts and top rail, rebuilt at an adult's height
+        S.box('cw_post', (0.05, 0.05, rail), (x0 + 0.05 + (w - 0.1) * i / panels, 1.22, z + rail / 2), m['metal'],
+              layer)
+    S.box('cw_toprail', (w - 0.1, 0.05, 0.05), (xc, 1.22, z + rail), m['metal'], layer)
+    craft.beam('cw_midrail', (x0 + 0.05, 1.22, z + rail * 0.5), (x1 - 0.05, 1.22, z + rail * 0.5), 0.04, m['metal'],
+               layer)
+    bottom = TRESTLE_TOP
+    foot = bottom - 14.0
+    for x in (x0 + 0.45, x1 - 0.45):
+        for y in (-0.95, 0.95):
+            craft.beam('tr_leg', (x, y, bottom), (x + (0.5 if x > xc else -0.5), y * 1.3, foot), 0.12, m['rust'],
+                       layer)
+    zz = bottom
+    k = 0
+    while zz > foot + 1.0:
+        zn = zz - 1.6
+        t0, t1 = (bottom - zz) / (bottom - foot), (bottom - zn) / (bottom - foot)
+        for y in (-0.95, 0.95):
+            xa0, xb0 = x0 + 0.45 - 0.5 * t0, x1 - 0.45 + 0.5 * t0
+            xa1, xb1 = x0 + 0.45 - 0.5 * t1, x1 - 0.45 + 0.5 * t1
+            yy0, yy1 = y * (1 + 0.3 * t0), y * (1 + 0.3 * t1)
+            craft.beam('tr_tie', (xa0, yy0, zz), (xb0, yy0, zz), 0.07, m['metal_dark'], layer)
+            if k % 2 == 0:
+                craft.beam('tr_brace', (xa0, yy0, zz), (xb1, yy1, zn), 0.06, m['metal_dark'], layer)
+            else:
+                craft.beam('tr_brace', (xb0, yy0, zz), (xa1, yy1, zn), 0.06, m['metal_dark'], layer)
+        zz = zn
+        k += 1
+    bx, by, bz, _ = BEACONS[-1]
+    S.box('tr_beacon_box', (0.22, 0.2, 0.26), (bx, by + 0.12, bz), m['metal_dark'], layer, bevel=0.02, smooth=False)
+    S.box('tr_beacon', (0.12, 0.03, 0.1), (bx, by, bz), m['beacon'], layer)
+
+
+def child_scale_pylons():
+    """The pylons are adult-made: scaled to a child's scale about each one's foot (Art Bible v2 §6)."""
+    import bpy
+    for o in bpy.data.objects:
+        if not o.name.startswith('py_'):
+            continue
+        cx = o.matrix_world.translation.x if o.type != 'MESH' or not o.data.vertices else \
+            sum((o.matrix_world @ v.co).x for v in o.data.vertices) / len(o.data.vertices)
+        px, py = min(PYLONS, key=lambda p: abs(p[0] - cx))
+        pivot = (px, py, 0.0)
+        o.location = tuple(pivot[i] + (o.location[i] - pivot[i]) * CHILD_SCALE for i in range(3))
+        o.scale = tuple(v * CHILD_SCALE for v in o.scale)
+
+
 def build(m):
     import bpy
     import craft
@@ -144,6 +239,8 @@ def build(m):
 
     craft.ISLAND_TOP = ISLAND_TOP
     craft.CATWALK['x'], craft.CATWALK['z'] = CATWALK['x'], CATWALK['z']
+    craft.island = spur  # Art Bible v2: grounded, no floating island
+    craft.PYLON = PYLONS[0]
     craft.SHARD = (mx(SHARD_AT[0] + 0.5), 0.0, (TOP_ROW * TILE_U - (SHARD_AT[1] + 0.5) * TILE_U) / U_PER_M)
     craft.play_layer(m, 'play')
     hidden = stage_collection('hidden')
@@ -177,8 +274,10 @@ def build(m):
         craft.crag(f's2_boulder{k}', rng, (x, y, z), (sx, sy, sz), m['rock_plain'], 'play', cuts=5, seed=160.0 + k)
     craft.hull_plate('s2_hull0', random.Random(61), (33.6, 1.9, -0.3), (3.3, 2.2), 12, -20, m['hull_plate'], 'play')
     craft.hull_plate('s2_hull1', random.Random(62), (48.4, 1.5, -0.2), (1.5, 0.9), -16, -28, m['hull_plate'], 'play')
-    craft.PYLON = (44.6, 0.95)
+    craft.PYLON = PYLONS[1]
     craft.pylon(m, 'play')
+    child_scale_pylons()
+    ground_catwalk(m, 'play')
     for k, (x, z, h) in enumerate(((28.6, -2.6, 0.8), (41.5, -1.5, 0.7), (50.8, -3.1, 1.0))):
         S.crystal_cluster(f's2_face_cr{k}', rng, (x, -1.7, z), 3, h, 0.2 * h, 0.2, 0.3, m['crystal'], 'play',
                           outward=1.0)
@@ -201,6 +300,13 @@ def render(tmp, quick):
     look = LOOKS['B']
     stage.new_scene(look, 12 if quick else 32)
     m = craft.materials(look)
+    # Art Bible v2: wet seeps and puddles beside dry rock, darker grime (Step 4d).
+    from studio import mats
+    m['rock'] = mats.rock_fractured('rock_fractured_v2', *craft.ROCK, lichen='#16262A', wet=1.0, grime=0.7)
+    # Rusted steel, not pale bare metal: the fallen hull plates were the brightest thing on the walk line.
+    m['hull_plate'] = mats.hull('hull_plate_v2', '#3A3835', rough=0.72, metal=0.25, scorch='#3B2218')
+    # The lamps are dim amber glass (the engine's beacons blink on them), not a lamp burnt out to white.
+    m['beacon'] = mats.emissive('beacon_v2', CP.TOKENS['light']['beacon'], 0.9)
     build(m)
     density = 1 if quick else 2
     height_u = ROWS * TILE_U - ART_TOP_U
@@ -210,15 +316,16 @@ def render(tmp, quick):
         x0 = i * CHUNK_U
         cx = (x0 + CHUNK_U / 2 - OX * TILE_U) / U_PER_M
         cz = (TOP_ROW * TILE_U - (ART_TOP_U + height_u / 2)) / U_PER_M
-        res = (CHUNK_U * density, height_u * density)
+        height_px = round(height_u * PX_PER_U)
+        res = (CHUNK_PX * density, height_px * density)
         cam = stage.ortho_camera(f'chunk{i}', (cx, 0.0, cz), height_u / U_PER_M * cos_t, res, TILT)
-        # Fit the width exactly (1 u = 1 px across), so neighbouring chunks meet without a seam; the height is
+        # Fit the width exactly (1.3 px per u across), so neighbouring chunks meet without a seam; the height is
         # then foreshortened by cos(10 degrees), about 1.5%, as the tilted camera sees it.
         cam.data.sensor_fit = 'HORIZONTAL'
         cam.data.ortho_scale = CHUNK_U / U_PER_M
         img = K.load(stage.render_layer('play', cam, os.path.join(tmp, f'chunk{i}.png')))
         if density != 1:
-            img = K.resize(img, 1 / density)[:height_u, :CHUNK_U]
+            img = K.resize(img, 1 / density)[:height_px, :CHUNK_PX]
         img[..., :3] *= np.array(CP.COLD, np.float32)
         haze, amount, _ = CP.DEPTH['play']
         K.fog(img, haze, amount)

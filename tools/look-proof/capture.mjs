@@ -8,7 +8,9 @@
 // time: Playwright's fake clock advances the game exactly 1/30 s per captured frame (the simulation is
 // deterministic), and ffmpeg encodes the frames. An autopilot reads the game's test probe each frame and walks
 // the Kepler slice (spec §0.9), Inside-style: no shooting, no wall jumps.
-// Outputs: docs/art/engine-proof/ (stills, board.jpg, engine-proof.gif); the MP4 goes where --video says.
+// Outputs: docs/art/engine-proof/ (stills, board.jpg, engine-proof.gif), or the folder --out names; the MP4 goes
+// where --video says. With --before DIR, the board's first tile is that folder's High still (a before-and-after)
+// instead of the approved lookdev frame.
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,11 +31,12 @@ import {
 } from './harness.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OUT = join(ROOT, 'docs', 'art', 'engine-proof');
 const URL = process.env.CD_URL ?? 'http://localhost:4173/?test=1&level=kepler_slice';
 const FPS = 30;
 const args = process.argv.slice(2);
 const arg = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const OUT = join(ROOT, arg('--out', join('docs', 'art', 'engine-proof')));
+const BEFORE = arg('--before', null);
 const VIDEO = arg('--video', null);
 const MAX_FRAMES = Number(arg('--frames', '600'));
 const STILLS_ONLY = args.includes('--stills-only');
@@ -66,7 +69,9 @@ async function board(shots) {
   const H = 540;
   const L = 44;
   const tiles = [
-    [join(ROOT, 'docs', 'art', 'craft-pass', 'craft.jpg'), 'Lookdev (approved craft frame, Step 2)'],
+    BEFORE
+      ? [join(ROOT, BEFORE, 'game-high.jpg'), `Before (${BEFORE}, High tier)`]
+      : [join(ROOT, 'docs', 'art', 'craft-pass', 'craft.jpg'), 'Lookdev (approved craft frame, Step 2)'],
     [shots.high.path, `Game, High tier (${shots.high.quality})`],
     [shots.balanced.path, `Game, Balanced tier (${shots.balanced.quality})`],
     [shots.battery.path, `Game, Battery tier (${shots.battery.quality})`],

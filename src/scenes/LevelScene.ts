@@ -45,6 +45,7 @@ import { Particles } from '../render/fx/Particles';
 import { ScreenFx } from '../render/fx/ScreenFx';
 import { LevelView } from '../render/world/LevelView';
 import { BackdropView } from '../render/world/BackdropView';
+import { BeaconField } from '../render/world/BeaconField';
 import { CrystalField } from '../render/world/CrystalField';
 import { parseDressing } from '../render/world/Dressing';
 import { ForegroundView, type KeepClear } from '../render/world/ForegroundView';
@@ -100,6 +101,7 @@ interface Run {
   readonly view: LevelView;
   readonly backdrop: BackdropView;
   readonly crystals: CrystalField;
+  readonly beacons: BeaconField;
   readonly front: ForegroundView;
   readonly post: PostChain;
   readonly rim: boolean;
@@ -280,6 +282,7 @@ export class LevelScene extends Phaser.Scene {
       reducedMotion,
       sparks: look.crystalSparks,
     });
+    const beacons = new BeaconField(this, dressing.dressing.beacons ?? [], reducedMotion);
     const front = new ForegroundView(this, dressing.dressing.front);
     const post = new PostChain(this, camera, look);
     const effects = new Effects(this, {
@@ -335,6 +338,7 @@ export class LevelScene extends Phaser.Scene {
       view,
       backdrop,
       crystals,
+      beacons,
       front,
       post,
       rim,
@@ -696,6 +700,7 @@ export class LevelScene extends Phaser.Scene {
     run.backdrop.update(camera, dtMs);
     const view = camera.worldView;
     run.crystals.update(dtMs, view);
+    run.beacons.update(dtMs);
     const keep: KeepClear[] = [];
     for (const p of run.world.players) keep.push({ x: p.x, y: p.y, w: 48, h: PLAYER_H });
     for (const e of run.world.enemies) keep.push({ x: e.x, y: e.y, w: 72, h: 52 });
@@ -796,6 +801,7 @@ export class LevelScene extends Phaser.Scene {
         mist: run?.backdrop.stats.mist ?? 0,
         shafts: run?.backdrop.stats.shafts ?? 0,
         crystals: run?.crystals.count ?? 0,
+        beacons: run?.beacons.count ?? 0,
         flaring: run?.crystals.flaring ?? 0,
         occluders: run?.front.count ?? 0,
         postPasses: run?.post.passes ?? 0,

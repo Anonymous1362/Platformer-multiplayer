@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import sliceDressing from '../../content/dressing/kepler_slice.json';
 import { parseLevel } from '../../src/core/level/AsciiParser';
 import { TileFlag } from '../../src/core/level/LevelTypes';
+import { DEFAULT_CAMERA_STYLE } from '../../src/render/fx/CameraFraming';
 import { parseDressing } from '../../src/render/world/Dressing';
 import { DEFAULT_LEVEL, LEVELS, levelFromSearch } from '../../src/scenes/Levels';
 
@@ -63,9 +64,27 @@ describe('the Kepler slice', () => {
     expect(dressing.backdropAt).toBe(dressing.wreck?.x);
   });
 
-  it('every crystal and occluder stands within the level', () => {
+  it('is baked at the picked camera distance, so the set is shown at its own pixels (Step 4d)', () => {
     const { dressing } = parseDressing(sliceDressing);
-    for (const c of [...dressing.crystals, ...dressing.front]) {
+    for (const p of dressing.play ?? []) expect(p.pxPerU).toBe(DEFAULT_CAMERA_STYLE.distance);
+  });
+
+  it('is grounded: the old floating island is a spur that reaches the bottom of the level (Art Bible v2 §6)', () => {
+    const parsed = parseLevel(raw);
+    if (!parsed.ok) throw new Error('level');
+    const level = parsed.level;
+    const bottom = level.heightTiles - 1;
+    for (let col = 26; col < 35; col += 1)
+      expect(
+        (level.tiles[bottom * level.widthTiles + col] ?? 0) & TileFlag.Solid,
+        `column ${String(col)}`,
+      ).not.toBe(0);
+  });
+
+  it('every crystal, occluder and beacon stands within the level; the pylons and the trestle carry beacons', () => {
+    const { dressing } = parseDressing(sliceDressing);
+    expect(dressing.beacons?.length).toBe(3);
+    for (const c of [...dressing.crystals, ...dressing.front, ...(dressing.beacons ?? [])]) {
       expect(c.x).toBeGreaterThanOrEqual(0);
       expect(c.x).toBeLessThanOrEqual(72 * 64);
     }

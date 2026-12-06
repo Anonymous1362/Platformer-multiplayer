@@ -1,4 +1,4 @@
-# Huskfall Art Bible (v2.2 · look B, grounded)
+# Huskfall Art Bible (v2.3 · look B, grounded)
 
 **Status: v2.1** (owner, 2026-12-05; GAME_DESIGN v3.1 §14.4): v2's grounded turn (look B made colder, rustier and more industrial, with no neon or lasers, and Kes as a boy), plus v2.1: Kes sheds the suit in the first two minutes, and the creatures follow the v3.1 menu; plus v2.2 (GAME_DESIGN v3.2): the five picked creatures and one key light per room (§3). Look B was locked by the owner on 2026-11-28 (style test). It replaces spec §9.1 (art bible) and §9.2 (palette tokens) by an ADR in docs/DECISIONS.md. Spec §9.3–§9.9 still apply, with the changes in §10 below.
 
@@ -21,10 +21,10 @@
 | Sky | `#04070B` zenith · `#0A131A` · `#13303A` horizon band · `#1C4048` glow band · `#091317` low | Painted sky behind everything |
 | Fog | `#0F2229` fog · `#18363F` ground fog | Aerial perspective, low fog |
 | Rock | `#14181B` dark · `#21272B` mid · `#4D5653` lit top · `#1E3330` lichen | Ground, cliffs, islands |
-| Crystal | `#0C2F31` body · `#3FE0C8` glow · `#2A7A73` edge | Kepler's crystals (cool light) |
+| Crystal | `#0C2B2D` body · `#5CCDBE` glow · `#2A6E68` edge (v2.3; v1: `#0C2F31`, `#3FE0C8`, `#2A7A73`) | Kepler's crystals: pale, dim, cool light |
 | Metal | `#383D42` hull · `#2F3439` dark metal · `#3C4248` grate | Ships, Meridian structures, catwalks |
-| Human light | `#FF9E3D` lamps · `#FF9A4A` fire | Rusted emergency beacons, old lamps, the wreck's fire: sparse, dim, often flickering. Floodlights are a pale cold white. |
-| Star | `#FFF7E4` core · `#FFC877` glow · `#FFD9A0` key light | The Heartstar and its light |
+| Human light | `#FF9E3D` lamps · `#F08A32` beacons · `#FF9A4A` fire · `#D6E2E6` floodlights | Rusted emergency beacons (each blinking on its own clock), old lamps, the wreck's fire: sparse, dim, often flickering. Floodlights are a pale cold white. |
+| Star | `#FFF7E4` core · `#E6CB9C` glow · `#EBDCC0` key light (v2.3: paler and dimmer; v1 `#FFC877`, `#FFD9A0`) | The Heartstar and its light; the rim and the shafts follow it |
 | Friendly tech | `#4FF0D8` | ORRIN's line (dim): on Kes's visor in the pod, then on his wrist cuff (v2.1); the few UI accents |
 | **Danger** | `#FF3B2E` | **Hazards only, and sparingly:** hot metal, a live-wire spark, a trap's warning lamp. Creatures have no glowing red eyes or seams (v2): they read by shape, motion and sound. The Threat highlight setting (off by default) adds a thin red rim to creatures. Nothing else may be red. |
 | Star Shards | `#FFC24A` | Hidden secrets (v2): a dim warm glow in a hiding place, turning slowly. No currency. |
@@ -187,6 +187,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 ## 12. Change log
 
+- **v2.3 (2026-12-06, Step 4d part 2):** v2 in the style tokens: a paler, dimmer Heartstar (glow, key light, rim, shafts and motes paler; glow strength 0.9), crystals paler and less saturated, a colder grade (saturation 0.74, cooler gain and lift), a colder cast on the play plane (`dark.cold`), a darker foreground; new tokens for beacons and floodlights. The Kepler slice is re-baked at the picked camera (1.3×, at 1.3 px per u): the floating island is a rock spur out of the chasm fog, the catwalk stands on a rusted steel trestle, the pylons and the catwalk's rail are at a child's scale, the rock has wet seeps and a few broad, flat puddles beside dry stone and darker grime (`mats.rock_fractured` `wet`, `grime`), and rusted amber beacons blink out of step (`BeaconField`) on lamps of dim amber glass. The backdrop's five floating islands are gone (grounded sets, §6). The gym's tile kit and the backdrop are re-baked with the same tokens.
 - **v2.2 (2026-12-05 late evening, Step 4b, owner's picks):** the working title is Huskfall; the five creatures are picked (the Stilt, Glassbloom, the Sampler, the Moored, the Winch); one key light per room, mostly cold neutral frames with small colour accents (§3).
 - **v2.1 (2026-12-05 evening, Step 4b patch, owner):** Kes sheds the helmet and outer shell in the first two minutes; for the rest of the game he is bare-headed in the suit's liner, with the neck ring, the receiver and ORRIN's line on the wrist cuff; the silhouette rule follows. Creatures follow the GAME_DESIGN v3.1 menu (the Follower, the Hands, the Nannies and the Father are cut).
 - **v2 (2026-12-05, Step 4b, owner):** the grounded turn: colder, dimmer light (a pale Heartstar, flickering floodlights, rusted beacons), wet vs dry roughness, normal maps, grime decals, worn ledge edges, drag marks; rusted brutalist concrete and steel for the *Lantern*, Meridian and the Custodians; no neon or lasers; motes only in shafts; creatures without red glows (a Threat highlight setting instead); shards are dim hidden secrets, Nebula Cores gone; Kes is a boy of about eleven in a too-big child's suit, sets at a child's scale (1 m = 74 u), oversized rooms. The style tokens, the slice and the gym change in Step 4d.

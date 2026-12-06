@@ -12,6 +12,7 @@ interface Look {
   mist: number;
   shafts: number;
   crystals: number;
+  beacons: number;
   flaring: number;
   occluders: number;
   postPasses: number;
@@ -46,7 +47,15 @@ test('High draws every depth layer, mist, shafts, crystals, occluders, the rim a
   const errors = await boot(page, { preset: 'high' });
   const p = await probe(page);
   expect(p.quality).toBe('high');
-  expect(p.look).toMatchObject({ layers: 4, mist: 5, shafts: 6, crystals: 9, occluders: 10, postPasses: 2 });
+  expect(p.look).toMatchObject({
+    layers: 4,
+    mist: 5,
+    shafts: 6,
+    crystals: 9,
+    beacons: 3,
+    occluders: 10,
+    postPasses: 2,
+  });
   expect(p.look.rim).toBe(true);
   // The Kepler slice is a rendered 2.5D set (spec §0.9), drawn over invisible collision.
   expect(p.look.set).toBe(true);

@@ -10,7 +10,7 @@ The authority is **docs/ART_BIBLE.md** (v2, the grounded look B, 2026-12-05; loo
 ## Look (Art Bible §1–§4)
 - **Overall (v2):** cold, grounded, industrial: rusted steel, poured concrete, wet rock, crystal, in the dark. Sci-fi stays, but never a space opera: no neon, no lasers, no sleek glowing ships, no arcade effects.
 - **Light (v2):** a dim, pale Heartstar from the upper left; pale, dim crystal light; flickering cold floodlights; rusted amber emergency beacons. Motes only inside shafts.
-- **Surfaces (v2):** wet (roughness 0.15–0.25) beside dry (about 0.85); normal maps; grime decals; worn light-catching edges on grabbable ledges; contact dirt and drag marks.
+- **Surfaces (v2):** wet (roughness 0.15–0.25) beside dry (about 0.85); normal maps; grime decals; worn light-catching edges on grabbable ledges; contact dirt and drag marks. `mats.rock_fractured(wet=, grime=, puddles=)`: puddles broad and flat, seeps on steep faces only, no puddles on repeating tiles (gloss on bumpy, sloped or crumbling rock reads as glitter from the 10° camera).
 - **Atmosphere:** aerial perspective (far layers fade toward the sky), ground fog, soft light shafts, sparse warm motes, bloom on emitters only, grain very fine or off.
 - **Target frame:** `docs/art/craft-pass/craft.jpg` (Step 2 v2); B1a's `docs/art/look-lock/look-B-v2.png` for everything the craft pass did not change. Check every asset against it.
 - **Rock is real and broken, never chiselled or flat-shaded** (the owner rejected that as "an animated film"): the B1a ledge (`tools/blender/lookdev/craft.py` `ledge`) in cold charcoal with `mats.rock_fractured`: a few deep fractures carved into the geometry (`FRACTURES`), with branches, running over the lip down the face; a crumbling lip with chunks missing, stains, moss; no gravel on walk tops, never a crack web.
@@ -22,7 +22,7 @@ The authority is **docs/ART_BIBLE.md** (v2, the grounded look B, 2026-12-05; loo
 
 ## Palette (Art Bible §2)
 - Sky `#04070B`→`#13303A`; fog `#0F2229`; rock `#14181B`/`#21272B`, lit tops `#4D5653`.
-- Crystal glow `#3FE0C8`; human lamps `#FF9E3D`; star key `#FFD9A0`.
+- Crystal glow `#5CCDBE`; human lamps `#FF9E3D`; rusted beacons `#F08A32`; cold floodlights `#D6E2E6`; star key `#EBDCC0` (v2.3, Step 4d).
 - Friendly tech and ORRIN `#4FF0D8` (dim); hidden shards `#FFC24A` (dim). Nebula Cores are gone.
 - **Danger `#FF3B2E` is for small hazard warnings only** (v2): creatures never glow red; the Threat highlight setting adds a red rim.
 - Kes is a boy of about eleven (owner, 2026-12-05); sets are at a child's scale (1 m = 74 u). In the pod only (the first two minutes) he wears a too-big child's pressure suit with a rounded helmet and a dim teal visor line; then he sheds the helmet and shell (v2.1, Art Bible §6). For the rest of the game: bare-headed, dark untidy hair, the suit's quilted liner a size too big (sleeves rolled and strapped), heavy boots, the steel neck ring the helmet locked onto, the pod's receiver clipped to his chest, and ORRIN's thin teal line on the wrist cuff (it flickers at story moments). Colours: the approved dusk key (`kes.py` `SCHEMES['dusk']`: graphite, warm grey, a rust accent), matte, nothing white or gold (owner, 2026-12-04). No red shirt, yellow raincoat, hood, glowing eyes or blank mask face.

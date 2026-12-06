@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import dressingJson from '../../content/dressing/test_arena.json';
 import { parseDressing } from '../../src/render/world/Dressing';
 import {
+  BEACON,
+  beaconLevel,
   BACKDROP_LAYERS,
   copiesFor,
   dollyOf,
@@ -191,5 +193,44 @@ describe('level dressing (render-only)', () => {
     });
     expect(dressing.crystals).toEqual([]);
     expect(error).toContain('crystals');
+  });
+});
+
+describe('the rusted amber beacons (Art Bible v2, Step 4d)', () => {
+  const slow = { periodS: 2, phaseS: 0, stutterEvery: 3 };
+
+  it('flash briefly, then sit at a dim idle glow until the next flash', () => {
+    expect(beaconLevel(slow, 0.1)).toBeGreaterThan(0.95);
+    expect(beaconLevel(slow, 1.0)).toBeCloseTo(BEACON.idle, 9);
+    expect(beaconLevel(slow, 2.1)).toBeGreaterThan(0.95); // the next period
+    for (let t = 0; t < 20; t += 0.01) {
+      const v = beaconLevel(slow, t);
+      expect(v).toBeGreaterThanOrEqual(BEACON.idle - 1e-9);
+      expect(v).toBeLessThanOrEqual(1 + 1e-9);
+    }
+  });
+
+  it('now and then a weaker second flash follows: a stutter, every few flashes', () => {
+    const stutterAt = BEACON.stutterDelayS + BEACON.stutterS / 2;
+    expect(beaconLevel(slow, stutterAt)).toBeGreaterThan(0.5); // flash 0 stutters
+    expect(beaconLevel(slow, 2 + stutterAt)).toBeCloseTo(BEACON.idle, 9); // flash 1 does not
+    expect(beaconLevel(slow, 6 + stutterAt)).toBeGreaterThan(0.5); // flash 3 does
+    expect(beaconLevel(slow, stutterAt)).toBeLessThan(beaconLevel(slow, BEACON.flashS / 2));
+  });
+
+  it('two beacons with their own clocks are not in step', () => {
+    const other = { periodS: 2.37, phaseS: 0.9, stutterEvery: 4 };
+    let together = 0;
+    let flashes = 0;
+    for (let t = 0; t < 60; t += 0.02) {
+      const a = beaconLevel(slow, t) > 0.5;
+      const b = beaconLevel(other, t) > 0.5;
+      if (a) flashes += 1;
+      if (a && b) together += 1;
+    }
+    expect(flashes).toBeGreaterThan(0);
+    expect(together / flashes).toBeLessThan(0.2);
+    expect(BEACON.minPeriodS).toBeGreaterThan(1);
+    expect(BEACON.steady).toBeGreaterThan(BEACON.idle);
   });
 });

@@ -53,6 +53,8 @@ export interface SimProbe {
     readonly mist: number;
     readonly shafts: number;
     readonly crystals: number;
+    /** Rusted amber beacons blinking on the set (Step 4d). */
+    readonly beacons: number;
     readonly flaring: number;
     readonly occluders: number;
     readonly postPasses: number;
