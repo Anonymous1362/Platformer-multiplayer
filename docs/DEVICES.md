@@ -15,7 +15,7 @@ minutes (run, jump, shoot, jetpack), then send a screenshot of the overlay (FPS 
 Also check: two and three fingers at once (move + jump + shoot), lifting one finger keeps the others' actions, and a
 Bluetooth controller if you have one.
 
-## Step 4e phone test: controls (owner, pending)
+## Step 4e phone test: controls (owner; waits for part 2, `docs/CONTROLS_PLAN.md`, which changes the gestures)
 
 Install the debug APK from the Step 4e pull request's CI run (or open the web build on the phone), hold the phone in
 landscape, and play the gym. Gestures are the default: nothing on screen but the pause icon.
