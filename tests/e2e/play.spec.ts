@@ -259,10 +259,14 @@ test.describe('touch Gestures (the default, Step 4e)', () => {
       .poll(async () => (await probe(page)).players[0]?.x ?? 0, { timeout: 10_000 })
       .toBeGreaterThan(x0 + 40);
 
-    // The right thumb swipes up and stays down: a jump, then Up held.
-    await send('touchStart', [run, { ...act, id: 2 }]);
-    await send('touchMove', [run, { x: act.x, y: act.y - 20, id: 2 }]);
-    await send('touchMove', [run, { x: act.x, y: act.y - 45, id: 2 }]);
+    // The right thumb swipes up and stays down: a jump, then Up held. A real swipe takes about 0.1 s, so
+    // the events go out together: awaited one by one, each waits for a frame, and on a slow CI runner the
+    // finger would rest long enough to read as a hold (0.22 s) or to be ignored (0.6 s).
+    await Promise.all([
+      send('touchStart', [run, { ...act, id: 2 }]),
+      send('touchMove', [run, { x: act.x, y: act.y - 20, id: 2 }]),
+      send('touchMove', [run, { x: act.x, y: act.y - 45, id: 2 }]),
+    ]);
     await expect.poll(async () => (await probe(page)).lastFrame.moveY).toBe(-1);
     await expect.poll(async () => (await probe(page)).players[0]?.grounded, { timeout: 10_000 }).toBe(false);
     await send('touchEnd', []);

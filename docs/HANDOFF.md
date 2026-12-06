@@ -54,6 +54,7 @@ Gotchas learned in Step 4e:
 - The crouch toggle flips inside `nextFrame()`; check `crouchToggled` after it.
 - The gym's catwalk (x 72–77) drops into a deadly 9-tile pit: dropping through it kills Kes (expected).
 - Settings seeded in e2e tests go through `localStorage['cd.settings']` in an init script (per-field parsing fills the rest); Gestures are the default, so tests that drive on-screen buttons seed `touchMode: 'buttons'`.
+- CDP touch moves wait for a frame: each `Input.dispatchTouchEvent` returns only after the next frame, so a test that awaits a swipe's events one by one stretches the swipe on a slow runner past the hold (0.22 s) or give-up (0.6 s) time. Send a swipe's events together (`Promise.all`). PR #17's first CI run failed this way; `Emulation.setCPUThrottlingRate` 25 reproduces it locally.
 
 What Step 4d part 2 added (2026-12-06):
 
