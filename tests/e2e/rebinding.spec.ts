@@ -69,7 +69,7 @@ test('a conflict is flagged on both actions; Esc cancels a capture; Reset to def
   await slot(page, 'key:gadget:1').click();
   await page.keyboard.press('Space');
   await expect(page.locator('[data-conflict="gadget"]')).toContainText('Jump');
-  await expect(page.locator('[data-conflict="jump"]')).toContainText('Gadget');
+  await expect(page.locator('[data-conflict="jump"]')).toContainText('Grab');
   // Esc while capturing cancels that capture only.
   await slot(page, 'key:walk:1').click();
   await page.keyboard.press('Escape');

@@ -2,6 +2,7 @@ import { Button } from '../core/InputTypes';
 import { applyStick, DEFAULT_STICK_TUNING, type StickTuning } from './StickMath';
 import type { InputSource, SourceSample } from './InputRouter';
 import { MENU_STICK, MenuIntentQueue, type MenuIntent } from './MenuNav';
+import { LOCAL_BUTTONS, LocalButton, styledMoveX, type ControlStyle } from './ControlStyle';
 import {
   DEFAULT_PAD_BY_FAMILY,
   PAD_ACTIONS,
@@ -43,6 +44,8 @@ export const PadButton = {
 const ACTION_BITS: Readonly<Record<Exclude<PadAction, 'pause'>, number>> = {
   jump: Button.Jump,
   gadget: Button.Gadget,
+  run: LocalButton.Run,
+  crouch: LocalButton.Crouch,
 };
 
 /** Standard mapping has 17 buttons (0–16); the Guide button (16) is never bound. */
@@ -76,7 +79,9 @@ function isDown(pad: GamepadLike, index: number): boolean {
  * Gamepads through the Gamepad API (spec 14.4), polled once per frame. Every connected pad counts
  * (hot-plug included); a pad that reports a non-standard mapping is read with the standard indexes
  * (calibration arrives in Pass 6C). After `releaseAll`, buttons still physically held are ignored until
- * they are released, so a refocus never fires a press nobody made.
+ * they are released, so a refocus never fires a press nobody made. The control style (GAME_DESIGN §3.2):
+ * Standard walks or runs by the stick's distance; Extended walks unless RT is held, and B toggles the
+ * crouch (the router keeps the toggle).
  */
 export class GamepadControls implements InputSource {
   readonly kind = 'gamepad';
@@ -102,9 +107,15 @@ export class GamepadControls implements InputSource {
   private readonly rawPrev = new Map<number, boolean[]>();
   private capture: ((button: number, family: PadFamily) => void) | null = null;
   private polls = 0;
+  private style: ControlStyle = 'standard';
 
   constructor(tuning: StickTuning = DEFAULT_STICK_TUNING) {
     this.tuning = tuning;
+  }
+
+  /** Standard or Extended (Settings → Controls → Control style). */
+  setStyle(style: ControlStyle): void {
+    this.style = style;
   }
 
   /** Deadzone, saturation, and curve from Settings (spec 14.3). */
@@ -219,6 +230,8 @@ export class GamepadControls implements InputSource {
 
     this.pollMenu(menuRaw, stickX, stickY);
 
+    // Run and Crouch belong to Extended; in Standard they do nothing.
+    if (this.style === 'standard') held &= ~LOCAL_BUTTONS;
     // Buttons held through a reset stay ignored until released.
     this.suppressed &= held;
     const effective = held & ~this.suppressed;
@@ -228,7 +241,7 @@ export class GamepadControls implements InputSource {
     this.held = effective;
     if (pause && !this.pauseHeld) this.pauses += 1;
     this.pauseHeld = pause;
-    this.moveX = best.x;
+    this.moveX = styledMoveX(this.style, best.x, (effective & LocalButton.Run) !== 0);
     this.moveY = best.y;
   }
 

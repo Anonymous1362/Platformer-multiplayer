@@ -279,8 +279,34 @@ function ControlsTab(props: {
   const t = useT();
   const { s, store } = props;
   const c = s.controls;
+  const gestures = c.touchMode === 'gestures';
   return (
     <>
+      <Row label={t('settings.controls.style')} hint={t('settings.controls.styleHint')}>
+        <Segmented
+          label={t('settings.controls.style')}
+          value={c.style}
+          onChange={(v) => store.set('controls', 'style', v)}
+          options={choice([
+            ['standard', t('settings.controls.standard')],
+            ['extended', t('settings.controls.extended')],
+          ])}
+        />
+      </Row>
+      <Row
+        label={t('settings.controls.touchMode')}
+        hint={t(gestures ? 'settings.controls.gesturesHint' : 'settings.controls.buttonsHint')}
+      >
+        <Segmented
+          label={t('settings.controls.touchMode')}
+          value={c.touchMode}
+          onChange={(v) => store.set('controls', 'touchMode', v)}
+          options={choice([
+            ['gestures', t('settings.controls.gestures')],
+            ['buttons', t('settings.controls.buttons')],
+          ])}
+        />
+      </Row>
       <Row label={t('settings.controls.layoutPreset')} hint={t('settings.controls.layoutPresetHint')}>
         <Segmented
           label={t('settings.controls.layoutPreset')}
@@ -293,50 +319,55 @@ function ControlsTab(props: {
           ])}
         />
       </Row>
-      <Row label={t('settings.controls.editLayout')} hint={t('settings.controls.editLayoutHint')}>
-        <Button
-          data-action="edit-layout"
-          disabled={!props.onEditLayout}
-          onClick={() => {
-            props.onEditLayout?.();
-          }}
-        >
-          {t('settings.controls.editLayout')}
-        </Button>
-      </Row>
-      <Row label={t('settings.controls.stickType')}>
-        <Segmented
-          label={t('settings.controls.stickType')}
-          value={c.stickType}
-          onChange={(v) => store.set('controls', 'stickType', v)}
-          options={choice([
-            ['floating', t('settings.controls.floating')],
-            ['fixed', t('settings.controls.fixed')],
-          ])}
-        />
-      </Row>
-      <Row label={t('settings.controls.buttonSize')} wide>
-        <Slider
-          label={t('settings.controls.buttonSize')}
-          value={c.buttonSize}
-          min={75}
-          max={150}
-          step={5}
-          format={(v) => `${String(v)}%`}
-          onChange={(v) => store.set('controls', 'buttonSize', v)}
-        />
-      </Row>
-      <Row label={t('settings.controls.buttonOpacity')} wide>
-        <Slider
-          label={t('settings.controls.buttonOpacity')}
-          value={c.buttonOpacity}
-          min={30}
-          max={100}
-          step={5}
-          format={(v) => `${String(v)}%`}
-          onChange={(v) => store.set('controls', 'buttonOpacity', v)}
-        />
-      </Row>
+      {/* The rest of the touch rows only matter with buttons on screen. */}
+      {!gestures && (
+        <>
+          <Row label={t('settings.controls.editLayout')} hint={t('settings.controls.editLayoutHint')}>
+            <Button
+              data-action="edit-layout"
+              disabled={!props.onEditLayout}
+              onClick={() => {
+                props.onEditLayout?.();
+              }}
+            >
+              {t('settings.controls.editLayout')}
+            </Button>
+          </Row>
+          <Row label={t('settings.controls.stickType')}>
+            <Segmented
+              label={t('settings.controls.stickType')}
+              value={c.stickType}
+              onChange={(v) => store.set('controls', 'stickType', v)}
+              options={choice([
+                ['floating', t('settings.controls.floating')],
+                ['fixed', t('settings.controls.fixed')],
+              ])}
+            />
+          </Row>
+          <Row label={t('settings.controls.buttonSize')} wide>
+            <Slider
+              label={t('settings.controls.buttonSize')}
+              value={c.buttonSize}
+              min={75}
+              max={150}
+              step={5}
+              format={(v) => `${String(v)}%`}
+              onChange={(v) => store.set('controls', 'buttonSize', v)}
+            />
+          </Row>
+          <Row label={t('settings.controls.buttonOpacity')} wide>
+            <Slider
+              label={t('settings.controls.buttonOpacity')}
+              value={c.buttonOpacity}
+              min={30}
+              max={100}
+              step={5}
+              format={(v) => `${String(v)}%`}
+              onChange={(v) => store.set('controls', 'buttonOpacity', v)}
+            />
+          </Row>
+        </>
+      )}
       <Row label={t('settings.controls.deadzone')} wide>
         <Slider
           label={t('settings.controls.deadzone')}

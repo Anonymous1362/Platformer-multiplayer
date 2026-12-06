@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Pass 2B-4 (spec 8.8): touch presets and the layout editor. "Edited layouts survive restarts":
  * drag a control, save, reload the page, and it is still there; Reset to preset brings it back.
+ * Step 4e (GAME_DESIGN §3.2): Gestures are the default touch mode; the editor belongs to Buttons, so the
+ * editor tests start in Buttons.
  */
 
 test.use({ hasTouch: true, viewport: { width: 844, height: 390 } });
@@ -24,7 +26,17 @@ async function buttons(page: Page): Promise<Button[]> {
 const find = async (page: Page, role: string): Promise<Button | undefined> =>
   (await buttons(page)).find((b) => b.role === role);
 
-async function boot(page: Page): Promise<void> {
+async function boot(page: Page, touchMode: 'gestures' | 'buttons' = 'buttons'): Promise<void> {
+  if (touchMode === 'buttons') {
+    await page.addInitScript(() => {
+      if (localStorage.getItem('cd.settings') === null) {
+        localStorage.setItem(
+          'cd.settings',
+          JSON.stringify({ version: 1, controls: { touchMode: 'buttons' } }),
+        );
+      }
+    });
+  }
   await page.goto('/?test=1&level=test_arena');
   await page.waitForSelector('#game-root[data-ready="true"]');
   await expect
@@ -100,7 +112,7 @@ test('resize a control; arrow keys nudge it; Esc cancels without saving; axe pas
   await gear.focus();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
-  const size = page.getByRole('slider', { name: 'Gear size' });
+  const size = page.getByRole('slider', { name: 'Grab size' });
   await size.focus();
   await page.keyboard.press('End');
   await expect(size).toHaveValue('150');
@@ -119,7 +131,7 @@ test('resize a control; arrow keys nudge it; Esc cancels without saving; axe pas
   expect(await page.evaluate(() => window.__CD_TEST__?.sim()?.paused)).toBe(true);
 });
 
-test('presets: Left-handed mirrors the controls; Simple shows Jump alone', async ({ page }) => {
+test('presets: Left-handed mirrors the controls; Simple hides Grab', async ({ page }) => {
   await boot(page);
   await openControls(page);
   await page.getByRole('radio', { name: 'Left-handed' }).click();
@@ -127,4 +139,24 @@ test('presets: Left-handed mirrors the controls; Simple shows Jump alone', async
   await page.getByRole('radio', { name: 'Simple' }).click();
   expect(await find(page, 'jump')).toBeDefined();
   expect(await find(page, 'gadget')).toBeUndefined();
+});
+
+test('Gestures by default (only pause on screen); Buttons shows Jump and Grab; Extended adds Run and Crouch', async ({
+  page,
+}) => {
+  await boot(page, 'gestures');
+  const roles = async (): Promise<string[]> => (await buttons(page)).map((b) => b.role).sort();
+  expect(await roles()).toEqual(['pause']);
+  await expect(page.locator('[data-role="touch-controls"] [data-control="jump"]')).toHaveCount(0);
+  await openControls(page);
+  // The editor and the button rows only show with buttons on screen.
+  await expect(page.locator('[data-action="edit-layout"]')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Buttons' }).click();
+  await expect(page.locator('[data-action="edit-layout"]')).toBeVisible();
+  expect(await roles()).toEqual(['gadget', 'jump', 'pause']);
+  await page.getByRole('radio', { name: 'Extended' }).click();
+  expect(await roles()).toEqual(['crouch', 'gadget', 'jump', 'pause', 'run']);
+  await page.locator('[data-action="edit-layout"]').click();
+  await expect(page.locator('[data-screen="layout-editor"] [data-control="run"]')).toBeVisible();
+  await expect(page.locator('[data-screen="layout-editor"] [data-control="crouch"]')).toBeVisible();
 });

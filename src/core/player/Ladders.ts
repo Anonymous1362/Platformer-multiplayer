@@ -46,6 +46,22 @@ function grab(player: PlayerState, col: number, ctx: PlayerContext): void {
   ctx.events.push({ type: 'grabbed', playerId: player.id, tick: ctx.tick, kind: 'ladder' });
 }
 
+/**
+ * Whether Up (a ladder in front) or Down (a ladder below the feet) would grab a ladder from where the body
+ * stands, as `enterLadderFromGround` decides it (without the room check). Reads only: for input hints.
+ */
+export function ladderReach(
+  player: Pick<PlayerState, 'x' | 'y'>,
+  level: Level,
+): { up: boolean; down: boolean } {
+  const col = ladderColumn(level, player.x);
+  if (col === null) return { up: false, down: false };
+  return {
+    up: isClimb(level, col, Math.floor((player.y - EPS) / TILE)),
+    down: isClimb(level, col, Math.floor((player.y + EPS) / TILE)),
+  };
+}
+
 /** On the ground: Up in front of a ladder, or Down on top of one. */
 export function enterLadderFromGround(player: PlayerState, intent: Intent, ctx: PlayerContext): boolean {
   if (player.grabLockTicks > 0 || (!intent.up && !intent.down)) return false;

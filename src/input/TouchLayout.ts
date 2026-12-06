@@ -1,12 +1,25 @@
+import type { ControlStyle } from './ControlStyle';
+
 /**
- * Touch control layout (spec section 8.8), in CSS px relative to the game canvas. Button positions are
- * offsets of the center from the bottom-right corner (the canvas already sits inside the safe area).
- * Recomputed on every resize; nothing caches startup coordinates (spec 14.2).
+ * Touch control layout (spec section 8.8, GAME_DESIGN §3.2), in CSS px relative to the game canvas.
+ * Button positions are offsets of the center from the bottom-right corner (the canvas already sits
+ * inside the safe area). Recomputed on every resize; nothing caches startup coordinates (spec 14.2).
+ *
+ * Two touch modes (Step 4e): **Gestures** (the default) has no buttons on screen but the pause icon: the
+ * left half moves (a floating stick wherever the thumb lands) and the right half reads swipes and holds
+ * (`TouchGestures`). **Buttons** has the stick, Jump and Grab, plus Run and Crouch in the Extended style.
+ * Left-handed mirrors both.
  */
 
-/** Shoot, Roll (`dash`) and Parry went with the fighting (Step 4c); Step 4e redoes touch (GAME_DESIGN §3.2). */
-export type TouchControlRole = 'move' | 'jump' | 'gadget';
-export type TouchButtonRole = Exclude<TouchControlRole, 'move'>;
+export type TouchMode = 'gestures' | 'buttons';
+export const TOUCH_MODES: readonly TouchMode[] = ['gestures', 'buttons'];
+
+/**
+ * `move` is the stick finger, `action` the gesture finger; the rest are buttons. The `gadget` id is the
+ * Grab button (saved layouts keep the id).
+ */
+export type TouchControlRole = 'move' | 'action' | 'jump' | 'gadget' | 'run' | 'crouch';
+export type TouchButtonRole = Exclude<TouchControlRole, 'move' | 'action'>;
 export type TouchHit = TouchControlRole | 'pause';
 
 export interface ButtonSpec {
@@ -15,12 +28,16 @@ export interface ButtonSpec {
   /** Center offset from the bottom-right corner: x left (negative), y up (positive). */
   readonly dx: number;
   readonly dy: number;
+  /** Shown in the Extended style only. */
+  readonly extended?: true;
 }
 
-/** Classic preset (spec 8.8, baseline values). */
+/** Classic preset (spec 8.8 baseline values; Run and Crouch take the old Dash and Parry spots). */
 export const CLASSIC_BUTTONS: readonly ButtonSpec[] = [
   { role: 'jump', diameter: 84, dx: -88, dy: 88 },
   { role: 'gadget', diameter: 64, dx: -196, dy: 80 },
+  { role: 'run', diameter: 64, dx: -84, dy: 196, extended: true },
+  { role: 'crouch', diameter: 64, dx: -192, dy: 180, extended: true },
 ];
 
 export const TOUCH_METRICS = {
@@ -45,17 +62,23 @@ export interface PlacedButton {
   readonly hitRadius: number;
 }
 
+export interface Zone {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
 export interface TouchLayout {
+  readonly mode: TouchMode;
   readonly width: number;
   readonly height: number;
   readonly buttons: readonly PlacedButton[];
   readonly floatingStick: boolean;
-  readonly stickZone: {
-    readonly left: number;
-    readonly top: number;
-    readonly right: number;
-    readonly bottom: number;
-  };
+  /** Where a floating stick can start (Gestures: the whole move half). */
+  readonly stickZone: Zone;
+  /** Gestures: the half that reads swipes and holds (empty in Buttons). */
+  readonly actionZone: Zone;
   readonly fixedStick: { readonly cx: number; readonly cy: number };
 }
 
@@ -79,6 +102,10 @@ export interface CustomLayout {
 }
 
 export interface LayoutOptions {
+  /** Default Buttons, so the editor and the Pass 2B callers keep their layout. */
+  readonly mode?: TouchMode;
+  /** Extended adds Run and Crouch to the Buttons layout. */
+  readonly style?: ControlStyle;
   readonly preset?: LayoutPreset;
   readonly floatingStick?: boolean;
   /** Settings → Button size (0.75–1.5), multiplied with each control's own size. */
@@ -91,9 +118,14 @@ export const MAX_CONTROL_SCALE = 1.5;
 
 const clampScale = (s: number): number => Math.min(MAX_CONTROL_SCALE, Math.max(MIN_CONTROL_SCALE, s));
 
-/** The buttons of a preset: Simple shows Jump alone; Left-handed uses the Classic set, mirrored. */
-export function presetButtons(preset: LayoutPreset): readonly ButtonSpec[] {
-  return preset === 'simple' ? CLASSIC_BUTTONS.filter((b) => b.role === 'jump') : CLASSIC_BUTTONS;
+/**
+ * The buttons of a preset and style: Simple hides Grab; Left-handed uses the Classic set, mirrored; Run
+ * and Crouch only in Extended.
+ */
+export function presetButtons(preset: LayoutPreset, style: ControlStyle = 'standard'): readonly ButtonSpec[] {
+  return CLASSIC_BUTTONS.filter(
+    (b) => (style === 'extended' || b.extended !== true) && !(preset === 'simple' && b.role === 'gadget'),
+  );
 }
 
 /** Buttons sit on the right, the stick on the left; Left-handed mirrors both. */
@@ -107,12 +139,14 @@ export function buttonsOnLeft(preset: LayoutPreset): boolean {
  */
 export function buildLayout(width: number, height: number, options: LayoutOptions = {}): TouchLayout {
   const m = TOUCH_METRICS;
+  const mode = options.mode ?? 'buttons';
   const preset = options.preset ?? 'classic';
   const left = buttonsOnLeft(preset);
   const global = clampScale(options.buttonScale ?? 1);
   const custom = options.custom ?? null;
   const fromSide = (x: number): number => (left ? x : width - x);
-  const buttons: PlacedButton[] = presetButtons(preset).map((b) => {
+  const specs = mode === 'gestures' ? [] : presetButtons(preset, options.style ?? 'standard');
+  const buttons: PlacedButton[] = specs.map((b) => {
     const o = custom?.buttons[b.role];
     const scale = Math.min(MAX_CONTROL_SCALE * MAX_CONTROL_SCALE, global * (o ? clampScale(o.scale) : 1));
     const radius = (b.diameter * scale) / 2;
@@ -136,8 +170,24 @@ export function buildLayout(width: number, height: number, options: LayoutOption
   });
   const stick = custom?.stick ?? { x: m.fixedStickOffsetPx, y: m.fixedStickOffsetPx };
   const stickSide = (x: number): number => (left ? width - x : x);
+  const half = width / 2;
+  if (mode === 'gestures') {
+    const leftHalf: Zone = { left: 0, top: 0, right: half, bottom: height };
+    const rightHalf: Zone = { left: half, top: 0, right: width, bottom: height };
+    return {
+      mode,
+      width,
+      height,
+      buttons,
+      floatingStick: true,
+      stickZone: left ? rightHalf : leftHalf,
+      actionZone: left ? leftHalf : rightHalf,
+      fixedStick: { cx: stickSide(m.fixedStickOffsetPx), cy: height - m.fixedStickOffsetPx },
+    };
+  }
   const zoneW = width * m.stickZoneWidth;
   return {
+    mode,
     width,
     height,
     buttons,
@@ -148,6 +198,7 @@ export function buildLayout(width: number, height: number, options: LayoutOption
       right: left ? width : zoneW,
       bottom: height,
     },
+    actionZone: { left: 0, top: 0, right: 0, bottom: 0 },
     fixedStick: {
       cx: Math.min(width - m.stickBaseRadiusPx, Math.max(m.stickBaseRadiusPx, stickSide(stick.x))),
       cy: Math.min(height - m.stickBaseRadiusPx, Math.max(m.stickBaseRadiusPx, height - stick.y)),
@@ -155,7 +206,7 @@ export function buildLayout(width: number, height: number, options: LayoutOption
   };
 }
 
-/** The Classic preset with no edits (kept for callers and tests from Pass 1D). */
+/** The Classic preset with no edits in Buttons mode (kept for callers and tests from Pass 1D). */
 export function classicLayout(
   width: number,
   height: number,
@@ -191,6 +242,9 @@ export function layoutProfile(width: number, height: number): string {
  * Which control a touch starting at (x, y) belongs to. Overlapping hit areas are split down the
  * middle: the nearest center wins, so one press never triggers two buttons.
  */
+const inZone = (z: Zone, x: number, y: number): boolean =>
+  x >= z.left && x <= z.right && y >= z.top && y <= z.bottom;
+
 export function hitTest(layout: TouchLayout, x: number, y: number): TouchHit | null {
   let best: PlacedButton | null = null;
   let bestDist = Number.POSITIVE_INFINITY;
@@ -202,11 +256,11 @@ export function hitTest(layout: TouchLayout, x: number, y: number): TouchHit | n
     }
   }
   if (best) return best.role;
-  if (layout.floatingStick) {
-    const z = layout.stickZone;
-    if (x >= z.left && x <= z.right && y >= z.top && y <= z.bottom) return 'move';
-    return null;
+  if (layout.mode === 'gestures') {
+    if (inZone(layout.stickZone, x, y)) return 'move';
+    return inZone(layout.actionZone, x, y) ? 'action' : null;
   }
+  if (layout.floatingStick) return inZone(layout.stickZone, x, y) ? 'move' : null;
   const reach = TOUCH_METRICS.stickBaseRadiusPx + TOUCH_METRICS.hitSlopPx;
   return Math.hypot(x - layout.fixedStick.cx, y - layout.fixedStick.cy) <= reach ? 'move' : null;
 }

@@ -6,6 +6,8 @@ import { DEFAULT_SEMANTIC, UiTokens, type SemanticColors } from '../theme/ThemeP
 const LABEL_KEYS: Readonly<Record<Exclude<PlacedButton['role'], 'pause'>, string>> = {
   jump: 'touch.jump',
   gadget: 'touch.gadget',
+  run: 'touch.run',
+  crouch: 'touch.crouch',
 };
 
 function labelFor(role: PlacedButton['role'], t: (key: string) => string): string {
@@ -30,7 +32,9 @@ function circle(diameter: number): HTMLDivElement {
 /**
  * On-screen touch controls (spec section 8.8), drawn as a DOM layer over the canvas with
  * `pointer-events: none`, so every touch still lands on the canvas, where `TouchControls` owns it.
- * Pressed buttons scale to 0.93 and glow. Shown on touch devices, or after the first touch.
+ * Pressed buttons scale to 0.93 and glow; so do Run while locked and Crouch while toggled. Shown on touch
+ * devices, or after the first touch. In Gestures mode only the pause icon shows, and the stick only
+ * while the move thumb is down.
  */
 export class TouchControlView {
   private readonly root: HTMLDivElement;
@@ -107,7 +111,8 @@ export class TouchControlView {
 
   private rebuildButtons(): void {
     const layout = this.controls.currentLayout;
-    const key = `${String(layout.width)}x${String(layout.height)}:${layout.buttons.map((b) => b.radius).join(',')}`;
+    const placed = layout.buttons.map((b) => `${b.role}@${String(b.cx)},${String(b.cy)},${String(b.radius)}`);
+    const key = `${String(layout.width)}x${String(layout.height)}:${placed.join(';')}`;
     if (key === this.layoutKey) return;
     this.layoutKey = key;
     for (const el of this.buttons.values()) el.remove();
@@ -138,13 +143,13 @@ export class TouchControlView {
     }
   }
 
-  /** Called once per rendered frame. */
-  update(): void {
+  /** Called once per rendered frame; `crouchToggled` lights the Crouch button (Extended). */
+  update(crouchToggled = false): void {
     if (!this.visible) return;
     this.rebuildButtons();
     const view = this.controls.view();
     for (const [role, el] of this.buttons) {
-      const pressed = role !== 'pause' && view.held.has(role);
+      const pressed = role !== 'pause' && (view.held.has(role) || (role === 'crouch' && crouchToggled));
       if (this.pressedState.get(role) === pressed) continue; // write styles only on change
       this.pressedState.set(role, pressed);
       el.style.transform = pressed ? 'scale(0.93)' : 'scale(1)';
@@ -154,12 +159,14 @@ export class TouchControlView {
     const layout = this.controls.currentLayout;
     const origin = view.stickOrigin ?? { x: layout.fixedStick.cx, y: layout.fixedStick.cy };
     const knob = view.stickKnob ?? origin;
+    // Gestures: no stick on screen until the move thumb lands.
+    const idle = layout.mode === 'gestures' ? '0' : '0.45';
     this.stickBase.style.left = `${String(origin.x)}px`;
     this.stickBase.style.top = `${String(origin.y)}px`;
-    this.stickBase.style.opacity = view.stickOrigin ? '1' : '0.45';
+    this.stickBase.style.opacity = view.stickOrigin ? '1' : idle;
     this.stickKnob.style.left = `${String(knob.x)}px`;
     this.stickKnob.style.top = `${String(knob.y)}px`;
-    this.stickKnob.style.opacity = view.stickOrigin ? '1' : '0.45';
+    this.stickKnob.style.opacity = view.stickOrigin ? '1' : idle;
   }
 
   destroy(): void {

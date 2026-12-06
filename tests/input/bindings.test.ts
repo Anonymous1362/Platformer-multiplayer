@@ -52,7 +52,12 @@ describe('binding model', () => {
     expect(DEFAULT_KEYS.jump).toEqual(['Space', 'KeyZ']);
     expect(DEFAULT_KEYS.pause).toEqual(['Escape', 'KeyP']);
     expect(DEFAULT_PAD.jump).toEqual([PadButton.South, null]);
-    expect(DEFAULT_PAD.gadget).toEqual([PadButton.North, null]);
+    // GAME_DESIGN §3.2 (Step 4e): X grabs; RT runs and B toggles the crouch in the Extended style.
+    expect(DEFAULT_PAD.gadget).toEqual([PadButton.West, null]);
+    expect(DEFAULT_PAD.run).toEqual([PadButton.RightTrigger, null]);
+    expect(DEFAULT_PAD.crouch).toEqual([PadButton.East, null]);
+    expect(DEFAULT_KEYS.run).toEqual(['ShiftLeft', null]);
+    expect(DEFAULT_KEYS.crouch).toEqual(['KeyC', null]);
     expect(conflicts(DEFAULT_KEYS).size).toBe(0);
     expect(conflicts(DEFAULT_PAD).size).toBe(0);
   });
@@ -173,7 +178,7 @@ describe('bindings store', () => {
     a.setPad('playstation', 'gadget', 1, PadButton.LeftBumper);
     const b = new BindingsStore(storage);
     expect(b.get().keyboard.jump).toEqual(['KeyJ', 'KeyZ']);
-    expect(b.get().pads.playstation.gadget).toEqual([PadButton.North, PadButton.LeftBumper]);
+    expect(b.get().pads.playstation.gadget).toEqual([PadButton.West, PadButton.LeftBumper]);
     expect(b.get().pads.xbox.gadget).toEqual(DEFAULT_PAD.gadget);
     b.resetKeyboard();
     expect(new BindingsStore(storage).get().keyboard).toEqual(DEFAULT_KEYS);

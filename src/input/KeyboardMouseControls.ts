@@ -1,18 +1,23 @@
 import { Button } from '../core/InputTypes';
 import { DEFAULT_KEYS, KEY_ACTIONS, normalizeCode, type KeyAction, type KeyBindings } from './Bindings';
+import { LOCAL_BUTTONS, LocalButton, styledMoveX, WALK_DEFLECTION, type ControlStyle } from './ControlStyle';
 import type { InputSource, SourceSample } from './InputRouter';
 import { MenuIntentQueue, menuIntentForKey } from './MenuNav';
 
 /**
- * Keyboard (spec sections 8.9 and 14.4); the mouse no longer plays (no aiming or shooting since Step 4c). Both keyboard columns work at the same time. Only
- * physical down/up changes state: OS key repeat is ignored, so a key cleared by a blur stays released
- * until it is pressed again. Bindings are rebindable (`setBindings`, spec 8.13).
+ * Keyboard (spec sections 8.9 and 14.4); the mouse no longer plays (no aiming or shooting since Step 4c).
+ * Both keyboard columns work at the same time. Only physical down/up changes state: OS key repeat is
+ * ignored, so a key cleared by a blur stays released until it is pressed again. Bindings are rebindable
+ * (`setBindings`, spec 8.13). The control style (GAME_DESIGN §3.2): Standard runs unless Walk is held;
+ * Extended walks unless Run is held, and Crouch toggles (the router keeps the toggle).
  */
 export type { KeyAction } from './Bindings';
 
 const ACTION_BITS: Partial<Readonly<Record<KeyAction, number>>> = {
   jump: Button.Jump,
   gadget: Button.Gadget,
+  run: LocalButton.Run,
+  crouch: LocalButton.Crouch,
 };
 
 export class KeyboardMouseControls implements InputSource {
@@ -25,9 +30,15 @@ export class KeyboardMouseControls implements InputSource {
   private latched = 0;
   private pauses = 0;
   private lastUseMs = Number.NEGATIVE_INFINITY;
+  private style: ControlStyle = 'standard';
 
   constructor(bindings: KeyBindings = DEFAULT_KEYS) {
     this.setBindings(bindings);
+  }
+
+  /** Standard or Extended (Settings → Controls → Control style). */
+  setStyle(style: ControlStyle): void {
+    this.style = style;
   }
 
   /** Rebinding (Settings → Controls → Rebind) applies at once; held keys are released. */
@@ -80,13 +91,17 @@ export class KeyboardMouseControls implements InputSource {
   }
 
   sample(): SourceSample {
+    // Run and Crouch belong to Extended; in Standard they do nothing.
+    const mask = this.style === 'extended' ? ~0 : ~LOCAL_BUTTONS;
     let held = 0;
     for (const code of this.down) {
       for (const action of this.codeToActions.get(code) ?? []) held |= ACTION_BITS[action] ?? 0;
     }
-    // Holding Walk moves at half deflection, which the simulation reads as walking (GAME_DESIGN §3.2).
-    const pace = this.isActionDown('walk') ? 0.5 : 1;
-    let x = ((this.isActionDown('right') ? 1 : 0) - (this.isActionDown('left') ? 1 : 0)) * pace;
+    held &= mask;
+    // Holding Walk moves at the walk deflection, which the simulation reads as walking (GAME_DESIGN §3.2).
+    const pace = this.style === 'standard' && this.isActionDown('walk') ? WALK_DEFLECTION : 1;
+    const raw = ((this.isActionDown('right') ? 1 : 0) - (this.isActionDown('left') ? 1 : 0)) * pace;
+    let x = styledMoveX(this.style, raw, (held & LocalButton.Run) !== 0);
     let y = (this.isActionDown('down') ? 1 : 0) - (this.isActionDown('up') ? 1 : 0);
     const length = Math.hypot(x, y);
     if (length > 1) {
@@ -94,7 +109,7 @@ export class KeyboardMouseControls implements InputSource {
       x /= length;
       y /= length;
     }
-    return { moveX: x, moveY: y, held, latched: this.latched, lastUseMs: this.lastUseMs };
+    return { moveX: x, moveY: y, held, latched: this.latched & mask, lastUseMs: this.lastUseMs };
   }
 
   consumeLatched(): void {

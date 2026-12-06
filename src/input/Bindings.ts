@@ -4,11 +4,26 @@
  * Pure data and helpers; the adapters apply them and the settings layer stores them.
  */
 
-export const KEY_ACTIONS = ['left', 'right', 'up', 'down', 'walk', 'jump', 'gadget', 'pause'] as const;
+/**
+ * `walk` works in the Standard style only, `run` and `crouch` in Extended only (GAME_DESIGN §3.2). The
+ * `gadget` id is Grab (grab, carry, use); the id stays so saved bindings and layouts keep working.
+ */
+export const KEY_ACTIONS = [
+  'left',
+  'right',
+  'up',
+  'down',
+  'walk',
+  'run',
+  'crouch',
+  'jump',
+  'gadget',
+  'pause',
+] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 
 /** Shoot, Roll (id `dash`) and Parry went with the fighting (Step 4c); saved bindings for them are dropped. */
-export const PAD_ACTIONS = ['jump', 'gadget', 'pause'] as const;
+export const PAD_ACTIONS = ['run', 'crouch', 'jump', 'gadget', 'pause'] as const;
 export type PadAction = (typeof PAD_ACTIONS)[number];
 
 export const PAD_FAMILIES = ['xbox', 'playstation', 'nintendo', 'generic'] as const;
@@ -27,15 +42,24 @@ export const DEFAULT_KEYS: KeyBindings = {
   down: ['KeyS', 'ArrowDown'],
   // GAME_DESIGN §3.2 asks for Alt, which is left to the browser (spec 8.13): Q instead (DECISIONS).
   walk: ['KeyQ', null],
+  // Extended (Step 4e). GAME_DESIGN §3.2 also names Ctrl for Crouch, which is left to the browser (spec
+  // 8.13): C alone (DECISIONS).
+  run: ['ShiftLeft', null],
+  crouch: ['KeyC', null],
   jump: ['Space', 'KeyZ'],
   gadget: ['KeyE', 'KeyB'],
   pause: ['Escape', 'KeyP'],
 };
 
-/** Standard-mapping indexes (spec 8.9 gamepad column): A jump, Y gadget, Start pause. */
+/**
+ * Standard-mapping indexes (GAME_DESIGN §3.2): A jump, X grab, Start pause; in Extended, hold RT to run
+ * and B toggles the crouch.
+ */
 export const DEFAULT_PAD: PadBindings = {
+  run: [7, null],
+  crouch: [1, null],
   jump: [0, null],
-  gadget: [3, null],
+  gadget: [2, null],
   pause: [9, null],
 };
 
@@ -46,7 +70,6 @@ export const DEFAULT_PAD_BY_FAMILY: Readonly<Record<PadFamily, PadBindings>> = {
   generic: DEFAULT_PAD,
 };
 
-/** Keys that can never be bound: Tab moves focus, the OS keys belong to the OS. */
 /**
  * Keys that can never be bound: Tab moves focus; Ctrl, Alt, and the OS keys are left to the browser
  * and OS (modified key presses are never handled, spec 8.13).

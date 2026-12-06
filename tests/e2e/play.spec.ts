@@ -130,14 +130,20 @@ test('a standard gamepad plays: stick moves, A jumps', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test.describe('multi-touch', () => {
-  test.use({ hasTouch: true });
+interface Point {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+}
 
-  interface Point {
-    readonly id: number;
-    readonly x: number;
-    readonly y: number;
-  }
+test.describe('multi-touch (Buttons mode)', () => {
+  test.use({ hasTouch: true });
+  test.beforeEach(async ({ page }) => {
+    // Gestures are the default since Step 4e; these tests drive the on-screen buttons.
+    await page.addInitScript(() => {
+      localStorage.setItem('cd.settings', JSON.stringify({ version: 1, controls: { touchMode: 'buttons' } }));
+    });
+  });
 
   async function points(
     page: Page,
@@ -217,6 +223,62 @@ test.describe('multi-touch', () => {
     expect((await probe(page)).lastFrame.moveX).toBeGreaterThan(0.9);
     await fire('touchcancel', [s1], []);
     await expect.poll(async () => (await probe(page)).lastFrame.moveX).toBe(0);
+    expect(errors).toEqual([]);
+  });
+});
+
+const GRAB_BIT = 16;
+
+test.describe('touch Gestures (the default, Step 4e)', () => {
+  test.use({ hasTouch: true });
+
+  test('only the pause icon on screen; the left thumb runs, a swipe up jumps, a hold grabs', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'driven through the Chrome DevTools Protocol');
+    test.setTimeout(120_000);
+    const errors = await boot(page);
+    await expect(page.locator('[data-role="touch-controls"] [data-control="pause"]')).toHaveCount(1);
+    await expect(page.locator('[data-role="touch-controls"] [data-control="jump"]')).toHaveCount(0);
+    const box = await page.locator('#game-root canvas').boundingBox();
+    if (!box) throw new Error('no canvas');
+    const move = { x: box.x + box.width * 0.2, y: box.y + box.height * 0.6 };
+    const act = { x: box.x + box.width * 0.75, y: box.y + box.height * 0.6 };
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: Point[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...pts] });
+
+    // The left thumb drags far: run right.
+    const x0 = (await probe(page)).players[0]?.x ?? 0;
+    const run: Point = { x: move.x + 90, y: move.y, id: 1 };
+    await send('touchStart', [{ ...move, id: 1 }]);
+    await send('touchMove', [run]);
+    await expect.poll(async () => (await probe(page)).lastFrame.moveX).toBe(1);
+    await expect
+      .poll(async () => (await probe(page)).players[0]?.x ?? 0, { timeout: 10_000 })
+      .toBeGreaterThan(x0 + 40);
+
+    // The right thumb swipes up and stays down: a jump, then Up held. A real swipe takes about 0.1 s, so
+    // the events go out together: awaited one by one, each waits for a frame, and on a slow CI runner the
+    // finger would rest long enough to read as a hold (0.22 s) or to be ignored (0.6 s).
+    await Promise.all([
+      send('touchStart', [run, { ...act, id: 2 }]),
+      send('touchMove', [run, { x: act.x, y: act.y - 20, id: 2 }]),
+      send('touchMove', [run, { x: act.x, y: act.y - 45, id: 2 }]),
+    ]);
+    await expect.poll(async () => (await probe(page)).lastFrame.moveY).toBe(-1);
+    await expect.poll(async () => (await probe(page)).players[0]?.grounded, { timeout: 10_000 }).toBe(false);
+    await send('touchEnd', []);
+    await expect
+      .poll(async () => (await probe(page)).lastFrame)
+      .toEqual(expect.objectContaining({ moveX: 0, moveY: 0, held: 0 }));
+
+    // Press and hold on the right half: Grab while held, released with the finger.
+    await send('touchStart', [{ ...act, id: 3 }]);
+    await expect.poll(async () => (await probe(page)).lastFrame.held & GRAB_BIT).toBe(GRAB_BIT);
+    await send('touchEnd', []);
+    await expect.poll(async () => (await probe(page)).lastFrame.held).toBe(0);
     expect(errors).toEqual([]);
   });
 });

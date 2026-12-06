@@ -34,6 +34,10 @@ const FIELDS = {
     showFps: z.boolean(),
   },
   controls: {
+    /** GAME_DESIGN §3.2 (Step 4e): Standard by default, Extended as an option. */
+    style: z.enum(['standard', 'extended']),
+    /** Gestures (no buttons on screen) by default, Buttons as an option. */
+    touchMode: z.enum(['gestures', 'buttons']),
     layoutPreset: z.enum(['classic', 'simple', 'leftHanded']),
     stickType: z.enum(['floating', 'fixed']),
     buttonSize: pct(75, 150),
@@ -103,6 +107,8 @@ export const DEFAULT_SETTINGS: Settings = {
     showFps: false,
   },
   controls: {
+    style: 'standard',
+    touchMode: 'gestures',
     layoutPreset: 'classic',
     stickType: 'floating',
     buttonSize: 100,
