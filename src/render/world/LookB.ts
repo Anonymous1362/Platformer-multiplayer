@@ -220,6 +220,27 @@ export function gradeMatrix(g: {
 /** The approved frame's grade with its darkness (craft pass: exposure −0.12). */
 export const GRADE_MATRIX = gradeMatrix({ ...StyleTokens.grade, exposure: dark.exposure });
 
+/**
+ * The camera distance as a dolly, not a lens zoom (Step 4d): moving the camera `k` times closer to the play
+ * plane makes the play plane `k` times bigger on screen, but a layer far behind it hardly grows. A layer with
+ * parallax factor `f` (relative to the play plane, as framed for the 1080 u view) is drawn this many times its
+ * framed size about the view's centre, in world units under the camera's zoom: 1 at k = 1 and on the play
+ * plane, 1/k at the sky (it keeps its size on screen), more than 1 in front of the play plane. Its parallax
+ * factor becomes f × dollyScale(f, k). From a pinhole camera: f = D / (D + depth).
+ */
+export function dollyScale(factor: number, k: number): number {
+  // A layer that would land at or behind the camera is held just in front of it.
+  return 1 / Math.max(0.05, factor + k * (1 - factor));
+}
+
+/** The view height (u) the backdrop, the foreground and the sets were framed for. */
+export const FRAMED_VIEW_H_U = 1080;
+
+/** How much closer than the framed view the camera is, from the height (u) it shows now. */
+export function dollyOf(viewHeightU: number): number {
+  return viewHeightU > 0 ? FRAMED_VIEW_H_U / viewHeightU : 1;
+}
+
 /** Left edge of the first copy of a wrapping layer, in [−period, 0). */
 export function wrapStart(scroll: number, factor: number, period: number): number {
   if (period <= 0) return 0;

@@ -6,6 +6,7 @@ import type { PlayerState, SimulationEvent, WorldState } from '../../core/Simula
 import { DEFAULT_WORLD_COLORS, Palette, slotColor, type WorldColors } from '../../theme/ThemePalette';
 import { Depth } from '../world/Depth';
 import { sheetScale } from '../world/SpriteSheets';
+import { landingJolt } from './CameraFeel';
 import type { CameraRig } from './CameraRig';
 import type { EntityFx } from './EntityFx';
 import { BIG_LANDING_U, DEFAULT_FX_PREFS, HIT_STOP_MS, progress, type FxPrefs } from './FxMath';
@@ -17,7 +18,7 @@ const CHECKPOINT_H = GameConfig.pickups.checkpointU.height;
 const SQUASH_MS = 140;
 const NUMBER_MS = 650;
 const NUMBER_POOL = 10;
-/** A hard landing (GAME_DESIGN §3.3: shake is rare and earned). */
+/** A hard landing shakes a little on top of its jolt (GAME_DESIGN §3.3: shake is rare and earned). */
 const HARD_LANDING_TRAUMA = 0.25;
 
 interface FloatingText {
@@ -135,9 +136,12 @@ export class Effects implements EntityFx {
       }
       case 'landed': {
         const p = this.player(world, e.playerId);
-        if (p && (e.hard || (this.landings.get(e.playerId) ?? 0) > BIG_LANDING_U)) {
+        const fall = this.landings.get(e.playerId) ?? 0;
+        if (p && (e.hard || fall > BIG_LANDING_U)) {
           this.dust(p.x, p.y, 8, 1);
           this.squashStart.set(p.id, this.now);
+          // The handheld camera dips with a heavy landing and settles (Step 4d).
+          this.camera.jolt(landingJolt(fall, e.hard));
           if (e.hard) this.camera.addTrauma(HARD_LANDING_TRAUMA);
         }
         break;

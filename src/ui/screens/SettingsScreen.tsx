@@ -426,6 +426,30 @@ function GameplayTab(props: { readonly s: Settings; readonly store: SettingsStor
           ])}
         />
       </Row>
+      <h3 class="cd-setting-heading">{t('settings.gameplay.cameraTest')}</h3>
+      <Row label={t('settings.gameplay.cameraDistance')} hint={t('settings.gameplay.cameraDistanceHint')}>
+        <Segmented
+          label={t('settings.gameplay.cameraDistance')}
+          value={g.cameraDistance}
+          onChange={(v) => store.set('gameplay', 'cameraDistance', v)}
+          options={choice([
+            ['1.3', '1.3×'],
+            ['1.6', '1.6×'],
+            ['2.0', '2.0×'],
+          ])}
+        />
+      </Row>
+      <Row label={t('settings.gameplay.cameraAhead')} hint={t('settings.gameplay.cameraAheadHint')}>
+        <Segmented
+          label={t('settings.gameplay.cameraAhead')}
+          value={g.cameraAhead}
+          onChange={(v) => store.set('gameplay', 'cameraAhead', v)}
+          options={choice([
+            ['60', '60%'],
+            ['55', '55%'],
+          ])}
+        />
+      </Row>
       <h3 class="cd-setting-heading">{t('settings.gameplay.assists')}</h3>
       {toggle('invulnerable', t('settings.gameplay.invulnerable'), restart)}
       <Row label={t('settings.gameplay.gameSpeed')}>

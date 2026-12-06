@@ -45,6 +45,12 @@ const FIELDS = {
     haptics: z.enum(['off', 'light', 'full']),
   },
   gameplay: {
+    /**
+     * The camera test (Step 4d, GAME_DESIGN §3.3): how close the camera is (zoom on the 1080 u view) and how
+     * much of the view lies ahead of Kes, until the owner picks one on the phone.
+     */
+    cameraDistance: z.enum(['1.3', '1.6', '2.0']),
+    cameraAhead: z.enum(['60', '55']),
     difficulty: z.enum(['easy', 'normal', 'hard', 'drift_plus']),
     invulnerable: z.boolean(),
     gameSpeed: z.union([z.literal(70), z.literal(80), z.literal(90), z.literal(100)]),
@@ -113,6 +119,8 @@ export const DEFAULT_SETTINGS: Settings = {
     haptics: 'light',
   },
   gameplay: {
+    cameraDistance: '1.3',
+    cameraAhead: '60',
     difficulty: 'normal',
     invulnerable: false,
     gameSpeed: 100,

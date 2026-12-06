@@ -28,8 +28,10 @@ import { GameAudio, type SfxPlayer } from '../audio/GameAudio';
 import { CaptionView } from '../hud/CaptionView';
 import { HudView } from '../hud/HudView';
 import type { PauseAction } from '../ui/screens/Screens';
+import type { FollowSubject } from '../render/fx/CameraFeel';
 import {
   CameraFraming,
+  type CameraStyle,
   type FramingSubject,
   type FramingView,
   type ThreatPoint,
@@ -38,7 +40,7 @@ import { CameraRig } from '../render/fx/CameraRig';
 import { Effects } from '../render/fx/Effects';
 import { FallTracker } from '../render/fx/FallTracker';
 import { PARTICLE_CAPS, type FxPrefs, type QualityTier } from '../render/fx/FxMath';
-import { fxPrefs, levelDifficulty } from '../settings/Derived';
+import { cameraStyle, fxPrefs, levelDifficulty } from '../settings/Derived';
 import { Particles } from '../render/fx/Particles';
 import { ScreenFx } from '../render/fx/ScreenFx';
 import { LevelView } from '../render/world/LevelView';
@@ -67,9 +69,21 @@ const HOLDING: ReadonlySet<PlayerMode> = new Set(['hang', 'hangBar', 'ladder', '
 /** Crawlers in these modes are engaged: the frame pulls a little toward them. */
 const ENGAGED = new Set(['alert', 'engage', 'windup', 'attack', 'recover']);
 
-/** The player as the camera frames it: the drawn feet, his fall speed, facing, and footing. */
+/** The player as the camera frames it: the drawn feet, his velocity, facing, and footing. */
 function framingSubject(p: PlayerState, pose: { readonly x: number; readonly y: number }): FramingSubject {
-  return { x: pose.x, y: pose.y, vy: p.vy, facing: p.facing, supported: p.grounded || HOLDING.has(p.mode) };
+  return {
+    x: pose.x,
+    y: pose.y,
+    vx: p.vx,
+    vy: p.vy,
+    facing: p.facing,
+    supported: p.grounded || HOLDING.has(p.mode),
+  };
+}
+
+/** What the soft follow keeps in frame: the drawn body and its velocity. */
+function followSubject(p: PlayerState, pose: { readonly x: number; readonly y: number }): FollowSubject {
+  return { x: pose.x, y: pose.y, vx: p.vx, vy: p.vy, heightU: PLAYER_H };
 }
 
 function threatsIn(world: WorldState): ThreatPoint[] {
@@ -92,6 +106,10 @@ interface Run {
   readonly set: boolean;
   readonly rig: CameraRig;
   readonly framing: CameraFraming;
+  /** The camera test's distance and framing (Settings → Gameplay), read live so a change shows at once. */
+  readonly cameraStyle: () => CameraStyle;
+  /** Kes respawned this tick: the camera cuts to him instead of gliding across the level. */
+  snapCamera: boolean;
   readonly effects: Effects;
   readonly screen: ScreenFx;
   readonly hud: HudView | null;
@@ -240,6 +258,7 @@ export class LevelScene extends Phaser.Scene {
       backdropAt: dressing.dressing.backdropAt ?? null,
     });
     let fx = fxPrefs(settings);
+    let style = cameraStyle(settings);
     // The colorblind palette recolors in-world effects from the next level start; captions and menus
     // follow it at once.
     const colors = worldColors(semanticColors(settings.accessibility.colorblind));
@@ -249,7 +268,9 @@ export class LevelScene extends Phaser.Scene {
       captionView?.setHighContrast(a.highContrastHud);
     };
     const offSettings = this.services.settings.subscribe(() => {
-      fx = fxPrefs(this.services.settings.get());
+      const next = this.services.settings.get();
+      fx = fxPrefs(next);
+      style = cameraStyle(next);
       applyHudStyle();
     });
     const readFx = (): FxPrefs => fx;
@@ -306,7 +327,8 @@ export class LevelScene extends Phaser.Scene {
 
     const player = world.players[0];
     const framing = new CameraFraming(level.zones);
-    if (player) rig.snap(framing.reset(framingSubject(player, player), this.designView()));
+    rig.setBounds({ x: 0, y: 0, w: widthU, h: heightU });
+    if (player) rig.snap(framing.reset(framingSubject(player, player), this.designView(), style));
     this.run = {
       level,
       world,
@@ -321,6 +343,8 @@ export class LevelScene extends Phaser.Scene {
       set: art !== null,
       rig,
       framing,
+      cameraStyle: () => style,
+      snapCamera: false,
       effects,
       screen,
       hud,
@@ -626,7 +650,11 @@ export class LevelScene extends Phaser.Scene {
     run.effects.onTick(events, run.world, landings);
     if (landings.size > 0) run.crystals.onLandings(landings, run.world, this.cameras.main.worldView);
     run.audio.onTick(events, run.world, landings);
-    for (const e of events) if (e.type === 'levelComplete') this.showBanner(run);
+    const leadId = run.world.players[0]?.id;
+    for (const e of events) {
+      if (e.type === 'levelComplete') this.showBanner(run);
+      else if (e.type === 'respawned' && e.playerId === leadId) run.snapCamera = true;
+    }
   }
 
   private finishPlayback(run: Run, pb: Playback): void {
@@ -658,7 +686,14 @@ export class LevelScene extends Phaser.Scene {
     const lead = run.world.players[0];
     if (focus && lead) {
       const subject = framingSubject(lead, focus);
-      run.rig.update(run.framing.update(subject, this.designView(), threatsIn(run.world), dtMs), dtMs);
+      const style = run.cameraStyle();
+      if (run.snapCamera) {
+        run.snapCamera = false;
+        run.rig.snap(run.framing.reset(subject, this.designView(), style));
+      } else {
+        const target = run.framing.update(subject, this.designView(), threatsIn(run.world), dtMs, style);
+        run.rig.update(target, followSubject(lead, focus), dtMs);
+      }
     }
     run.view.updateTerrain(run.rig.centerX);
     run.backdrop.update(camera, dtMs);
@@ -746,6 +781,14 @@ export class LevelScene extends Phaser.Scene {
         particles: run?.effects.liveParticles ?? 0,
         sprites: run?.view.liveSprites ?? 0,
         shake: run?.rig.shake ?? 0,
+      },
+      camera: {
+        zoom: run?.rig.state.zoom ?? 1,
+        distance: run?.cameraStyle().distance ?? 1,
+        ahead: run?.cameraStyle().ahead ?? 0.5,
+        x: run?.rig.state.x ?? 0,
+        y: run?.rig.state.y ?? 0,
+        handheld: run?.rig.state.handheld ?? 0,
       },
       shards: { banked: run?.world.run.shardsBanked ?? 0, carried: run?.world.run.shardsCarried ?? 0 },
       complete: (run?.world.run.completeTick ?? -1) >= 0,

@@ -70,6 +70,7 @@
     "art:kit": "python3 -I tools/blender/kepler_b.py",
     "art:slice": "python3 -I tools/blender/kepler_slice.py",
     "art:proof": "node tools/look-proof/capture.mjs",
+    "art:camera": "node tools/camera-test/capture.mjs",
     "audio:build": "python3 -I tools/audio-build/build.py"
   }
 }

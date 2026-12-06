@@ -1,6 +1,7 @@
 import type { Bus } from '../audio/AudioTypes';
 import type { DifficultyId } from '../core/Ids';
 import type { StickTuning } from '../input/StickMath';
+import type { CameraStyle } from '../render/fx/CameraFraming';
 import type { FxPrefs, QualityTier } from '../render/fx/FxMath';
 import type { Settings } from './SettingsSchema';
 
@@ -37,6 +38,11 @@ export function fxPrefs(s: Settings): FxPrefs {
     hitStop: s.gameplay.hitStop,
     flashes: s.gameplay.screenFlashes,
   };
+}
+
+/** The camera test's distance and framing (Step 4d): 1.3 → zoom 1.3 on the 1080 u view, 60 → 60% ahead. */
+export function cameraStyle(s: Settings): CameraStyle {
+  return { distance: Number(s.gameplay.cameraDistance), ahead: Number(s.gameplay.cameraAhead) / 100 };
 }
 
 /** The quality preset: null means automatic (the governor decides). */

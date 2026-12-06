@@ -5,6 +5,9 @@ import { Depth } from './Depth';
 import {
   BACKDROP_LAYERS,
   copiesFor,
+  dollyOf,
+  dollyScale,
+  FRAMED_VIEW_H_U,
   HEARTSTAR,
   lookFor,
   MIST_SHEETS,
@@ -24,11 +27,13 @@ import {
  * front of each layer, light shafts from the star and warm motes; and the near motes in front of the play
  * plane. Screen-fixed images whose offsets follow the camera; nothing is allocated per frame. Each piece is
  * gated by the quality tier (Battery keeps three layers and drops mist, shafts and stars) and holds still
- * under reduced motion.
+ * under reduced motion. The camera distance (Step 4d) is a dolly, not a lens zoom: each piece is laid out as
+ * framed for the 1080 u view, then scaled about the view's centre by its depth (`dollyScale`), so the sky and
+ * the far layers keep their size on screen while the play plane grows.
  */
 
 /** The art was framed for a 1080 u tall view. */
-const FRAME_H_U = 1080;
+const FRAME_H_U = FRAMED_VIEW_H_U;
 /** Layers overscan the view so a shake rotation never shows a bare corner. */
 const OVERSCAN = 1.06;
 const LAYER_DEPTH: Readonly<Record<BackdropLayerName, number>> = {
@@ -70,6 +75,8 @@ interface Mist {
 
 interface Mote {
   readonly image: Phaser.GameObjects.Image;
+  /** Scale as framed for the 1080 u view. */
+  readonly scale: number;
   readonly x: number;
   readonly y: number;
   readonly vx: number;
@@ -220,20 +227,29 @@ export class BackdropView {
   }
 
   /**
-   * Left edge of the first visible copy of a wrapping layer. With `backdropAt`, the middle of each period (where
-   * the lookdev camera looked) sits at the screen centre when the camera centre is there.
+   * Left edge of the first visible copy of a wrapping layer (framed layout), starting at or left of
+   * `coverLeft`. With `backdropAt`, the middle of each period (where the lookdev camera looked) sits at the
+   * screen centre when the camera centre is there.
    */
   private layerStart(
     left: number,
+    coverLeft: number,
     cx: number,
     midX: number,
     f: number,
     period: number,
     scrollX: number,
   ): number {
-    if (this.backdropAt === null) return left + wrapStart(scrollX, f, period);
-    const anchor = cx - period / 2 - (midX - this.backdropAt) * f;
-    return left + ((((anchor - left) % period) + period) % period) - period;
+    let start: number;
+    if (this.backdropAt === null) start = left + wrapStart(scrollX, f, period);
+    else {
+      const anchor = cx - period / 2 - (midX - this.backdropAt) * f;
+      start = left + ((((anchor - left) % period) + period) % period) - period;
+    }
+    // The pattern's phase stays where it was framed; copies only reach further left when a pulled-back
+    // camera (k below 1) needs them to.
+    while (start > coverLeft) start -= period;
+    return start;
   }
 
   private addMist(factor: number, depth: number, color: number, top: number, amount: number): void {
@@ -258,16 +274,19 @@ export class BackdropView {
     rng: Random,
   ): void {
     for (let i = 0; i < count; i += 1) {
+      const alpha = MOTE.alpha * (a0 + rng.nextFloat() * (a1 - a0)) * this.intensity;
+      const scale = s0 + rng.nextFloat() * (s1 - s0);
       const image = this.scene.add
         .image(0, 0, 'fx_glow')
         .setScrollFactor(0)
         .setDepth(depth)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setTint(MOTE.color)
-        .setAlpha(MOTE.alpha * (a0 + rng.nextFloat() * (a1 - a0)) * this.intensity)
-        .setScale(s0 + rng.nextFloat() * (s1 - s0));
+        .setAlpha(alpha)
+        .setScale(scale);
       into.push({
         image,
+        scale,
         x: rng.nextFloat(),
         y: rng.nextFloat(),
         vx: (rng.nextFloat() - 0.5) * 8,
@@ -295,54 +314,80 @@ export class BackdropView {
     const cy = camera.height / 2;
     const left = cx - w / 2;
     const top = cy - h / 2;
-    const frameBottom = cy + (FRAME_H_U / 2) * (viewH / FRAME_H_U);
-    const maxScrollY = Math.max(0, this.levelHeightU - viewH);
+    const bottomEdge = top + h;
+    // The camera distance as a dolly: k is how much closer than the framed 1080 u view the camera is. The
+    // framed layout ("1" below) is placed as before, then scaled about the centre per depth.
+    const k = dollyOf(viewH);
+    const w1 = viewW * k * OVERSCAN;
+    const left1 = cx - w1 / 2;
+    const frameBottom1 = cy + FRAME_H_U / 2;
+    const maxScrollY1 = Math.max(0, this.levelHeightU - FRAME_H_U);
     const midX = camera.scrollX + camera.width / 2;
+    const sky = dollyScale(0, k);
 
     this.sky.setPosition(left, top).setDisplaySize(w, h);
     if (this.stars) {
-      this.stars.setPosition(left, top).setSize(w, h * 0.62);
+      // The stars keep their size on screen; their texture offset needs no change (both scale alike).
+      this.stars
+        .setPosition(left, top)
+        .setSize(w, h * 0.62)
+        .setTileScale(sky);
       this.stars.tilePositionX = camera.scrollX * 0.02;
     }
     const sx = cx - viewW / 2 + HEARTSTAR.x * viewW;
     const sy = cy - viewH / 2 + HEARTSTAR.y * viewH;
-    this.starGlow.setPosition(sx, sy).setDisplaySize(HEARTSTAR.glowRadiusU * 2, HEARTSTAR.glowRadiusU * 2);
-    const coreSize = HEARTSTAR.coreRadiusU * 6; // the disc spans a third of its texture (fragments beside it)
+    const glow = HEARTSTAR.glowRadiusU * 2 * sky;
+    this.starGlow.setPosition(sx, sy).setDisplaySize(glow, glow);
+    const coreSize = HEARTSTAR.coreRadiusU * 6 * sky; // the disc spans a third of its texture (fragments beside it)
     this.starCore.setPosition(sx, sy).setDisplaySize(coreSize, coreSize);
 
     for (const layer of this.layers) {
       const f = layer.def.factor;
-      const start = this.layerStart(left, cx, midX, f, layer.periodU, camera.scrollX);
-      const bottom = frameBottom + (maxScrollY - camera.scrollY) * f + 2;
+      const m = dollyScale(f, k);
+      // Copies start where the framed layout must cover the view's left edge after scaling.
+      const start = this.layerStart(left1, cx + (left - cx) / m, cx, midX, f, layer.periodU, camera.scrollX);
+      const bottom1 = frameBottom1 + (maxScrollY1 - camera.scrollY) * f + 2;
+      // Pulled back (k below 1), a near layer's base would rise off the view's bottom: hold it there.
+      const dolly = cy + (bottom1 - cy) * m;
+      const bottom = k < 1 ? Math.max(dolly, cy + viewH / 2 + (bottom1 - frameBottom1)) : dolly;
       layer.images.forEach((copy, c) => {
         copy.forEach((img, i) => {
           const seg = layer.segments[i];
           if (!seg) return;
-          const x = start + c * layer.periodU + seg.offsetU;
-          const visible = x < left + w && x + seg.widthU > left;
+          const x = cx + (start + c * layer.periodU + seg.offsetU - cx) * m;
+          const width = seg.widthU * m;
+          const visible = x < left + w && x + width > left;
           img.setVisible(visible);
-          if (visible) img.setPosition(x, bottom);
+          if (visible) img.setPosition(x, bottom).setDisplaySize((seg.widthU + 1) * m, seg.heightU * m);
         });
       });
     }
 
     if (this.wreck) {
       const f = WRECK_LAYER.factor;
-      const x = cx + WRECK_LEFT_U - (midX - this.wreckAtX) * f;
-      const y = cy - viewH / 2 + WRECK_BOTTOM_U + (maxScrollY - camera.scrollY) * f;
+      const m = dollyScale(f, k);
+      const x1 = cx + WRECK_LEFT_U - (midX - this.wreckAtX) * f;
+      const y1 = cy - FRAME_H_U / 2 + WRECK_BOTTOM_U + (maxScrollY1 - camera.scrollY) * f;
+      const x = cx + (x1 - cx) * m;
+      const y = cy + (y1 - cy) * m;
       const src = this.wreck.texture.getSourceImage();
-      const k = src.width > 0 && src.width < 600 ? 2 : WRECK_LAYER.unitsPerPx; // the fallback is half size
-      this.wreck.setPosition(x, y).setDisplaySize(src.width * k, src.height * k);
-      this.wreck.setVisible(x < left + w && x + src.width * k > left);
+      const units = (src.width > 0 && src.width < 600 ? 2 : WRECK_LAYER.unitsPerPx) * m; // the fallback is half size
+      this.wreck.setPosition(x, y).setDisplaySize(src.width * units, src.height * units);
+      this.wreck.setVisible(x < left + w && x + src.width * units > left);
     }
 
-    for (const m of this.mists) {
-      const y0 = top + m.top * h;
-      const sheetH = top + h - y0;
-      m.sprite.setPosition(left, y0).setSize(w, sheetH);
-      m.sprite.setTileScale(MIST_SCALE, sheetH / m.sprite.texture.getSourceImage().height);
-      // tilePosition is in texture pixels: divide the world offset by the tile scale.
-      m.sprite.tilePositionX = (camera.scrollX * m.factor + this.timeS * MIST_DRIFT_U) / MIST_SCALE;
+    const h1 = FRAME_H_U * OVERSCAN;
+    for (const mist of this.mists) {
+      const m = dollyScale(mist.factor, k);
+      const y1 = cy - h1 / 2 + mist.top * h1;
+      const y0 = Math.max(top, cy + (y1 - cy) * m);
+      const sheetH = Math.max(1, bottomEdge - y0);
+      mist.sprite.setPosition(left, y0).setSize(w, sheetH);
+      mist.sprite.setTileScale(MIST_SCALE * m, sheetH / mist.sprite.texture.getSourceImage().height);
+      // tilePosition is in texture pixels: divide the world offset by the tile scale. Under the dolly the
+      // offset and the tile scale both carry m; the last term keeps the pattern centred as the view resizes.
+      mist.sprite.tilePositionX =
+        (camera.scrollX * mist.factor + this.timeS * MIST_DRIFT_U - (w / (2 * m) - w1 / 2)) / MIST_SCALE;
     }
 
     const len = viewW * 1.25;
@@ -359,14 +404,15 @@ export class BackdropView {
         .setAlpha(s.alpha * breathe * this.intensity);
     }
 
-    this.placeMotes(this.farMotes, camera, 0.35, left, top, w, h);
-    this.placeMotes(this.nearMotes, camera, 1.15, left, top, w, h);
+    this.placeMotes(this.farMotes, camera, 0.35, k, left, top, w, h);
+    this.placeMotes(this.nearMotes, camera, 1.15, k, left, top, w, h);
   }
 
   private placeMotes(
     motes: readonly Mote[],
     camera: Phaser.Cameras.Scene2D.Camera,
     factor: number,
+    k: number,
     left: number,
     top: number,
     w: number,
@@ -374,13 +420,16 @@ export class BackdropView {
   ): void {
     const fw = w + 200;
     const fh = h + 200;
+    // Motes wrap around the view; under the dolly they move and grow by their depth's scale.
+    const scale = dollyScale(factor, k);
+    const f = factor * scale;
     for (const m of motes) {
       const drift = this.timeS;
-      const px = m.x * fw - camera.scrollX * factor + m.vx * drift + Math.sin(drift * 0.4 + m.phase) * m.sway;
-      const py = m.y * fh - camera.scrollY * factor + m.vy * drift;
+      const px = m.x * fw - camera.scrollX * f + m.vx * drift + Math.sin(drift * 0.4 + m.phase) * m.sway;
+      const py = m.y * fh - camera.scrollY * f + m.vy * drift;
       const mx = ((px % fw) + fw) % fw;
       const my = ((py % fh) + fh) % fh;
-      m.image.setPosition(left - 100 + mx, top - 100 + my);
+      m.image.setPosition(left - 100 + mx, top - 100 + my).setScale(m.scale * scale);
     }
   }
 }

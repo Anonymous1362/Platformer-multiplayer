@@ -4,7 +4,11 @@ import { parseDressing } from '../../src/render/world/Dressing';
 import {
   BACKDROP_LAYERS,
   copiesFor,
+  dollyOf,
+  dollyScale,
   FLARE,
+  FRAMED_VIEW_H_U,
+  FRONT_FACTOR,
   flareDurationS,
   flareGain,
   flickerLevel,
@@ -70,6 +74,52 @@ describe('look B layers', () => {
     }
     // Moving right by one period of parallax shift lands on the same offset.
     expect(wrapStart(1000, 0.5, 3840)).toBeCloseTo(wrapStart(1000 + 7680, 0.5, 3840));
+  });
+});
+
+describe('the camera distance as a dolly (Step 4d)', () => {
+  it('the framed view (k = 1) and the play plane keep their size', () => {
+    for (const f of [0, 0.06, 0.22, 0.45, 1, FRONT_FACTOR]) expect(dollyScale(f, 1)).toBeCloseTo(1, 12);
+    for (const k of [1.3, 1.6, 2]) expect(dollyScale(1, k)).toBeCloseTo(1, 12);
+  });
+
+  it('the sky keeps its size on screen; nearer layers grow more; the foreground grows most', () => {
+    for (const k of [1.3, 1.6, 2]) {
+      expect(dollyScale(0, k) * k).toBeCloseTo(1, 12); // drawn 1/k in world units under a k× zoom
+      const onScreen = (f: number): number => dollyScale(f, k) * k;
+      expect(onScreen(0.12)).toBeGreaterThan(onScreen(0));
+      expect(onScreen(0.45)).toBeGreaterThan(onScreen(0.22));
+      expect(onScreen(1)).toBeCloseTo(k, 12);
+      expect(onScreen(FRONT_FACTOR)).toBeGreaterThan(k);
+    }
+  });
+
+  it('matches a pinhole camera moved k times closer to the play plane', () => {
+    // A layer at parallax f sits (1 − f)/f camera distances behind the play plane.
+    const D = 1000;
+    for (const f of [0.06, 0.22, 0.45]) {
+      const depth = (D * (1 - f)) / f;
+      for (const k of [1.3, 2]) {
+        const before = 1 / (D + depth);
+        const after = 1 / (D / k + depth);
+        expect(dollyScale(f, k) * k).toBeCloseTo(after / before, 9);
+        // Its parallax factor relative to the play plane: D' / (D' + depth).
+        expect(f * dollyScale(f, k)).toBeCloseTo(D / k / (D / k + depth), 9);
+      }
+    }
+  });
+
+  it('a layer that would reach the camera is held just in front of it', () => {
+    expect(Number.isFinite(dollyScale(3, 2))).toBe(true);
+    expect(dollyScale(3, 2)).toBeCloseTo(20, 9);
+  });
+
+  it('reads the dolly from the view height', () => {
+    expect(FRAMED_VIEW_H_U).toBe(1080);
+    expect(dollyOf(1080)).toBe(1);
+    expect(dollyOf(540)).toBe(2);
+    expect(dollyOf(1080 / 1.3)).toBeCloseTo(1.3, 12);
+    expect(dollyOf(0)).toBe(1);
   });
 });
 
