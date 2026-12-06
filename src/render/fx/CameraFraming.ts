@@ -25,8 +25,11 @@ export interface CameraStyle {
   readonly ahead: number;
 }
 
-/** The test's starting choice: 1.3× (nearest the Inside shots the owner sent) and the built 60% framing. */
-export const DEFAULT_CAMERA_STYLE: CameraStyle = { distance: 1.3, ahead: 0.6 };
+/**
+ * The camera (Step 4d, picked 2026-12-06): 1.3×, Kes about 12.5% of the view's height, nearest the boy's tenth
+ * in Inside; 55% of the view ahead of him, near the centre like Inside, still about 3 s of running ahead.
+ */
+export const DEFAULT_CAMERA_STYLE: CameraStyle = { distance: 1.3, ahead: 0.55 };
 
 export const FRAMING = {
   /** Camera centre above the feet by this share of the view height (feet at 70% down). */

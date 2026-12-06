@@ -31,7 +31,7 @@ import type { PauseAction } from '../ui/screens/Screens';
 import type { FollowSubject } from '../render/fx/CameraFeel';
 import {
   CameraFraming,
-  type CameraStyle,
+  DEFAULT_CAMERA_STYLE,
   type FramingSubject,
   type FramingView,
   type ThreatPoint,
@@ -40,7 +40,7 @@ import { CameraRig } from '../render/fx/CameraRig';
 import { Effects } from '../render/fx/Effects';
 import { FallTracker } from '../render/fx/FallTracker';
 import { PARTICLE_CAPS, type FxPrefs, type QualityTier } from '../render/fx/FxMath';
-import { cameraStyle, fxPrefs, levelDifficulty } from '../settings/Derived';
+import { fxPrefs, levelDifficulty } from '../settings/Derived';
 import { Particles } from '../render/fx/Particles';
 import { ScreenFx } from '../render/fx/ScreenFx';
 import { LevelView } from '../render/world/LevelView';
@@ -107,7 +107,6 @@ interface Run {
   readonly rig: CameraRig;
   readonly framing: CameraFraming;
   /** The camera test's distance and framing (Settings → Gameplay), read live so a change shows at once. */
-  readonly cameraStyle: () => CameraStyle;
   /** Kes respawned this tick: the camera cuts to him instead of gliding across the level. */
   snapCamera: boolean;
   readonly effects: Effects;
@@ -258,7 +257,6 @@ export class LevelScene extends Phaser.Scene {
       backdropAt: dressing.dressing.backdropAt ?? null,
     });
     let fx = fxPrefs(settings);
-    let style = cameraStyle(settings);
     // The colorblind palette recolors in-world effects from the next level start; captions and menus
     // follow it at once.
     const colors = worldColors(semanticColors(settings.accessibility.colorblind));
@@ -270,7 +268,6 @@ export class LevelScene extends Phaser.Scene {
     const offSettings = this.services.settings.subscribe(() => {
       const next = this.services.settings.get();
       fx = fxPrefs(next);
-      style = cameraStyle(next);
       applyHudStyle();
     });
     const readFx = (): FxPrefs => fx;
@@ -328,7 +325,8 @@ export class LevelScene extends Phaser.Scene {
     const player = world.players[0];
     const framing = new CameraFraming(level.zones);
     rig.setBounds({ x: 0, y: 0, w: widthU, h: heightU });
-    if (player) rig.snap(framing.reset(framingSubject(player, player), this.designView(), style));
+    if (player)
+      rig.snap(framing.reset(framingSubject(player, player), this.designView(), DEFAULT_CAMERA_STYLE));
     this.run = {
       level,
       world,
@@ -343,7 +341,6 @@ export class LevelScene extends Phaser.Scene {
       set: art !== null,
       rig,
       framing,
-      cameraStyle: () => style,
       snapCamera: false,
       effects,
       screen,
@@ -686,7 +683,7 @@ export class LevelScene extends Phaser.Scene {
     const lead = run.world.players[0];
     if (focus && lead) {
       const subject = framingSubject(lead, focus);
-      const style = run.cameraStyle();
+      const style = DEFAULT_CAMERA_STYLE;
       if (run.snapCamera) {
         run.snapCamera = false;
         run.rig.snap(run.framing.reset(subject, this.designView(), style));
@@ -784,8 +781,8 @@ export class LevelScene extends Phaser.Scene {
       },
       camera: {
         zoom: run?.rig.state.zoom ?? 1,
-        distance: run?.cameraStyle().distance ?? 1,
-        ahead: run?.cameraStyle().ahead ?? 0.5,
+        distance: DEFAULT_CAMERA_STYLE.distance,
+        ahead: DEFAULT_CAMERA_STYLE.ahead,
         x: run?.rig.state.x ?? 0,
         y: run?.rig.state.y ?? 0,
         handheld: run?.rig.state.handheld ?? 0,

@@ -162,9 +162,9 @@ describe('camera framing', () => {
   });
 });
 
-describe('the camera test (Step 4d)', () => {
-  it('starts at 1.3× with 60% ahead', () => {
-    expect(DEFAULT_CAMERA_STYLE).toEqual({ distance: 1.3, ahead: 0.6 });
+describe('the camera distance and framing (Step 4d)', () => {
+  it('is the pick: 1.3× with 55% ahead (Kes about 12.5% of the view’s height, near the centre)', () => {
+    expect(DEFAULT_CAMERA_STYLE).toEqual({ distance: 1.3, ahead: 0.55 });
   });
 
   it('each distance zooms in on the 1080 u view, keeping the feet 70% down and 60% or 55% ahead', () => {

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Step 4d: the camera test (Settings → Gameplay → Camera test: distance 1.3×, 1.6× or 2.0×, and 60% or 55%
- * of the view ahead of Kes) and the handheld feel (GAME_DESIGN §3.3, v3.3). The framing and the springs
+ * Step 4d: the picked camera (1.3×, 55% of the view ahead of Kes; the camera test is over) and the handheld
+ * feel (GAME_DESIGN §3.3, v3.3). The framing and the springs
  * are unit-tested (camera-framing, camera-feel); this checks the running game wires them up. Uses the
  * read-only `?test=1` probe.
  */
@@ -46,11 +46,11 @@ function feetOnScreen(p: Probe): { x: number; y: number } {
   };
 }
 
-test('the camera test starts at 1.3× with 60% ahead, feet 70% down the screen', async ({ page }) => {
+test('the camera is at 1.3× with 55% ahead, feet 70% down the screen', async ({ page }) => {
   const errors = await boot(page);
   const p = await probe(page);
   expect(p.camera.distance).toBe(1.3);
-  expect(p.camera.ahead).toBe(0.6);
+  expect(p.camera.ahead).toBe(0.55);
   await expect.poll(async () => (await probe(page)).camera.zoom, { timeout: 30_000 }).toBeCloseTo(1.3, 2);
   // Kes stands at the gym's left edge, so the level's bound holds the view's left side there.
   await expect
@@ -59,44 +59,6 @@ test('the camera test starts at 1.3× with 60% ahead, feet 70% down the screen',
   const settled = await probe(page);
   const viewW = ((1080 / settled.camera.zoom) * VIEWPORT.width) / VIEWPORT.height;
   expect(settled.camera.x).toBeCloseTo(viewW / 2, 0);
-  expect(errors).toEqual([]);
-});
-
-test('picking 2.0× and 55% in Settings applies at once, easing in', async ({ page }) => {
-  test.setTimeout(120_000); // the zoom eases on game time, and CI renders a few frames a second
-  const errors = await boot(page);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('[data-role="pause-overlay"]')).toBeVisible();
-  await page.locator('[data-role="pause-overlay"] [data-action="settings"]').click();
-  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Gameplay' }).click();
-  await expect(page.getByRole('heading', { name: 'Camera test' })).toBeVisible();
-  await page
-    .getByRole('radiogroup', { name: 'Camera distance' })
-    .getByRole('radio', { name: '2.0×' })
-    .click();
-  await page.getByRole('radiogroup', { name: 'Room ahead' }).getByRole('radio', { name: '55%' }).click();
-  const stored = await page.evaluate(
-    () =>
-      JSON.parse(JSON.stringify(window.__CD_TEST__?.settings() ?? {})) as Record<
-        string,
-        Record<string, unknown>
-      >,
-  );
-  expect(stored['gameplay']?.['cameraDistance']).toBe('2.0');
-  expect(stored['gameplay']?.['cameraAhead']).toBe('55');
-  const paused = await probe(page);
-  expect(paused.camera.distance).toBe(2);
-  expect(paused.camera.ahead).toBe(0.55);
-  expect(paused.camera.zoom).toBeCloseTo(1.3, 2); // paused: nothing moves yet
-  await page.locator('[data-action="close-settings"]').click();
-  await page.locator('[data-role="pause-overlay"] [data-action="resume"]').click();
-  await expect
-    .poll(async () => (await probe(page)).camera.zoom, { timeout: 90_000, intervals: [250] })
-    .toBeGreaterThan(1.98);
-  await expect
-    .poll(async () => feetOnScreen(await probe(page)).y, { timeout: 30_000, intervals: [250] })
-    .toBeCloseTo(0.7, 1);
   expect(errors).toEqual([]);
 });
 

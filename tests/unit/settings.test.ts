@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   busGains,
-  cameraStyle,
   fpsLimit,
   fxPrefs,
   levelDifficulty,
@@ -54,8 +53,6 @@ describe('settings schema (spec 8.6, 15.3)', () => {
       haptics: 'light',
     });
     expect(DEFAULT_SETTINGS.gameplay).toMatchObject({
-      cameraDistance: '1.3',
-      cameraAhead: '60',
       difficulty: 'normal',
       cameraShake: 100,
       hitStop: true,
@@ -243,17 +240,12 @@ describe('derived values', () => {
     expect(resolvedReducedMotion(off, true)).toBe(false);
   });
 
-  it('the camera test (Step 4d): 1.3× with 60% ahead until the owner picks', () => {
-    expect(cameraStyle(DEFAULT_SETTINGS)).toEqual({ distance: 1.3, ahead: 0.6 });
-    const two = {
-      ...DEFAULT_SETTINGS,
-      gameplay: { ...DEFAULT_SETTINGS.gameplay, cameraDistance: '2.0' as const, cameraAhead: '55' as const },
-    };
-    expect(cameraStyle(two)).toEqual({ distance: 2, ahead: 0.55 });
+  it('the camera test is over (Step 4d): its stored choices are dropped, the rest is kept', () => {
     const doc = JSON.parse(serializeSettings(DEFAULT_SETTINGS)) as Record<string, Record<string, unknown>>;
-    doc['gameplay'] = { ...doc['gameplay'], cameraDistance: '3.0', cameraAhead: 55 };
+    doc['gameplay'] = { ...doc['gameplay'], cameraDistance: '2.0', cameraAhead: '55', difficulty: 'hard' };
     const parsed = parseSettings(doc);
-    expect(parsed.settings.gameplay.cameraDistance).toBe('1.3');
-    expect(parsed.settings.gameplay.cameraAhead).toBe('60');
+    expect(parsed.settings.gameplay.difficulty).toBe('hard');
+    expect(Object.keys(parsed.settings.gameplay)).not.toContain('cameraDistance');
+    expect(Object.keys(parsed.settings.gameplay)).not.toContain('cameraAhead');
   });
 });
