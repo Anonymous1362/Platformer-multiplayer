@@ -113,7 +113,7 @@
       "files": [
         {
           "path": "global/terrain_side.webp",
-          "sha256": "3aa7ecf6310313f0afeebad41692a45b9ba951c2b2a3c35cbcb567d2371c2b78",
+          "sha256": "3db8179f8f1f0bb584a00cc11bb4781bc499fc87bda33128749e3650a172091d",
           "width": 64,
           "height": 1024
         }
@@ -128,7 +128,7 @@
       "files": [
         {
           "path": "global/terrain_top.webp",
-          "sha256": "e8ef304f01da95cd9b87de3291d0313916b141d00356c8ee1a945f8be95a4b49",
+          "sha256": "e3fe5eb5463aef3291339e104150bccf70ce7eaf6154323b7e06bd549b3c21da",
           "width": 1024,
           "height": 144
         }
@@ -199,7 +199,7 @@
       "files": [
         {
           "path": "global/terrain_front.webp",
-          "sha256": "050f60086557986940ce11e11aa06240bf6532bb742c1622a406adc288574fed",
+          "sha256": "ba317d249c78cea45fd46787483bdacab1cc7d25d26a2b3599d0a9df2c5d2be5",
           "width": 1024,
           "height": 1024
         }
@@ -782,7 +782,7 @@
       "files": [
         {
           "path": "global/terrain_under.webp",
-          "sha256": "bb3e72c3a59c6bd821046ca31d1de9b860d7a2fa51514ad7c85d7084f828d9db",
+          "sha256": "a3ba05c1dbff0d718d6b95349b999ef553e433e341a8f247337d23cc208792ab",
           "width": 1024,
           "height": 64
         }
@@ -797,7 +797,7 @@
       "files": [
         {
           "path": "global/bg_kepler_horizon.webp",
-          "sha256": "12b07304ede8410226297a6a43f3889bb830dad6fc7f4ebafcaf4599eef35447",
+          "sha256": "a99fd542a0884aaba26626d6b94e5a76ee25dd13d619f595975cd292fb5f081a",
           "width": 1920,
           "height": 386
         }
@@ -812,9 +812,9 @@
       "files": [
         {
           "path": "global/bg_kepler_far.webp",
-          "sha256": "f9a994fc18e230b54aaafc20b3bfb456ce1b48d38bb5d51af5f77c0bd931d8ae",
+          "sha256": "8fff8de2cb14957e9293142dcb2aef3faa5d6d604a224b8256d35f74951f507b",
           "width": 1920,
-          "height": 540
+          "height": 468
         }
       ]
     },
@@ -827,9 +827,9 @@
       "files": [
         {
           "path": "global/bg_kepler_mid_0.webp",
-          "sha256": "eebfb653fb76799c4c952db30ff47c23a64279b873746f8ca4aff39bf7777e98",
+          "sha256": "08960fb4d35a0b29384a8f848f14314751de3d491af4608e13fa1c2b3f108c73",
           "width": 1920,
-          "height": 1001
+          "height": 732
         }
       ]
     },
@@ -842,9 +842,9 @@
       "files": [
         {
           "path": "global/bg_kepler_mid_1.webp",
-          "sha256": "a5c7a1bbfc2f3ae7a2730dd8f6e9601308b0ded24cd2801855ee985da9226658",
+          "sha256": "1e46933952eb3143c9060f46839eb43d287008ae3b6510fef4beaeb4996744d4",
           "width": 1920,
-          "height": 1001
+          "height": 732
         }
       ]
     },
@@ -857,7 +857,7 @@
       "files": [
         {
           "path": "global/bg_kepler_near_0.webp",
-          "sha256": "8ae6c33a50e2d76fba379b3b423f0e3a66132b4d3cbdb43dbcbb49452d91549b",
+          "sha256": "c08e862e4ce2d702eb4e84a0436974f3e60871689fa7d8fcbc3697718a1da308",
           "width": 1920,
           "height": 801
         }
@@ -872,7 +872,7 @@
       "files": [
         {
           "path": "global/bg_kepler_near_1.webp",
-          "sha256": "ca9517d7c804534dcb1a5150f5e09d4a0129727569385bb52157a3ef05e81b40",
+          "sha256": "6b50c70277568e186a3a6ef0f84e532549c4ab990756370c0de13603e5ff02c0",
           "width": 1920,
           "height": 801
         }
@@ -887,7 +887,7 @@
       "files": [
         {
           "path": "global/bg_kepler_wreck.webp",
-          "sha256": "086095131f627ba6f1bea72dab06ff3c2a2eb41155a0fb87437c514883a84053",
+          "sha256": "69069280a8aa77da7b7c7d194401ee52f8b48b6be0f9a635a99d96e23d62159e",
           "width": 873,
           "height": 378
         }
@@ -902,7 +902,7 @@
       "files": [
         {
           "path": "global/dec_crystal.webp",
-          "sha256": "e895b7898aa33d5c283c07029613bad242fb83f2b63be7816bfa649be082e81e",
+          "sha256": "2e2d0ac3e5ea1dc53593cc1e14e2a80bb0962ca1503bc2397d23ee251867d451",
           "width": 1280,
           "height": 384
         }
@@ -922,7 +922,7 @@
       "files": [
         {
           "path": "global/dec_crystal_glow.webp",
-          "sha256": "302dbf47a12b8ae99cb5bc1fdddb68f922a938077aa28507bdbccf36237b5e37",
+          "sha256": "76527207d79d6c8186b0ec84f1d109dc1df123493603ae543819f407a423f914",
           "width": 1280,
           "height": 384
         }
@@ -942,7 +942,7 @@
       "files": [
         {
           "path": "global/fg_kepler.webp",
-          "sha256": "65a05b1e49ed024f10f197bc1870826dd31c0de63f0ab638e1f85112b23613c4",
+          "sha256": "03dedd65487c5935b1217de5afa5b1c288dfd0d9193ad035e26924320a04d7c3",
           "width": 2048,
           "height": 512
         }
@@ -962,9 +962,9 @@
       "files": [
         {
           "path": "global/play_kepler_slice_0.webp",
-          "sha256": "dc758e0466100662a394c7a5726ec6bd4e8a9d05edd5d416f1c1a90c2d8bb4e5",
-          "width": 1536,
-          "height": 848
+          "sha256": "547c03abc36c970a38628e3467a7d8f3f9a175269aa7aecbbdc696d3da90a5d9",
+          "width": 1997,
+          "height": 1102
         }
       ]
     },
@@ -977,9 +977,9 @@
       "files": [
         {
           "path": "global/play_kepler_slice_1.webp",
-          "sha256": "363ca3fa8e5b6c65ff677872dccf5dc51620ed39d46c426366dcae4bd77d58c1",
-          "width": 1536,
-          "height": 848
+          "sha256": "c55c872b400f142ba789b475188536659bc9a5e0094b44c4763b4205e61f699f",
+          "width": 1997,
+          "height": 1102
         }
       ]
     },
@@ -992,9 +992,9 @@
       "files": [
         {
           "path": "global/play_kepler_slice_2.webp",
-          "sha256": "d3c60734eb7be82799794cc2a1ebcceaebacc77c85133d814a7752cffd0f90c7",
-          "width": 1536,
-          "height": 848
+          "sha256": "96719c98164732f57b74482b691ffe0003766d9ae4153f9090c96818a9613dcb",
+          "width": 1997,
+          "height": 1102
         }
       ]
     }
