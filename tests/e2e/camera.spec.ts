@@ -103,15 +103,18 @@ test('picking 2.0× and 55% in Settings applies at once, easing in', async ({ pa
 test('the camera is never quite still: a handheld drift of a few pixels while Kes stands', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000); // waits on game time, and CI renders a few frames a second
   const errors = await boot(page);
   const seen: number[] = [];
   const start = await probe(page);
-  for (let i = 0; i < 12; i += 1) {
-    await page.waitForTimeout(250);
-    seen.push((await probe(page)).camera.handheld);
+  // 1.5 s of game time (90 ticks), however long the runner takes: Phaser caps the first 120 frames at
+  // 16.7 ms each, so a few seconds of real time can be a tenth of a second of drift.
+  let end = start;
+  while (end.tick < start.tick + 90) {
+    await page.waitForTimeout(100);
+    end = await probe(page);
+    seen.push(end.camera.handheld);
   }
-  const end = await probe(page);
   // Kes did not move, yet the view wandered: a few pixels (under 1% of the view's height) and not still.
   expect(end.players[0]?.x).toBeCloseTo(start.players[0]?.x ?? 0, 3);
   expect(Math.max(...seen)).toBeGreaterThan(0.5);
