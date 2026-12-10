@@ -62,6 +62,7 @@ export function heroAnimFor(p: PlayerState): HeroAnim {
     case 'hangBar':
     case 'ladder':
     case 'climbUp':
+    case 'lowerHang':
       return 'rise';
     case 'hardLanding':
       return 'idle';
@@ -73,10 +74,15 @@ export function heroAnimFor(p: PlayerState): HeroAnim {
   return Math.abs(p.vx) > 20 ? 'run' : 'idle';
 }
 
-/** Vertical scale for poses the baked clips lack: crouching and the hard-landing recovery. */
+/**
+ * Vertical scale for poses the baked clips lack: crouching (tucked lower behind cover with Grab), the
+ * sneak's hunch, and the hard-landing recovery.
+ */
 export function heroSquash(p: PlayerState): number {
   if (p.mode === 'hardLanding') return 0.78;
-  return p.crouching && (p.mode === 'ground' || p.mode === 'air') ? 0.68 : 1;
+  if (p.mode !== 'ground' && p.mode !== 'air') return 1;
+  if (p.crouching) return p.tucked ? 0.58 : 0.68;
+  return p.sneaking ? 0.9 : 1;
 }
 
 /** The frame name for a player at a render time; the run cycle speeds up with running speed. */

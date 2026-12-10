@@ -67,7 +67,14 @@ function particleTierFor(particles: 'low' | 'medium' | 'high' | null, tier: Qual
 }
 const PLAYER_H = GameConfig.player.colliderU.height;
 /** Modes in which Kes holds on to something: the camera's height settles on him (GAME_DESIGN §3.3). */
-const HOLDING: ReadonlySet<PlayerMode> = new Set(['hang', 'hangBar', 'ladder', 'climbUp', 'vault']);
+const HOLDING: ReadonlySet<PlayerMode> = new Set([
+  'hang',
+  'hangBar',
+  'ladder',
+  'climbUp',
+  'vault',
+  'lowerHang',
+]);
 /** Crawlers in these modes are engaged: the frame pulls a little toward them. */
 const ENGAGED = new Set(['alert', 'engage', 'windup', 'attack', 'recover']);
 

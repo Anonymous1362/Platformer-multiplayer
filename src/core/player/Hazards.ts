@@ -189,6 +189,12 @@ function placeOnGround(player: PlayerState, x: number, y: number): void {
   player.coyoteAvailable = true;
   player.airBaseVx = 0;
   player.crouching = false;
+  player.sneaking = false;
+  player.wading = false;
+  player.slipping = false;
+  player.ducking = false;
+  player.tucked = false;
+  player.releaseDownFirst = false;
   player.dropGraceTicks = 0;
   player.grabLockTicks = 0;
 }

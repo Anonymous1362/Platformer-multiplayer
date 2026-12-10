@@ -80,13 +80,13 @@ export const SCENARIOS: readonly Scenario[] = [
     input: scriptedInput,
   },
   {
-    // The start-to-finish acceptance run through the gym: the autopilot reaches the exit at tick 2611.
+    // The start-to-finish acceptance run through the gym: the autopilot reaches the exit at tick 3155.
     name: 'arena_autopilot',
     levelId: 'test_arena',
     seed: 1,
     difficulty: 'normal',
     playerCount: 1,
-    ticks: 2700,
+    ticks: 3240,
     pilot: arenaAutopilot,
   },
 ];

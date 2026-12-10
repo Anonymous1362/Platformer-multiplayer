@@ -66,14 +66,24 @@ describe('baked frame sheets', () => {
     expect(heroAnimFor(p)).toBe('rise');
     p.mode = 'ladder';
     expect(heroAnimFor(p)).toBe('rise');
+    p.mode = 'lowerHang';
+    expect(heroAnimFor(p)).toBe('rise');
     p.mode = 'ground';
     p.grounded = true;
     p.skidTicks = 3;
     expect(heroAnimFor(p)).toBe('wall');
     p.skidTicks = 0;
     p.crouching = true;
-    expect(heroSquash(p)).toBeLessThan(1);
+    const crouched = heroSquash(p);
+    expect(crouched).toBeLessThan(1);
+    p.tucked = true; // ducking behind cover with Grab held: lower still
+    expect(heroSquash(p)).toBeLessThan(crouched);
+    p.tucked = false;
     p.crouching = false;
+    p.sneaking = true; // the sneak's hunch, above the crouch
+    expect(heroSquash(p)).toBeGreaterThan(crouched);
+    expect(heroSquash(p)).toBeLessThan(1);
+    p.sneaking = false;
     expect(heroSquash(p)).toBe(1);
     p.mode = 'dead';
     expect(heroAnimFor(p)).toBe('hurt');

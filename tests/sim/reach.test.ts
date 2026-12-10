@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DT, GameConfig, Ticks } from '../../src/core/GameConfig';
 import { PLANET_IDS, type PlanetId } from '../../src/core/Ids';
 import { Button } from '../../src/core/InputTypes';
-import { flatLevel, Harness, input } from '../fixtures/levels';
+import { flatLevel, Harness, input, makeLevel } from '../fixtures/levels';
 
 /**
  * Derived reach of the fixed jump (GAME_DESIGN §3.1): the same 72 u apex everywhere, a flight that
@@ -54,11 +54,25 @@ describe('derived reach (GAME_DESIGN §3.1)', () => {
   }
 
   it('the slide covers about 200 u in 0.45 s', () => {
-    const h = new Harness(flatLevel('obsidian'));
-    h.until((s) => s.player.vx >= P.slide.minSpeedUps, input({ moveX: 1 }), 60);
-    const startX = h.player.x;
-    h.step(input({ moveX: 1, moveY: 1 }));
-    h.run(Ticks.slide - 1, input({ moveX: 1, moveY: 1 }));
+    // A long 1-tile gap from x = 640: running at it slides (Step 4e part 2).
+    const rows: string[] = [];
+    for (let r = 0; r < 16; r += 1) {
+      if (r >= 13) rows.push('#'.repeat(200));
+      else if (r === 11) rows.push('.'.repeat(10) + '#'.repeat(12) + '.'.repeat(178));
+      else rows.push('.'.repeat(200));
+    }
+    const h = new Harness(makeLevel(rows, { planet: 'obsidian', spawn: [2, 12] }));
+    let startX = h.player.x;
+    h.until(
+      (s) => {
+        if (s.player.mode === 'slide') return true;
+        startX = s.player.x;
+        return false;
+      },
+      input({ moveX: 1 }),
+      120,
+    );
+    h.run(Ticks.slide - 1, input({ moveX: 1 }));
     expect(h.player.mode).toBe('ground');
     expect(h.player.crouching).toBe(true);
     expect(h.player.x - startX).toBeGreaterThan(190);

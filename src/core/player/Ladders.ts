@@ -6,10 +6,11 @@ import type { PlayerState } from '../SimulationTypes';
 import { fits, letGo, setMode, standAt, type Intent, type PlayerContext } from './PlayerBody';
 
 /**
- * Ladders and roots (GAME_DESIGN §3.1): Up at a ladder (or Down on its top) grabs it; Up climbs at
- * 120 u/s, Down at 180 u/s; reaching the top steps onto it, reaching the ground stands, climbing off the
- * bottom lets go. Jump with a direction leaps off sideways (a full jump); Jump alone lets go. On a ladder
- * Kes is centred on its column and ignores gravity.
+ * Ladders and roots (GAME_DESIGN §3.1): Up at a ladder (or Down on its top) grabs it; in the air only Grab,
+ * Up or Down held catches one, otherwise Kes falls past (Inside, Step 4e part 2). Up climbs at 120 u/s,
+ * Down at 180 u/s; reaching the top steps onto it, reaching the ground stands, climbing off the bottom
+ * lets go. Jump with a direction leaps off sideways (a full jump); Jump alone, or with Down, lets go. On a
+ * ladder Kes is centred on its column and ignores gravity.
  */
 
 const TILE = GameConfig.world.tileSizeU;
@@ -84,9 +85,10 @@ export function enterLadderFromGround(player: PlayerState, intent: Intent, ctx: 
   return false;
 }
 
-/** In the air: holding Up catches a ladder the upper body is in front of. */
+/** In the air: holding Grab, Up or Down catches a ladder the upper body is in front of. */
 export function grabLadderInAir(player: PlayerState, intent: Intent, ctx: PlayerContext): boolean {
-  if (!intent.up || player.grabLockTicks > 0 || player.crouching) return false;
+  if (!(intent.grab || intent.up || intent.down) || player.grabLockTicks > 0 || player.crouching)
+    return false;
   const level = ctx.world.level;
   const col = ladderColumn(level, player.x);
   if (col === null) return false;
@@ -109,7 +111,7 @@ export function stepLadder(player: PlayerState, intent: Intent, ctx: PlayerConte
   if (player.jumpBufferTicks > 0) {
     player.jumpBufferTicks = 0;
     player.grabLockTicks = Ticks.regrabLock;
-    if (intent.dir === 0) {
+    if (intent.dir === 0 || intent.down) {
       letGo(player, 0, 0);
       return;
     }

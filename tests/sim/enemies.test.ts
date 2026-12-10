@@ -139,11 +139,18 @@ describe('Crawler (spec 4.4)', () => {
   });
 
   it('a slide does not dodge the charge: it has no invulnerability, and the Crawler is under 48 u', () => {
-    const h = new Harness(crawlerLevel({ x: 10, y: 9, facing: -1 }, { spawn: [2, 9] }));
+    // A 1-tile gap under a block at cols 5–8: running at it slides (Step 4e part 2).
+    const rows = [...ARENA_ROWS];
+    rows[8] = '#....####....................#';
+    const level = makeLevel(rows, {
+      spawn: [2, 9],
+      objects: [{ id: 'c', type: 'enemy', archetype: 'crawler', x: 10, y: 9, facing: -1 }],
+    });
+    const h = new Harness(level);
     const e = crawler(h);
     h.until(() => e.mode === 'attack', input(), 300);
     h.until((s) => s.player.vx >= GameConfig.player.slide.minSpeedUps, input({ moveX: 1 }), 60);
-    h.until((s) => s.eventsOf('died').length > 0, input({ moveX: 1, moveY: 1 }), 120);
+    h.until((s) => s.eventsOf('died').length > 0, input({ moveX: 1 }), 120);
     expect(h.eventsOf('slid')).toHaveLength(1);
   });
 

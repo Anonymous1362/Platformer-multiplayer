@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DifficultyId } from '../../src/core/Ids';
 import { SLOPES, TileFlag, type Level } from '../../src/core/level/LevelTypes';
+import { movementZoneIssues } from '../../src/core/level/ZoneChecks';
 import { ledgeCorners } from '../../src/core/player/Ledges';
 import { loadLevelById } from '../../tools/shared/levels';
 import { arenaAutopilot } from '../fixtures/autopilot';
@@ -14,15 +15,31 @@ import { Harness } from '../fixtures/levels';
 
 const GYM = loadLevelById('test_arena');
 
-function runGym(difficulty: DifficultyId): { h: Harness; ticks: number } {
+/** The stances Kes took by himself on the way (Step 4e part 2). */
+interface Stances {
+  wading: boolean;
+  slipping: boolean;
+  sneaking: boolean;
+  crawling: boolean;
+}
+
+function runGym(difficulty: DifficultyId): { h: Harness; ticks: number; stances: Stances } {
   const h = new Harness(GYM, 1, 1, difficulty);
   const pilot = arenaAutopilot();
+  const stances: Stances = { wading: false, slipping: false, sneaking: false, crawling: false };
   const ticks = h.until(
-    (s) => s.world.run.completeTick >= 0,
+    (s) => {
+      const p = s.player;
+      stances.wading ||= p.wading;
+      stances.slipping ||= p.slipping;
+      stances.sneaking ||= p.sneaking;
+      stances.crawling ||= p.crouching && p.mode === 'ground' && Math.abs(p.vx) > 0;
+      return s.world.run.completeTick >= 0;
+    },
     (s) => pilot(s.world, 0),
     60 * 120,
   );
-  return { h, ticks };
+  return { h, ticks, stances };
 }
 
 function kinds(h: Harness, type: 'grabbed' | 'climbed'): Set<string> {
@@ -50,12 +67,22 @@ describe('the gym (test_arena)', () => {
     expect(GYM.exits).toHaveLength(1);
     expect(GYM.shards.length).toBeGreaterThan(10);
     const zones = new Set(GYM.zones.map((z) => z.type));
-    for (const type of ['camera_bounds', 'camera_lock', 'camera_rail', 'camera_zoom'] as const)
+    for (const type of [
+      'camera_bounds',
+      'camera_lock',
+      'camera_rail',
+      'camera_zoom',
+      'camera_room',
+      'sneak',
+      'wade',
+      'slip',
+    ] as const)
       expect(zones.has(type), type).toBe(true);
+    expect(movementZoneIssues(GYM)).toEqual([]);
   });
 
   it('an autopilot reaches the exit on Normal using the move set: both checkpoints, every charge jumped', () => {
-    const { h, ticks } = runGym('normal');
+    const { h, ticks, stances } = runGym('normal');
     expect(h.eventsOf('levelComplete')).toHaveLength(1);
     expect(h.world.run.checkpointsReached).toEqual([1, 1]);
     // All three Crawlers charge him; none is killed (nothing can kill them now).
@@ -73,7 +100,10 @@ describe('the gym (test_arena)', () => {
     expect(kinds(h, 'grabbed')).toEqual(new Set(['ledge', 'bar', 'ladder']));
     expect(kinds(h, 'climbed')).toEqual(new Set(['ledge', 'vault']));
     expect(h.eventsOf('grabbed').filter((e) => e.type === 'grabbed' && e.kind === 'ladder')).toHaveLength(2); // ladder, roots
+    // Inside's automatic moves: it never presses Down to crouch or slide, yet Kes slides into the tunnel and
+    // crawls through it, wades, slips down the far slope and sneaks on the high shelf.
     expect(h.eventsOf('slid').length).toBeGreaterThanOrEqual(1);
+    expect(stances).toEqual({ wading: true, slipping: true, sneaking: true, crawling: true });
     expect(h.eventsOf('droppedThrough')).toHaveLength(1);
     expect(h.eventsOf('landed').some((e) => e.type === 'landed' && e.hard)).toBe(true);
     console.info(

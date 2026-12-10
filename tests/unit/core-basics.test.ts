@@ -39,7 +39,7 @@ describe('GameConfig (N9)', () => {
     expect(DT).toBe(1 / 60);
     expect(Ticks).toEqual({
       coyote: 5,
-      jumpBuffer: 7,
+      jumpBuffer: 9,
       skid: 7,
       vault: 21,
       climbUp: 33,
@@ -54,6 +54,7 @@ describe('GameConfig (N9)', () => {
       deathSequence: 72,
       hazardRespawn: 30,
       safeGroundMinAge: 60,
+      lowerHang: 24,
     });
     expect(msToTicks(0)).toBe(0);
   });
