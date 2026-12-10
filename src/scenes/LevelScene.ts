@@ -33,6 +33,7 @@ import type { FollowSubject } from '../render/fx/CameraFeel';
 import {
   CameraFraming,
   DEFAULT_CAMERA_STYLE,
+  levelFloorProbe,
   type FramingSubject,
   type FramingView,
   type ThreatPoint,
@@ -75,8 +76,8 @@ const HOLDING: ReadonlySet<PlayerMode> = new Set([
   'vault',
   'lowerHang',
 ]);
-/** Crawlers in these modes are engaged: the frame pulls a little toward them. */
-const ENGAGED = new Set(['alert', 'engage', 'windup', 'attack', 'recover']);
+/** Crawlers in these modes are chasing Kes: the frame pulls back and keeps them in view. */
+const CHASING = new Set(['alert', 'engage', 'windup', 'attack']);
 
 /** The player as the camera frames it: the drawn feet, his velocity, facing, and footing. */
 function framingSubject(p: PlayerState, pose: { readonly x: number; readonly y: number }): FramingSubject {
@@ -95,10 +96,11 @@ function followSubject(p: PlayerState, pose: { readonly x: number; readonly y: n
   return { x: pose.x, y: pose.y, vx: p.vx, vy: p.vy, heightU: PLAYER_H };
 }
 
+/** Every creature near enough to be simulated: the frame shares the screen with it (GAME_DESIGN §3.3). */
 function threatsIn(world: WorldState): ThreatPoint[] {
-  const out: ThreatPoint[] = [];
-  for (const e of world.enemies) if (!e.asleep && ENGAGED.has(e.mode)) out.push({ x: e.x, y: e.y });
-  return out;
+  return world.enemies
+    .filter((e) => !e.asleep)
+    .map((e) => ({ x: e.x, y: e.y, chasing: CHASING.has(e.mode) }));
 }
 
 interface Run {
@@ -333,7 +335,7 @@ export class LevelScene extends Phaser.Scene {
     };
 
     const player = world.players[0];
-    const framing = new CameraFraming(level.zones);
+    const framing = new CameraFraming(level.zones, levelFloorProbe(level));
     rig.setBounds({ x: 0, y: 0, w: widthU, h: heightU });
     if (player)
       rig.snap(framing.reset(framingSubject(player, player), this.designView(), DEFAULT_CAMERA_STYLE));

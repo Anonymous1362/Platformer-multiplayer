@@ -15,31 +15,41 @@ minutes (run, jump, shoot, jetpack), then send a screenshot of the overlay (FPS 
 Also check: two and three fingers at once (move + jump + shoot), lifting one finger keeps the others' actions, and a
 Bluetooth controller if you have one.
 
-## Step 4e phone test: controls (owner; waits for part 2, `docs/CONTROLS_PLAN.md`, which changes the gestures)
+## Step 4e phone test: Inside's controls and camera (owner; Step 4e part 2, `docs/CONTROLS_PLAN.md`)
 
-Install the debug APK from the Step 4e pull request's CI run (or open the web build on the phone), hold the phone in
-landscape, and play the gym. Gestures are the default: nothing on screen but the pause icon.
+Install the debug APK from the Step 4e part 2 pull request's CI run (or open the web build on the phone), hold the
+phone in landscape, and play the gym. Nothing is on screen but the pause icon, and either thumb works anywhere.
 
-1. **Move**: put the left thumb down anywhere on the left half and drag a little (Kes walks), then further (he runs).
-   Drag back the other way: he should turn around quickly, without dragging all the way back.
-2. **Jump**: swipe up on the right half while running. Try a running jump over the spike gap and onto the 2-tile wall
-   (he catches the edge; keeping the thumb up after the swipe pulls him up).
-3. **Ladder** (x 61, the 4-tile wall): stand in front of it and swipe up and hold: he climbs and steps off at the top.
-   On the ladder, drag left or right with the left thumb and swipe up: he leaps off.
-4. **Thin floor**: on the catwalk over the pit (x 72–77), swipe down: he drops through. The pit is a deadly fall in
-   the gym, so he dies and comes back at the checkpoint: that is expected. On solid ground, swipe down and hold: he
-   crouches; drag with the left thumb to sneak; lift to stand.
-5. **Slide**: run at the crouch tunnel (x 110) and swipe down: he slides in.
-6. **Grab**: press and hold on the right half for a moment (nothing to grab yet until Step 6; check that a tap does
-   nothing and that swipes never feel late).
-7. **Settings → Controls**: Touch controls → Buttons shows the stick, Jump and Grab; Control style → Extended adds Run
-   and Crouch (tap Run, then the same thumb can jump while he keeps running; Crouch stays on until tapped again).
-   Back to Gestures for the rest of play.
-8. **A Bluetooth controller or a keyboard**, if you have one: Standard runs with a full push; Extended walks, RT or
-   Shift runs, B or C toggles crouch.
+1. **Move**: put a thumb down anywhere and drag a little (Kes tiptoes), more (he walks), far (he runs). Drag back the
+   other way: he turns around quickly, without dragging all the way back. Watch the camera: it hesitates a moment as
+   he starts to run, lets him pull ahead, then keeps pace; when he stops it drifts on a little and settles. Tiny drags
+   leave the camera still; turning glides the view across in under a second.
+2. **Jump**: flick up with the moving thumb while running, or tap (or flick up) with the other thumb. A one-finger tap
+   alone does nothing. Try a running jump over the spike gap (x 45) and onto the 2-tile wall: he catches the edge;
+   keep dragging toward the wall and he climbs up.
+3. **Crawl and slide** (no button): walk into the crouch tunnel (x 110): he crouches and crawls through, and stands
+   up after it. Run into it: he slides in. The camera pushes in a little in the tunnel.
+4. **Ladder** (x 61, the 4-tile wall): stand in front of it and drag up: he climbs and steps off at the top. Jump at
+   it with nothing held: he falls past. Jump at it while holding with the other thumb (or dragging up): he catches
+   it. On the ladder, flick down with the other thumb: he lets go.
+5. **Lower to hang**: on the block past the second ladder (x 77–84, reached by that ladder at x 76), walk to its
+   right edge and drag down: he turns and lowers himself to hang. Keep holding down: he stays. Drag up or toward the
+   wall: he climbs back up. Drag down again: he lets go (a 6-tile drop, a hard landing).
+6. **Thin floor**: on the catwalk over the pit (x 72–77), drag down: he drops through. The pit is a deadly fall in the
+   gym, so he dies and comes back at the checkpoint (expected). A flick down with the other thumb on the catwalk does
+   nothing.
+7. **Zones**: the water at x 9–13 slows him to half speed; the slope at x 23–27 slides him down by himself (drag back
+   to dig in, forward to speed up); on the high plateau (x 62–69) he sneaks slowly however far you drag, and stopping
+   behind the low block (x 64) ducks him (hold with the other thumb to tuck in lower). The room at x 96–106 pulls the
+   camera toward its centre.
+8. **Grab**: rest a thumb still for a moment (nothing to grab until Step 6; check that it never jumps).
+9. **Falls**: walk off that same edge (x 84): as he falls the camera looks down ahead of him, so the floor shows
+   before he lands. The hard landing shakes a little; nothing else does.
+10. **A Bluetooth controller or a keyboard**, if you have one: the stick's distance sets tiptoe, walk and run; on a
+   keyboard A/D run and Q walks. Down at an edge lowers him; Down on the catwalk drops through.
 
-Tell me what felt wrong: swipes too short or too long (28 px), the hold too slow (0.22 s), turning around, accidental
-crouches or jumps, and the phone model.
+Tell me what felt wrong: flicks too short or too long (28 px in 0.12 s), the hold too slow (0.22 s), the stick's
+size (64 px), accidental jumps or climbs, the camera's hesitation and drift, and the phone model.
 
 ## Memory observations
 

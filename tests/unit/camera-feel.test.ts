@@ -64,9 +64,10 @@ describe('spring steps', () => {
     expect(a.v).toBeCloseTo(b.v, 4);
   });
 
-  it('the lead is half of each spring’s running lag', () => {
-    expect(FEEL.velocityLead).toBeLessThanOrEqual(0.5); // more would overshoot when Kes stops
-    expect(FOLLOW_LEAD_S.x).toBeCloseTo(1 / FEEL.followOmegaX, 9);
+  it('the lead is the whole running lag across (a heavy lens) and half of it on the height', () => {
+    expect(FEEL.velocityLeadX).toBe(1);
+    expect(FEEL.velocityLeadY).toBeLessThanOrEqual(0.5); // more would run past a landing
+    expect(FOLLOW_LEAD_S.x).toBeCloseTo(2 / FEEL.followOmegaX, 9);
     expect(FOLLOW_LEAD_S.y).toBeCloseTo(1 / FEEL.followOmegaY, 9);
     expect(followLeadS(FEEL.fallOmegaY)).toBeLessThan(FOLLOW_LEAD_S.y);
   });
@@ -133,7 +134,7 @@ describe('the handheld drift', () => {
 });
 
 describe('the soft follow', () => {
-  it('starts a moment late, keeps up at a run, and glides to a stop after Kes without overshooting', () => {
+  it('starts a moment late, keeps pace at a run, and carries a little past when he stops (a heavy lens)', () => {
     const follow = new CameraFollow();
     follow.snap(1000, 1800);
     let x = 1000;
@@ -145,16 +146,16 @@ describe('the soft follow', () => {
       xs.push(follow.x);
     }
     expect((xs[2] ?? 0) - 1000).toBeLessThan(330 * DT_S * 2); // a moment late
-    // Running, it trails by half the spring's lag at most (about 4% of the view at 1.3×).
-    expect(x - (xs[119] ?? 0)).toBeLessThan(0.05 * VIEW.w);
-    for (let i = 121; i < xs.length; i += 1) {
-      expect(xs[i] ?? 0).toBeGreaterThanOrEqual((xs[i - 1] ?? 0) - 1e-9);
-      expect(xs[i] ?? 0).toBeLessThanOrEqual(x + 1e-6);
-    }
+    // Running, leading by the whole lag holds the framing: the view keeps pace with him.
+    expect(Math.abs(x - (xs[119] ?? 0))).toBeLessThan(0.01 * VIEW.w);
+    // Stopping, its momentum carries it on a little (v/(ωe), about 20 u from a run), then it settles back.
+    const peak = Math.max(...xs.slice(120));
+    expect(peak - x).toBeGreaterThan(10);
+    expect(peak - x).toBeLessThan(0.02 * VIEW.w);
     expect(xs[xs.length - 1] ?? 0).toBeCloseTo(x, 1);
   });
 
-  it('a target that stops dead (a landing) is never run past', () => {
+  it('a height that stops dead (a landing) is never run past', () => {
     const follow = new CameraFollow();
     follow.snap(1000, 1800);
     let y = 2000;
