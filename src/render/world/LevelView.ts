@@ -22,6 +22,9 @@ const FOOT_SPREAD_U = 9;
 const PK = GameConfig.pickups;
 const PLAYER = GameConfig.player.colliderU;
 const CRAWLER = GameConfig.enemies.crawler.colliderU;
+/** Shallow water in a wade zone reaches this high (Kes's shins) and its far surface sits this much higher. */
+const WADE_DEPTH_U = 28;
+const WADE_FAR_U = 8;
 /** Contact shadows fade out by this height above the ground (spec 9.3). */
 const SHADOW_RANGE_U = 320;
 const SHARD_FRAMES = 24;
@@ -74,6 +77,7 @@ export class LevelView {
     this.terrain = new TerrainView(scene, level, colors.danger, art);
     this.setLevel = art !== null;
     this.markers = scene.add.graphics().setDepth(Depth.Markers);
+    if (!this.setLevel) LevelView.drawWater(scene, level);
 
     level.platforms.forEach((def) => {
       const g = scene.add.graphics().setDepth(Depth.TerrainFront);
@@ -99,6 +103,33 @@ export class LevelView {
     });
     this.alerts = scene.add.graphics().setDepth(Depth.Fx);
     for (const p of world.players) this.players.push(new PlayerSprite(scene, p.slot, rim));
+  }
+
+  /**
+   * Graybox water for wade zones (owner's phone test, 2026-12-10: wading slowed Kes with nothing to see):
+   * the far surface behind him and a translucent front in front of his feet, along the zone's floor. On a
+   * rendered set (spec §0.9) the art shows the water instead.
+   */
+  private static drawWater(scene: Phaser.Scene, level: Level): void {
+    const wades = level.zones.filter((z) => z.type === 'wade');
+    if (wades.length === 0) return;
+    const back = scene.add.graphics().setDepth(Depth.Decor);
+    const front = scene.add.graphics().setDepth(Depth.WaterFront);
+    const body = Palette.crystalEdge; // teal, so it reads as water against the slate rock
+    const glint = Palette.starKey; // the star's light on the surface
+    for (const z of wades) {
+      const floor = z.y + z.h;
+      const top = floor - WADE_DEPTH_U;
+      const far = top - WADE_FAR_U;
+      back.fillStyle(body, 0.3).fillRect(z.x, far, z.w, floor - far);
+      back.fillStyle(glint, 0.35).fillRect(z.x, far, z.w, 2);
+      front.fillStyle(body, 0.38).fillRect(z.x, top, z.w, WADE_DEPTH_U);
+      front.fillStyle(glint, 0.6).fillRect(z.x, top, z.w, 3);
+      // Short glints along the surface, spaced unevenly (fixed: the graybox has no animation).
+      for (let x = z.x + 14, i = 0; x < z.x + z.w - 30; x += 46 + (i % 3) * 17, i += 1) {
+        front.fillStyle(glint, 0.45).fillRect(x, top + 7 + (i % 2) * 6, 18 + (i % 4) * 5, 2);
+      }
+    }
   }
 
   /** Slab side faces follow the camera (spec 9.3). */

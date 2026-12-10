@@ -15,3 +15,12 @@ export const MOVE_DEADZONE = 0.2;
 
 /** `moveY` at or past this counts as Down (or Up) in the simulation (`GameConfig.input.downThreshold`). */
 export const VERTICAL_THRESHOLD = 0.6;
+
+/** Deflection where tiptoeing turns into a walk (`GameConfig.player.walkStick`). */
+export const WALK_STICK = 0.45;
+
+/** Deflection where the walk band ends and the pace rises toward a run (`GameConfig.player.walkStickTop`). */
+export const WALK_STICK_TOP = 0.6;
+
+/** Deflection at or past which Kes runs (`GameConfig.player.runStick`). */
+export const RUN_STICK = 0.85;

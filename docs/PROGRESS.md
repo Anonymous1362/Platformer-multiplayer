@@ -22,6 +22,17 @@
 
 ## Step 4e part 2 · Inside's controls, automatic moves and camera (2026-12-10)
 
+- **The owner's first phone video** (2026-12-10, 2 min 39 s): "I had to drag a lot to run". Cause: the touch stick ran
+  the settings' deadzone and curve on a 64 px radius on top of the simulation's 0.2 deadzone (moving from about
+  26 px, running past about 52 px). Fix: the drag's length maps straight to the pace (8 px tiptoe, 16–26 px walk,
+  36 px run), the moving finger starts at 10 px and the stick trails by at most 40 px; a drifting thumb still runs.
+  The stick sliders in Settings are now the controller's. The gym's wade zone (x 9–13), which halved Kes's speed
+  with nothing to see, is drawn as a shallow pool. Seen and not bugs: Crawler captions (Captions are On by default,
+  spec §7.5), the "Level complete" toast, deaths to the placeholder Crawlers (Step 7 replaces them), the camera
+  stopping at the level's edge. Checks: `npm run verify` green (50 files, 544 unit and sim tests, 7 golden, both
+  levels lint, build); `npx playwright test --project=chromium --trace off` 102 passed and 1 boot timeout in the
+  keyboard blur test under full-suite load, which passed 3 of 3 alone (`play.spec.ts --repeat-each 3`: 21 passed).
+
 - **One control scheme, Inside's** (GAME_DESIGN §3.2 v3.4; `docs/CONTROLS_PLAN.md`, approved with Gemini's two corrections). The Extended style, the Run and Crouch actions, the Buttons mode, the layout editor and the touch layout settings are gone (old saved values are dropped when read).
 - **Moves** (§3.1): analog pace (tiptoe 60, walk 140, run 330 u/s by the stick's distance, with a walk band); automatic crouch and crawl into low gaps and a slide into them at a run (Down no longer crouches); Down at a solid edge lowers Kes to hang (0.4 s), and pushing toward the wall climbs from a hang; ladders caught in the air only while Grab, Up or Down is held, Down + Jump lets go; Down alone drops through thin floors; air brake 50%; jump buffer 150 ms; level zones `sneak` (80 u/s, ducking behind low cover, Grab tucks lower), `wade` (half speed) and `slip` (sliding down steep slopes, dig in or push), checked by LevelLint; the gym has one of each.
 - **Touch**: the whole screen is one zone with only the pause icon. A finger that drags is the moving thumb (a floating stick trailing it; a flick up jumps); a finger that rests or lands second is the other thumb (tap or flick up jumps, hold grabs, flick down lets go of a ladder). A one-finger tap does nothing.

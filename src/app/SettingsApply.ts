@@ -36,9 +36,8 @@ export function applySettings(store: SettingsStore, t: SettingsTargets): () => v
       t.audio.setMix({ gains: busGains(s), mono: s.audio.mono, night: s.audio.dynamicRange === 'night' });
     }
     if (prev?.controls !== s.controls) {
-      const tuning = stickTuning(s);
-      t.input.touch.setTuning(tuning);
-      t.input.gamepad.setTuning(tuning);
+      // The controller's stick only: touch maps drag distance straight to pace (TouchGestures `DRAG`).
+      t.input.gamepad.setTuning(stickTuning(s));
     }
     if (prev?.graphics !== s.graphics) {
       if (!t.safeMode) t.quality.setManual(manualTier(s), performance.now());

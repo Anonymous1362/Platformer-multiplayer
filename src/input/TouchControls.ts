@@ -1,8 +1,9 @@
 import { Button, type StickState } from '../core/InputTypes';
 import { MOVE_DEADZONE } from './MoveConstants';
-import { applyStick, DEFAULT_STICK_TUNING, type StickTuning } from './StickMath';
 import {
   classifyOther,
+  DRAG,
+  dragStick,
   flickDownSends,
   flickUpJumps,
   FlickUpDetector,
@@ -13,7 +14,7 @@ import {
   type GestureContext,
   type OtherGesture,
 } from './TouchGestures';
-import { buildLayout, hitTest, TOUCH_METRICS, type TouchLayout } from './TouchLayout';
+import { buildLayout, hitTest, type TouchLayout } from './TouchLayout';
 import type { InputSource, SourceSample } from './InputRouter';
 
 /**
@@ -46,9 +47,9 @@ const IDLE_STICK: StickState = { x: 0, y: 0, magnitude: 0, active: false };
  * - A finger landing while there is a moving finger is the other finger. A finger landing while a first
  *   finger is still pending makes that one the moving finger and is itself the other finger. A finger
  *   landing while only an other finger is down is the moving finger.
- * - The moving finger's stick trails the thumb (it stays within one radius, so turning around is quick)
- *   and sends Up or Down only when dragged more up or down than sideways, so running never climbs by
- *   accident. A flick up mid-drag jumps.
+ * - The moving finger's stick trails the thumb (it stays within `DRAG.trailPx`, so turning around is
+ *   quick). A short drag runs (`dragStick`: no settings curve on touch). It sends Up or Down only when
+ *   dragged more up or down than sideways, so running never climbs by accident. A flick up mid-drag jumps.
  * - The other finger's tap or flick up presses Jump; its hold holds Grab until it lifts; its flick down
  *   sends Down for one tick (with Jump on a ladder, and nothing on a thin floor).
  *
@@ -58,7 +59,6 @@ const IDLE_STICK: StickState = { x: 0, y: 0, magnitude: 0, active: false };
 export class TouchControls implements InputSource {
   readonly kind = 'touch';
   private layout: TouchLayout;
-  private tuning: StickTuning;
   private readonly fingers = new Map<number, Finger>();
   /** The moving finger's stick centre (where it landed, trailing the thumb). */
   private stickOrigin: { x: number; y: number } | null = null;
@@ -72,14 +72,8 @@ export class TouchControls implements InputSource {
   private lastUseMs = Number.NEGATIVE_INFINITY;
   private context: GestureContext = NO_GESTURE_CONTEXT;
 
-  constructor(layout: TouchLayout = buildLayout(1, 1), tuning: StickTuning = DEFAULT_STICK_TUNING) {
+  constructor(layout: TouchLayout = buildLayout(1, 1)) {
     this.layout = layout;
-    this.tuning = tuning;
-  }
-
-  /** Deadzone, saturation, and curve from Settings (spec 14.3). */
-  setTuning(tuning: StickTuning): void {
-    this.tuning = tuning;
   }
 
   /** Where Kes stands, so a gesture can mean jump or climb, let go or nothing (set by the scene). */
@@ -227,7 +221,7 @@ export class TouchControls implements InputSource {
   private trailOrigin(x: number, y: number): void {
     const o = this.stickOrigin;
     if (!o) return;
-    const r = TOUCH_METRICS.stickBaseRadiusPx;
+    const r = DRAG.trailPx;
     const d = Math.hypot(x - o.x, y - o.y);
     if (d <= r) return;
     const k = 1 - r / d;
@@ -254,16 +248,7 @@ export class TouchControls implements InputSource {
   stick(): StickState {
     const f = this.find('move');
     if (!f || !this.stickOrigin) return IDLE_STICK;
-    const s = applyStick(
-      f.x - this.stickOrigin.x,
-      f.y - this.stickOrigin.y,
-      TOUCH_METRICS.stickBaseRadiusPx,
-      this.tuning,
-    );
-    // Up or Down only when dragged more up or down than sideways.
-    if (s.active && Math.abs(s.y) <= Math.abs(s.x))
-      return { x: s.x, y: 0, magnitude: Math.abs(s.x), active: true };
-    return s;
+    return dragStick(f.x - this.stickOrigin.x, f.y - this.stickOrigin.y);
   }
 
   sample(): SourceSample {
@@ -292,7 +277,7 @@ export class TouchControls implements InputSource {
   } {
     const s = this.stick();
     const origin = this.stickOrigin;
-    const r = TOUCH_METRICS.stickBaseRadiusPx;
+    const r = DRAG.runPx;
     return {
       stickOrigin: origin,
       stickKnob: origin ? { x: origin.x + s.x * r, y: origin.y + s.y * r } : null,

@@ -20,7 +20,8 @@ Bluetooth controller if you have one.
 Install the debug APK from the Step 4e part 2 pull request's CI run (or open the web build on the phone), hold the
 phone in landscape, and play the gym. Nothing is on screen but the pause icon, and either thumb works anywhere.
 
-1. **Move**: put a thumb down anywhere and drag a little (Kes tiptoes), more (he walks), far (he runs). Drag back the
+1. **Move**: put a thumb down anywhere and drag a tiny bit (Kes tiptoes), a little more (he walks), about a
+   thumb's width (36 px, he runs; it was 52 px before the first video). Drag back the
    other way: he turns around quickly, without dragging all the way back. Watch the camera: it hesitates a moment as
    he starts to run, lets him pull ahead, then keeps pace; when he stops it drifts on a little and settles. Tiny drags
    leave the camera still; turning glides the view across in under a second.
@@ -38,7 +39,7 @@ phone in landscape, and play the gym. Nothing is on screen but the pause icon, a
 6. **Thin floor**: on the catwalk over the pit (x 72–77), drag down: he drops through. The pit is a deadly fall in the
    gym, so he dies and comes back at the checkpoint (expected). A flick down with the other thumb on the catwalk does
    nothing.
-7. **Zones**: the water at x 9–13 slows him to half speed; the slope at x 23–27 slides him down by himself (drag back
+7. **Zones**: the water at x 9–13 (now drawn as a teal pool) slows him to half speed; the slope at x 23–27 slides him down by himself (drag back
    to dig in, forward to speed up); on the high plateau (x 62–69) he sneaks slowly however far you drag, and stopping
    behind the low block (x 64) ducks him (hold with the other thumb to tuck in lower). The room at x 96–106 pulls the
    camera toward its centre.
@@ -49,7 +50,7 @@ phone in landscape, and play the gym. Nothing is on screen but the pause icon, a
    keyboard A/D run and Q walks. Down at an edge lowers him; Down on the catwalk drops through.
 
 Tell me what felt wrong: flicks too short or too long (28 px in 0.12 s), the hold too slow (0.22 s), the stick's
-size (64 px), accidental jumps or climbs, the camera's hesitation and drift, and the phone model.
+drag lengths (8 px tiptoe, 16–26 px walk, 36 px run), accidental jumps or climbs, the camera's hesitation and drift, and the phone model.
 
 ## Memory observations
 

@@ -11,6 +11,9 @@
  * - **A tap with one finger alone** does nothing.
  */
 
+import type { StickState } from '../core/InputTypes';
+import { MOVE_DEADZONE, RUN_STICK, WALK_STICK, WALK_STICK_TOP } from './MoveConstants';
+
 /** Baseline values in CSS px and ms; tune on the owner's phone (DECISIONS). */
 export const GESTURE = {
   /** Vertical travel that makes a flick (about 7% of a 390 px phone height). */
@@ -22,8 +25,8 @@ export const GESTURE = {
   /** A finger held this long within `holdSlopPx` of where it landed is a hold (grab). */
   holdMs: 220,
   holdSlopPx: 16,
-  /** A first finger that travels this far before `holdMs` becomes the moving finger. */
-  moveStartPx: 16,
+  /** A first finger that travels this far before `holdMs` becomes the moving finger (past `DRAG.deadPx`). */
+  moveStartPx: 10,
   /** An other finger still undecided after this long is ignored until it lifts. */
   decideWithinMs: 600,
 } as const;
@@ -47,6 +50,59 @@ export function classifyOther(dx: number, dy: number, elapsedMs: number): OtherG
 /** An other finger that lifts undecided, quickly and nearly where it landed, tapped (a jump). */
 export function isTap(dx: number, dy: number, elapsedMs: number): boolean {
   return elapsedMs < GESTURE.holdMs && Math.hypot(dx, dy) < GESTURE.holdSlopPx;
+}
+
+/**
+ * The moving finger's distance from the stick's centre, in CSS px, at each pace (owner's phone test,
+ * 2026-12-10: running took too long a drag). Short on purpose: a thumb runs after a 5 mm drag.
+ */
+export const DRAG = {
+  /** Closer than this is no movement (a resting thumb wobbles a little). Tiptoe starts here. */
+  deadPx: 8,
+  /** Tiptoe has risen to a walk. */
+  walkPx: 16,
+  /** The walk band ends; the pace rises toward a run. */
+  walkTopPx: 26,
+  /** A run, and the most the stick sends. */
+  runPx: 36,
+  /** The stick's centre trails the thumb by at most this much, so turning around stays quick. */
+  trailPx: 40,
+} as const;
+
+/** Each knot: a drag distance and the deflection it sends; straight lines between knots. */
+const DRAG_KNOTS = [
+  [DRAG.deadPx, MOVE_DEADZONE],
+  [DRAG.walkPx, WALK_STICK],
+  [DRAG.walkTopPx, WALK_STICK_TOP],
+  [DRAG.runPx, RUN_STICK],
+] as const;
+
+/**
+ * The deflection a drag of `distPx` sends: 0 inside `deadPx`, then straight lines through the
+ * simulation's own thresholds (tiptoe, walk, run), and 1 from `runPx` on. The simulation's pace curve
+ * is the only response curve; the settings' deadzone and curve are for the controller's stick.
+ */
+export function dragDeflection(distPx: number): number {
+  if (!(distPx > DRAG.deadPx)) return 0;
+  let [d0, v0]: readonly [number, number] = DRAG_KNOTS[0];
+  for (const [d1, v1] of DRAG_KNOTS.slice(1)) {
+    if (distPx < d1) return v0 + ((v1 - v0) * (distPx - d0)) / (d1 - d0);
+    [d0, v0] = [d1, v1];
+  }
+  return 1;
+}
+
+/**
+ * The moving finger's stick from its offset to the stick's centre (+y down). A drag more sideways than
+ * up or down sends only sideways, at the drag's full length, so a thumb drifting up or down still runs
+ * and never climbs by accident. Otherwise the drag's direction is kept (Up or Down, with some sideways).
+ */
+export function dragStick(dx: number, dy: number): StickState {
+  const dist = Math.hypot(dx, dy);
+  const m = dragDeflection(dist);
+  if (m === 0) return { x: 0, y: 0, magnitude: 0, active: false };
+  if (Math.abs(dy) <= Math.abs(dx)) return { x: Math.sign(dx) * m, y: 0, magnitude: m, active: true };
+  return { x: (dx / dist) * m, y: (dy / dist) * m, magnitude: m, active: true };
 }
 
 /** A first finger becomes the moving finger once it travels `moveStartPx` (before it could be a hold). */

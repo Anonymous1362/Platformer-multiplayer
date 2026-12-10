@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { GameConfig } from '../../src/core/GameConfig';
+import { quantizeAxis } from '../../src/core/InputSanitize';
 import { Button } from '../../src/core/InputTypes';
+import { paceFor } from '../../src/core/player/PlayerBody';
 import { standingHints } from '../../src/core/player/Standing';
 import { InputRouter } from '../../src/input/InputRouter';
 import { TouchControls } from '../../src/input/TouchControls';
 import {
   classifyOther,
+  DRAG,
+  dragDeflection,
+  dragStick,
   flickDownSends,
   flickUpJumps,
   FlickUpDetector,
@@ -59,7 +65,8 @@ describe('gesture rules', () => {
     expect(isTap(3, 3, GESTURE.holdMs)).toBe(false);
     expect(isTap(20, 0, 100)).toBe(false);
     expect(startsMoving(GESTURE.moveStartPx, 0)).toBe(true);
-    expect(startsMoving(10, 10)).toBe(false);
+    expect(startsMoving(6, 6)).toBe(false);
+    expect(GESTURE.moveStartPx).toBeGreaterThan(DRAG.deadPx); // a first drag tiptoes at once
   });
 
   it('the moving finger’s flick up jumps, except at a ladder unless the thumb points sideways', () => {
@@ -115,15 +122,62 @@ describe('gesture rules', () => {
   });
 });
 
-describe('finger roles', () => {
-  it('a first finger that drags is the moving finger: a short drag walks, a long one runs', () => {
+/** Kes's pace (u/s) for a stick x after the replay's quantization. */
+const pace = (x: number): number => paceFor(quantizeAxis(x) / GameConfig.input.axisSteps);
+
+describe('the drag’s length sets the pace (owner’s phone test, 2026-12-10)', () => {
+  const P = GameConfig.player;
+
+  it('a short drag runs: tiptoe from 8 px, walk at 16–26 px, run from 36 px', () => {
+    expect(dragDeflection(0)).toBe(0);
+    expect(dragDeflection(DRAG.deadPx)).toBe(0);
+    expect(pace(dragDeflection(DRAG.deadPx + 1))).toBeGreaterThanOrEqual(P.tiptoeSpeedUps);
+    expect(pace(dragDeflection(DRAG.deadPx + 1))).toBeLessThan(P.walkSpeedUps);
+    for (const d of [DRAG.walkPx + 1, 20, DRAG.walkTopPx])
+      expect(pace(dragDeflection(d))).toBe(P.walkSpeedUps);
+    expect(pace(dragDeflection(31))).toBeGreaterThan(P.walkSpeedUps);
+    expect(pace(dragDeflection(31))).toBeLessThan(P.runSpeedUps);
+    for (const d of [DRAG.runPx, DRAG.runPx + 4, 200]) expect(pace(dragDeflection(d))).toBe(P.runSpeedUps);
+    expect(dragDeflection(DRAG.runPx)).toBe(1);
+  });
+
+  it('the pace never drops as the drag gets longer', () => {
+    let last = 0;
+    for (let d = 0; d <= 60; d += 0.25) {
+      const m = dragDeflection(d);
+      expect(m).toBeGreaterThanOrEqual(last);
+      last = m;
+    }
+  });
+
+  it('a thumb drifting up or down while running still runs, and never climbs', () => {
+    const drift = dragStick(DRAG.runPx, -DRAG.runPx * 0.9);
+    expect(drift.x).toBe(1);
+    expect(drift.y).toBe(0);
+    expect(dragStick(-20, 12).x).toBe(-dragDeflection(Math.hypot(20, 12)));
+    // More up than sideways: Up, at the drag's full length.
+    const up = dragStick(5, -DRAG.walkTopPx);
+    expect(up.y).toBeLessThanOrEqual(-GameConfig.input.downThreshold);
+    expect(Math.hypot(up.x, up.y)).toBeCloseTo(up.magnitude, 9);
+  });
+
+  it('turning around from a run takes one trail and one run distance', () => {
     const { touch, router } = rig();
-    move(touch, 1, 30);
+    touch.begin(1, 400, 200, 0);
+    touch.move(1, 400 + 120, 200, 16);
+    expect(router.nextFrame().moveX).toBe(1);
+    touch.move(1, 400 + 120 - DRAG.trailPx - DRAG.runPx, 200, 300);
+    expect(router.nextFrame().moveX).toBe(-1);
+  });
+});
+
+describe('finger roles', () => {
+  it('a first finger that drags is the moving finger: a short drag walks, a little further runs', () => {
+    const { touch, router } = rig();
+    move(touch, 1, 20);
     expect(touch.roles().get(1)).toBe('move');
-    const walk = router.nextFrame().moveX;
-    expect(walk).toBeGreaterThan(0.2);
-    expect(walk).toBeLessThan(0.85);
-    touch.move(1, A.x + 70, A.y, 48);
+    expect(pace(router.nextFrame().moveX)).toBe(GameConfig.player.walkSpeedUps);
+    touch.move(1, A.x + DRAG.runPx, A.y, 48);
     expect(router.nextFrame().moveX).toBe(1);
   });
 
@@ -132,7 +186,7 @@ describe('finger roles', () => {
     touch.begin(1, 700, 100, 0);
     touch.move(1, 700 - 200, 100, 16);
     expect(router.nextFrame().moveX).toBe(-1);
-    // Turning around takes one radius: the centre followed the thumb.
+    // Turning around is quick: the centre followed the thumb.
     touch.move(1, 700 - 200 + 100, 100, 400);
     expect(router.nextFrame().moveX).toBeGreaterThan(0.2);
   });

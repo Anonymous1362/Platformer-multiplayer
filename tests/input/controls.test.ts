@@ -6,7 +6,14 @@ import { paceFor } from '../../src/core/player/PlayerBody';
 import { GamepadControls, PadButton, type GamepadLike } from '../../src/input/GamepadControls';
 import { InputRouter } from '../../src/input/InputRouter';
 import { KeyboardMouseControls } from '../../src/input/KeyboardMouseControls';
-import { MOVE_DEADZONE, VERTICAL_THRESHOLD, WALK_DEFLECTION } from '../../src/input/MoveConstants';
+import {
+  MOVE_DEADZONE,
+  RUN_STICK,
+  VERTICAL_THRESHOLD,
+  WALK_DEFLECTION,
+  WALK_STICK,
+  WALK_STICK_TOP,
+} from '../../src/input/MoveConstants';
 import { Harness, input, makeLevel } from '../fixtures/levels';
 
 /** GAME_DESIGN §3.2 (Step 4e part 2): Inside's controls on the keyboard and the controller; no styles. */
@@ -33,6 +40,9 @@ function pad(
 describe('the input layer’s numbers', () => {
   it('match the simulation’s (src/input may not import GameConfig)', () => {
     expect(MOVE_DEADZONE).toBe(P.stickDeadzone);
+    expect(WALK_STICK).toBe(P.walkStick);
+    expect(WALK_STICK_TOP).toBe(P.walkStickTop);
+    expect(RUN_STICK).toBe(P.runStick);
     expect(VERTICAL_THRESHOLD).toBe(GameConfig.input.downThreshold);
     expect(WALK_DEFLECTION).toBeGreaterThanOrEqual(P.walkStick);
     expect(WALK_DEFLECTION).toBeLessThanOrEqual(P.walkStickTop);

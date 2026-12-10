@@ -21,7 +21,7 @@ Nothing on screen but the pause icon. Each thumb does one job:
 
 | What you do | Touch | Controller | Keyboard |
 | --- | --- | --- | --- |
-| Move | Drag anywhere. A tiny drag tiptoes, more walks, far runs | Left stick (how far: tiptoe, walk, run) | A/D run, hold Q to walk |
+| Move | Drag anywhere. A tiny drag tiptoes, a short one walks, a little further runs (tuned 2026-12-10) | Left stick (how far: tiptoe, walk, run) | A/D run, hold Q to walk |
 | Jump | Flick up with the moving thumb, or tap or flick up with the other thumb | A | Space |
 | Grab, push, pull, use | Touch and hold with the other thumb; lift it to let go | Hold X | Hold E |
 | Climb a ladder | Drag up or down | Up/Down | W/S |

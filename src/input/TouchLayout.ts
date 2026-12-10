@@ -8,8 +8,6 @@
 export const TOUCH_METRICS = {
   /** The pause icon's hit area extends this far beyond its visual edge (spec 8.8). */
   hitSlopPx: 12,
-  /** How far the moving finger drags from the stick's centre for a full push (a run). */
-  stickBaseRadiusPx: 64,
   pauseDiameterPx: 44,
   pauseMarginPx: 14,
 } as const;

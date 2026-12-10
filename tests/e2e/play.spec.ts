@@ -185,12 +185,12 @@ test.describe('touch: Inside’s controls (Step 4e part 2)', () => {
     const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: Point[]) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...pts] });
 
-    // A drag far to the right: the moving finger runs.
+    // A short drag to the right (45 px, past the 36 px run distance): the moving finger runs.
     const x0 = (await probe(page)).players[0]?.x ?? 0;
-    const run: Point = { x: a.x + 90, y: a.y, id: 1 };
+    const run: Point = { x: a.x + 45, y: a.y, id: 1 };
     await Promise.all([
       send('touchStart', [{ ...a, id: 1 }]),
-      send('touchMove', [{ x: a.x + 40, y: a.y, id: 1 }]),
+      send('touchMove', [{ x: a.x + 20, y: a.y, id: 1 }]),
       send('touchMove', [run]),
     ]);
     await expect.poll(async () => (await probe(page)).lastFrame.moveX).toBe(1);
@@ -255,7 +255,7 @@ test.describe('touch: Inside’s controls (Step 4e part 2)', () => {
     const { a, b } = await spots(page);
     const fire = fireTouch(page);
     const s0: Point = { ...a, id: 11 };
-    const s1: Point = { x: a.x + 70, y: a.y, id: 11 };
+    const s1: Point = { x: a.x + 45, y: a.y, id: 11 };
     const o: Point = { ...b, id: 12 };
     await fire('touchstart', [s0], [s0]);
     await fire('touchmove', [s1], [s1]);

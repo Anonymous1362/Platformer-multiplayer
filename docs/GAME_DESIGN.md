@@ -191,9 +191,11 @@ Run and Crouch actions, the Buttons mode and its layout editor went in Step 4e p
 **Touch, as built (Step 4e part 2; numbers in DECISIONS, to tune on the owner's phone):**
 
 - The whole screen is one zone, with only the pause icon on it. Either thumb works anywhere.
-- **The moving thumb** is the finger that travels 16 px. Its stick starts where it lands and trails it (radius
-  64 px), so turning around is quick. It sends Up or Down only when dragged more up or down than sideways, so
-  running never crouches or climbs by accident. A flick up (28 px within 120 ms, more up than sideways) jumps,
+- **The moving thumb** is the finger that travels 10 px. Its stick starts where it lands and trails it (by at
+  most 40 px), so turning around is quick. The drag's length sets the pace, with no curve of its own: 8 px
+  tiptoes, 16–26 px walks, 36 px runs (the owner's first phone test, 2026-12-10: running took too long a drag).
+  It sends Up or Down only when dragged more up or down than sideways, so running never crouches or climbs by
+  accident; a running thumb that drifts up or down still runs at full speed. A flick up (28 px within 120 ms, more up than sideways) jumps,
   except at a ladder, where it climbs unless the thumb points sideways.
 - **The other thumb** is a finger that lands while the moving thumb is down, or one that rests still for 220 ms
   first. A tap (lifted within 220 ms and 16 px) or a flick up jumps; a hold grabs until the lift; a flick down
