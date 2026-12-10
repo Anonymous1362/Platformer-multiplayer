@@ -120,7 +120,10 @@ export class FlickUpDetector {
       return false;
     }
     this.samples.push({ x, y, t });
-    while (this.samples.length > 1 && (this.samples[0]?.t ?? t) < t - GESTURE.flickWindowMs)
+    // Keep the last sample from before the window: touch events arrive only while the finger moves, so a gap
+    // means it rested there, and a flick that starts from a rest counts from where it rested (a slow device
+    // or runner that delivers a flick's events far apart still reads it).
+    while (this.samples.length > 2 && (this.samples[1]?.t ?? t) < t - GESTURE.flickWindowMs)
       this.samples.shift();
     for (const s of this.samples) {
       const rise = s.y - y;

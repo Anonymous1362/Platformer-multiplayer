@@ -198,9 +198,10 @@ test.describe('touch: Inside’s controls (Step 4e part 2)', () => {
       .poll(async () => (await probe(page)).players[0]?.x ?? 0, { timeout: 10_000 })
       .toBeGreaterThan(x0 + 40);
 
-    // A flick up mid-drag jumps.
+    // A flick up mid-drag jumps (on a slow runner its two events can arrive frames apart: the flick still
+    // counts from where the finger rested).
     await Promise.all([
-      send('touchMove', [{ x: run.x, y: run.y - 20, id: 1 }]),
+      send('touchMove', [{ x: run.x, y: run.y - 10, id: 1 }]),
       send('touchMove', [{ x: run.x, y: run.y - 50, id: 1 }]),
     ]);
     await expect.poll(async () => (await probe(page)).players[0]?.grounded, { timeout: 30_000 }).toBe(false);

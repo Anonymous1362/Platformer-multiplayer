@@ -97,8 +97,21 @@ describe('gesture rules', () => {
     d.reset(0, 300, 1000);
     expect(d.push(0, 260, 1030)).toBe(true);
     d.idle(1030 + GESTURE.flickWindowMs);
-    expect(d.push(0, 220, 1160)).toBe(false); // 40 px over 130 ms: too slow
-    expect(d.push(0, 190, 1190)).toBe(true);
+    // A steady rise at 0.15 px/ms, one event a frame: about 20 px in any window, never a flick.
+    for (let i = 1; i <= 12; i += 1) expect(d.push(0, 260 - i * 2.5, 1150 + i * 16)).toBe(false);
+    expect(d.push(0, 200, 1150 + 13 * 16)).toBe(true); // then a quick 30 px
+  });
+
+  it('a flick after a rest counts from where the finger rested, however late its events arrive', () => {
+    // No events while the finger rests: the last one before a gap is where the flick starts.
+    const d = new FlickUpDetector();
+    d.reset(0, 300, 0);
+    expect(d.push(0, 270, 1000)).toBe(true);
+    // A slow runner delivers a flick's two events a few frames apart (CI renders a few frames a second).
+    const e = new FlickUpDetector();
+    e.reset(0, 300, 0);
+    expect(e.push(0, 290, 1000)).toBe(false);
+    expect(e.push(0, 260, 1300)).toBe(true);
   });
 });
 

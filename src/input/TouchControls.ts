@@ -149,10 +149,11 @@ export class TouchControls implements InputSource {
     const f = this.fingers.get(identifier);
     if (!f) return;
     const t = nowMs ?? f.lastMs;
+    const prev = { x: f.x, y: f.y, t: f.lastMs };
     f.x = x;
     f.y = y;
     f.lastMs = t;
-    if (f.role === 'pending' && startsMoving(x - f.startX, y - f.startY)) this.becomeMover(f, t);
+    if (f.role === 'pending' && startsMoving(x - f.startX, y - f.startY)) this.becomeMover(f, t, prev);
     else if (f.role === 'move') this.drag(f, t);
     else if (f.role === 'other') this.recognize(f, t);
   }
@@ -208,10 +209,11 @@ export class TouchControls implements InputSource {
     this.pulseDown = false;
   }
 
-  private becomeMover(f: Finger, nowMs: number): void {
+  /** `from`: the finger's last sample before this one, where a flick starting now would start. */
+  private becomeMover(f: Finger, nowMs: number, from = { x: f.x, y: f.y, t: f.lastMs }): void {
     f.role = 'move';
     this.stickOrigin = { x: f.startX, y: f.startY };
-    this.flick.reset(f.startX, f.startY, f.startedAtMs);
+    this.flick.reset(from.x, from.y, from.t);
     this.drag(f, nowMs);
   }
 

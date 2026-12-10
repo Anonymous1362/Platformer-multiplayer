@@ -50,6 +50,7 @@ Gotchas learned in Step 4e part 2:
 - `edgeToLower` takes a `CollisionWorld` (`{ level, platforms }`), not the `WorldState`.
 - `CameraFraming` needs `reset()` before `update()`: its deadzone rest starts at 0 and would clamp to a body width from Kes.
 - The camera's deadzone means a teleport without `reset()` frames Kes at the deadzone's edge; respawns call `reset()`.
+- `FlickUpDetector` keeps the last sample from before its window (a gap in touch events means the finger rested): CI's slow runner delivers each CDP touch event a frame apart, so a flick's events can arrive hundreds of ms apart.
 
 What Step 4e part 1 added (2026-12-06; the Control style, Touch mode, Buttons and `ControlStyle.ts` were removed in part 2):
 
