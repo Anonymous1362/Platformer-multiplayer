@@ -39,8 +39,6 @@ export interface SettingsScreenProps {
   /** Where the pop-up rises from (the gear icon), in client pixels. */
   readonly origin?: { readonly x: number; readonly y: number } | undefined;
   readonly initialTab?: Tab | undefined;
-  /** Opens the touch layout editor (absent where there is no game to edit). */
-  readonly onEditLayout?: (() => void) | undefined;
   /** Opens the rebinding screen (absent where there is no game). */
   readonly onRebind?: (() => void) | undefined;
 }
@@ -273,101 +271,15 @@ function GraphicsTab(props: { readonly s: Settings; readonly store: SettingsStor
 function ControlsTab(props: {
   readonly s: Settings;
   readonly store: SettingsStore;
-  readonly onEditLayout?: (() => void) | undefined;
   readonly onRebind?: (() => void) | undefined;
 }): JSX.Element {
   const t = useT();
   const { s, store } = props;
   const c = s.controls;
-  const gestures = c.touchMode === 'gestures';
   return (
     <>
-      <Row label={t('settings.controls.style')} hint={t('settings.controls.styleHint')}>
-        <Segmented
-          label={t('settings.controls.style')}
-          value={c.style}
-          onChange={(v) => store.set('controls', 'style', v)}
-          options={choice([
-            ['standard', t('settings.controls.standard')],
-            ['extended', t('settings.controls.extended')],
-          ])}
-        />
-      </Row>
-      <Row
-        label={t('settings.controls.touchMode')}
-        hint={t(gestures ? 'settings.controls.gesturesHint' : 'settings.controls.buttonsHint')}
-      >
-        <Segmented
-          label={t('settings.controls.touchMode')}
-          value={c.touchMode}
-          onChange={(v) => store.set('controls', 'touchMode', v)}
-          options={choice([
-            ['gestures', t('settings.controls.gestures')],
-            ['buttons', t('settings.controls.buttons')],
-          ])}
-        />
-      </Row>
-      <Row label={t('settings.controls.layoutPreset')} hint={t('settings.controls.layoutPresetHint')}>
-        <Segmented
-          label={t('settings.controls.layoutPreset')}
-          value={c.layoutPreset}
-          onChange={(v) => store.set('controls', 'layoutPreset', v)}
-          options={choice([
-            ['classic', t('settings.controls.classic')],
-            ['simple', t('settings.controls.simple')],
-            ['leftHanded', t('settings.controls.leftHanded')],
-          ])}
-        />
-      </Row>
-      {/* The rest of the touch rows only matter with buttons on screen. */}
-      {!gestures && (
-        <>
-          <Row label={t('settings.controls.editLayout')} hint={t('settings.controls.editLayoutHint')}>
-            <Button
-              data-action="edit-layout"
-              disabled={!props.onEditLayout}
-              onClick={() => {
-                props.onEditLayout?.();
-              }}
-            >
-              {t('settings.controls.editLayout')}
-            </Button>
-          </Row>
-          <Row label={t('settings.controls.stickType')}>
-            <Segmented
-              label={t('settings.controls.stickType')}
-              value={c.stickType}
-              onChange={(v) => store.set('controls', 'stickType', v)}
-              options={choice([
-                ['floating', t('settings.controls.floating')],
-                ['fixed', t('settings.controls.fixed')],
-              ])}
-            />
-          </Row>
-          <Row label={t('settings.controls.buttonSize')} wide>
-            <Slider
-              label={t('settings.controls.buttonSize')}
-              value={c.buttonSize}
-              min={75}
-              max={150}
-              step={5}
-              format={(v) => `${String(v)}%`}
-              onChange={(v) => store.set('controls', 'buttonSize', v)}
-            />
-          </Row>
-          <Row label={t('settings.controls.buttonOpacity')} wide>
-            <Slider
-              label={t('settings.controls.buttonOpacity')}
-              value={c.buttonOpacity}
-              min={30}
-              max={100}
-              step={5}
-              format={(v) => `${String(v)}%`}
-              onChange={(v) => store.set('controls', 'buttonOpacity', v)}
-            />
-          </Row>
-        </>
-      )}
+      {/* Inside's controls (GAME_DESIGN §3.2): nothing to choose, one line on the gestures. */}
+      <Row label={t('settings.controls.touch')} hint={t('settings.controls.gesturesHint')} />
       <Row label={t('settings.controls.deadzone')} wide>
         <Slider
           label={t('settings.controls.deadzone')}
@@ -687,14 +599,7 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
       case 'graphics':
         return <GraphicsTab s={s} store={props.store} />;
       case 'controls':
-        return (
-          <ControlsTab
-            s={s}
-            store={props.store}
-            onEditLayout={props.onEditLayout}
-            onRebind={props.onRebind}
-          />
-        );
+        return <ControlsTab s={s} store={props.store} onRebind={props.onRebind} />;
       case 'gameplay':
         return <GameplayTab s={s} store={props.store} />;
       case 'accessibility':

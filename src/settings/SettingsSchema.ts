@@ -34,14 +34,10 @@ const FIELDS = {
     showFps: z.boolean(),
   },
   controls: {
-    /** GAME_DESIGN §3.2 (Step 4e): Standard by default, Extended as an option. */
-    style: z.enum(['standard', 'extended']),
-    /** Gestures (no buttons on screen) by default, Buttons as an option. */
-    touchMode: z.enum(['gestures', 'buttons']),
-    layoutPreset: z.enum(['classic', 'simple', 'leftHanded']),
-    stickType: z.enum(['floating', 'fixed']),
-    buttonSize: pct(75, 150),
-    buttonOpacity: pct(30, 100),
+    /**
+     * Inside's controls (GAME_DESIGN §3.2, Step 4e part 2): no style, touch mode, layout, stick type, button
+     * size or opacity to choose; saved values for them are dropped on load.
+     */
     deadzone: pct(5, 30),
     saturation: pct(70, 98),
     /** Response curve exponent in tenths (10 = 1.0 … 25 = 2.5), so the JSON stays integral. */
@@ -107,12 +103,6 @@ export const DEFAULT_SETTINGS: Settings = {
     showFps: false,
   },
   controls: {
-    style: 'standard',
-    touchMode: 'gestures',
-    layoutPreset: 'classic',
-    stickType: 'floating',
-    buttonSize: 100,
-    buttonOpacity: 70,
     deadzone: 14,
     saturation: 88,
     curve: 16,

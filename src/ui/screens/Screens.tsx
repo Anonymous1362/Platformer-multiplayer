@@ -6,7 +6,6 @@ import { useReducedMotion, useT, useUi } from '../context';
 import { useEntrance, useNavScope, type ElementRef } from '../hooks';
 import { logoShardOffset, play } from '../motion';
 import { BindingsScreen } from './BindingsScreen';
-import { LayoutEditor } from './LayoutEditor';
 import { SettingsScreen } from './SettingsScreen';
 
 export type PauseAction = 'resume' | 'restart' | 'perf' | 'quit';
@@ -16,11 +15,11 @@ function useSettingsPopup(): {
   readonly open: (from: EventTarget | null) => void;
   readonly view: JSX.Element | null;
 } {
-  const { settings, about, touch, bindings } = useUi();
+  const { settings, about, bindings } = useUi();
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
   const [isOpen, setOpen] = useState(false);
-  // The layout editor and the rebinding screen replace Settings, then return to its Controls tab.
-  const [sub, setSub] = useState<'editor' | 'bindings' | null>(null);
+  // The rebinding screen replaces Settings, then returns to its Controls tab.
+  const [sub, setSub] = useState<'bindings' | null>(null);
   const [backToControls, setBackToControls] = useState(false);
   const open = (from: EventTarget | null): void => {
     const rect = from instanceof Element ? from.getBoundingClientRect() : null;
@@ -31,9 +30,7 @@ function useSettingsPopup(): {
     setSub(null);
   };
   let view: JSX.Element | null = null;
-  if (isOpen && settings && sub === 'editor' && touch) {
-    view = <LayoutEditor store={settings} host={touch} onClose={back} />;
-  } else if (isOpen && settings && sub === 'bindings' && bindings) {
+  if (isOpen && settings && sub === 'bindings' && bindings) {
     view = <BindingsScreen host={bindings} onClose={back} />;
   } else if (isOpen && settings) {
     view = (
@@ -42,14 +39,6 @@ function useSettingsPopup(): {
         about={about}
         origin={origin ?? undefined}
         initialTab={backToControls ? 'controls' : undefined}
-        onEditLayout={
-          touch
-            ? () => {
-                setSub('editor');
-                setBackToControls(true);
-              }
-            : undefined
-        }
         onRebind={
           bindings
             ? () => {
