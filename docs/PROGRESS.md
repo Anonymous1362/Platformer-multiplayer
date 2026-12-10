@@ -28,7 +28,7 @@
   "!" replaced by rearing up, the "Level complete" toast removed (GAME_DESIGN §9.3, P5), and the catwalk over the
   pit drawn thicker and lit (Kes seemed to float). Checks: `npm run verify` green (50 files, 545 unit and sim
   tests, 7 golden, both levels lint, build); `npx playwright test --project=chromium --trace off` 103 passed in
-  5.8 min; the autopilot replay at phone size (780 × 360) shows the catwalk, the rearing Crawler and no text.
+  5.8 min; the autopilot replay at phone size (780 × 360) shows the catwalk, the rearing Crawler and no text. Commit 870605f, CI green (run 48603884192).
 - **The owner's first phone video** (2026-12-10, 2 min 39 s): "I had to drag a lot to run". Cause: the touch stick ran
   the settings' deadzone and curve on a 64 px radius on top of the simulation's 0.2 deadzone (moving from about
   26 px, running past about 52 px). Fix: the drag's length maps straight to the pace (8 px tiptoe, 16–26 px walk,

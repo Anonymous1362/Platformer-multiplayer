@@ -36,7 +36,7 @@ The feel of Inside, Limbo and Little Nightmares, never their content: no creatur
 
 **Owner's phone test, round 1** (2026-12-10, a screen recording): running took too long a drag (fixed: 36 px runs; DECISIONS), and the gym's wade zone slowed Kes invisibly (fixed: a pool); commit a429567, CI green (run 48592124184). The owner asked to analyse each next video the same way: extract frames (`ffmpeg -vf fps=0.5,scale=...,tile=...`), look for bugs and errors, fix, and report.
 
-**Owner's phone test, round 2** (2026-12-10, a second recording; the owner: "make it perfect Inside feel so I can merge and move to the next session", no more test rounds): the controls and camera worked; fixed the on-screen text and icons that break §9.3 (captions off by default with settings version 2, no Crawler "!", no level-complete toast) and the near-invisible catwalk (DECISIONS).
+**Owner's phone test, round 2** (2026-12-10, a second recording; the owner: "make it perfect Inside feel so I can merge and move to the next session", no more test rounds): the controls and camera worked; fixed the on-screen text and icons that break §9.3 (captions off by default with settings version 2, no Crawler "!", no level-complete toast) and the near-invisible catwalk (DECISIONS); commit 870605f, CI green (run 48603884192).
 
 **Next: the owner merges PR #18**. Gesture and camera numbers can still be tuned from any later video. Then Step 5 (the rig, Max for the rig, then Extra), in a fresh session, opens straight on the boy's rig and the 3-clip spike. Each step stops for the owner's OK.
 
