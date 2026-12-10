@@ -31,7 +31,7 @@
   spec §7.5), the "Level complete" toast, deaths to the placeholder Crawlers (Step 7 replaces them), the camera
   stopping at the level's edge. Checks: `npm run verify` green (50 files, 544 unit and sim tests, 7 golden, both
   levels lint, build); `npx playwright test --project=chromium --trace off` 102 passed and 1 boot timeout in the
-  keyboard blur test under full-suite load, which passed 3 of 3 alone (`play.spec.ts --repeat-each 3`: 21 passed).
+  keyboard blur test under full-suite load, which passed 3 of 3 alone (`play.spec.ts --repeat-each 3`: 21 passed). CI green (run 48592124184).
 
 - **One control scheme, Inside's** (GAME_DESIGN §3.2 v3.4; `docs/CONTROLS_PLAN.md`, approved with Gemini's two corrections). The Extended style, the Run and Crouch actions, the Buttons mode, the layout editor and the touch layout settings are gone (old saved values are dropped when read).
 - **Moves** (§3.1): analog pace (tiptoe 60, walk 140, run 330 u/s by the stick's distance, with a walk band); automatic crouch and crawl into low gaps and a slide into them at a run (Down no longer crouches); Down at a solid edge lowers Kes to hang (0.4 s), and pushing toward the wall climbs from a hang; ladders caught in the air only while Grab, Up or Down is held, Down + Jump lets go; Down alone drops through thin floors; air brake 50%; jump buffer 150 ms; level zones `sneak` (80 u/s, ducking behind low cover, Grab tucks lower), `wade` (half speed) and `slip` (sliding down steep slopes, dig in or push), checked by LevelLint; the gym has one of each.

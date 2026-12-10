@@ -34,7 +34,7 @@ The picks came late in the evening through Gemini's prompt (5 more screenshots, 
 
 The feel of Inside, Limbo and Little Nightmares, never their content: no creature that does one of their signature things.
 
-**Owner's phone test, round 1** (2026-12-10, a screen recording): running took too long a drag (fixed: 36 px runs; DECISIONS), and the gym's wade zone slowed Kes invisibly (fixed: a pool). The owner asked to analyse each next video the same way: extract frames (`ffmpeg -vf fps=0.5,scale=...,tile=...`), look for bugs and errors, fix, and report.
+**Owner's phone test, round 1** (2026-12-10, a screen recording): running took too long a drag (fixed: 36 px runs; DECISIONS), and the gym's wade zone slowed Kes invisibly (fixed: a pool); commit a429567, CI green (run 48592124184). The owner asked to analyse each next video the same way: extract frames (`ffmpeg -vf fps=0.5,scale=...,tile=...`), look for bugs and errors, fix, and report.
 
 **Next: the owner's phone test of Step 4e part 2, round 2** (`docs/DEVICES.md`, Step 4e checklist) and OK; tune the gesture and camera numbers from it. Then Step 5 (the rig, Max for the rig, then Extra) opens straight on the boy's rig and the 3-clip spike. Each step stops for the owner's OK.
 
