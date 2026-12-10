@@ -433,6 +433,8 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
 
 - **Nothing on screen in play** except the pause icon (top right, faint) and the save icon (bottom right, a small shard outline for 1.5 s at a checkpoint).
 - No bars, no counters, no toasts, no "!" icons. Alerts are the creature's own tell and a sound.
+- Sound captions (spec §7.5) are an accessibility setting, **off by default** (2026-12-10; the spec had them on).
+  Turned on, they caption creature sounds as before.
 - The v2 mockups (`docs/art/hud/hud.jpg`, `touch.jpg`) are retired; `card.jpg` stays for the chapter card.
 
 ### 8.2 Feedback

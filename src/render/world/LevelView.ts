@@ -51,7 +51,6 @@ export class LevelView {
   private readonly shadows: SpritePool;
   private readonly shards: SpritePool;
   private readonly enemies: SpritePool;
-  private readonly alerts: Phaser.GameObjects.Graphics;
   private readonly players: PlayerSprite[] = [];
   private readonly reducedMotion: boolean;
   private readonly colors: WorldColors;
@@ -101,7 +100,6 @@ export class LevelView {
       const filter = rim ? PlayerSprite.attachRim(img, scene.cameras.main) : null;
       if (filter) this.enemyRims.set(img, filter);
     });
-    this.alerts = scene.add.graphics().setDepth(Depth.Fx);
     for (const p of world.players) this.players.push(new PlayerSprite(scene, p.slot, rim));
   }
 
@@ -236,7 +234,6 @@ export class LevelView {
     this.shards.end();
 
     this.enemies.begin();
-    const g = this.alerts.clear();
     for (const e of world.enemies) {
       const { image, fresh } = this.enemies.acquire(e.id);
       if (fresh || !fx.frozen(e.id)) {
@@ -249,7 +246,11 @@ export class LevelView {
       const step = walking && !this.reducedMotion ? Math.floor((timeMs / 1000) * CRAWLER_FPS + e.id * 3) : 0;
       const frame = String(step % CRAWLER_FRAMES);
       if (image.texture.has(frame)) image.setFrame(frame);
-      image.setFlipX(e.facing < 0).setScale(k * (windup ? 1.06 : 1), k * (windup ? 0.85 : 1));
+      // Its own tells, no "!" icon (GAME_DESIGN §9.3): it rears up when it notices Kes, squats to wind up.
+      const alert = e.mode === 'alert';
+      const sx = windup ? 1.06 : alert ? 0.94 : 1;
+      const sy = windup ? 0.85 : alert ? 1.14 : 1;
+      image.setFlipX(e.facing < 0).setScale(k * sx, k * sy);
       if (windup || e.mode === 'attack') {
         // Readable wind-up (spec O7): the danger colour pulses in (steady under reduced motion); the shape
         // changes too (squash), so it reads without colour.
@@ -261,16 +262,6 @@ export class LevelView {
         image.setTint((r << 16) | (gg << 8) | b).setTintMode(Phaser.TintModes.ADD);
       } else {
         image.clearTint();
-      }
-      if (e.mode === 'alert') {
-        g.fillStyle(this.colors.danger, 1).fillRoundedRect(
-          image.x - 4,
-          image.y - CRAWLER.height - 52,
-          8,
-          24,
-          3,
-        );
-        g.fillCircle(image.x, image.y - CRAWLER.height - 20, 5);
       }
       this.enemyRims.get(image)?.aim(image.x, image.y - CRAWLER.height / 2, light.x, light.y);
       if (!e.asleep) this.shadow(image.x, image.y, CRAWLER.width / 2 - 8, 1, world);

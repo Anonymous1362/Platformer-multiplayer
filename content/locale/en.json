@@ -154,10 +154,6 @@
   "settings.about.credits": "Made with Phaser, Preact, Vite, and Capacitor. Fonts: Exo 2 and Inter (SIL Open Font License). Sounds: Kenney (CC0). Full credits and licenses ship in docs/CREDITS.md.",
   "settings.about.privacy": "Privacy: the game stores its settings on this device only and sends nothing anywhere.",
   "level.restoring": "Restoring graphics…",
-  "level.complete": {
-    "one": "Level complete · {count} shard",
-    "other": "Level complete · {count} shards"
-  },
   "level.saved": "Saved",
   "error.title": "Something went wrong",
   "error.levelMessage": "The level stopped because of an error. Restart it to keep playing; nothing else was affected.",

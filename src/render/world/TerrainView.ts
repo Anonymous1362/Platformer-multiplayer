@@ -285,14 +285,19 @@ export class TerrainView {
       g.lineBetween(bx, y + 9, nx, y + 9 + truss);
       g.lineBetween(bx, y + 9 + truss, bx, y + 9);
     }
-    g.fillStyle(Palette.grate, 1).fillRect(x, y + 2, w, 7); // deck
+    // Thick enough, and lit along its top, to read as a floor at phone size (owner's phone video,
+    // 2026-12-10: the 7 u deck vanished and Kes seemed to stand on air).
+    g.fillStyle(Palette.grate, 1).fillRect(x, y + 2, w, 9); // deck
     g.fillStyle(Palette.rockDark, 0.9);
-    for (let gx = x + 3; gx < x + w - 2; gx += 6) g.fillRect(gx, y + 4, 2, 4); // grate slots
-    g.fillStyle(Palette.rockEdge, 1).fillRect(x, y, w, 2); // lit top edge
+    for (let gx = x + 3; gx < x + w - 2; gx += 6) g.fillRect(gx, y + 5, 2, 4); // grate slots
+    g.fillStyle(Palette.rockEdge, 1).fillRect(x, y, w, 3); // top edge
+    g.fillStyle(Palette.starKey, 0.45).fillRect(x, y, w, 2); // the key light catching it
     if (!rails) return;
-    g.lineStyle(2, Palette.metalDark, 0.85);
+    g.lineStyle(3, Palette.grate, 1);
     g.lineBetween(x, y - 20, x + w, y - 20);
+    g.lineStyle(2, Palette.grate, 1);
     for (let px = x + 4; px < x + w; px += 32) g.lineBetween(px, y - 20, px, y);
+    g.lineStyle(1, Palette.starKey, 0.35).lineBetween(x, y - 21, x + w, y - 21); // lit rail
   }
 
   private drawSpecialTiles(level: Level, g: Phaser.GameObjects.Graphics, catwalks: boolean): void {

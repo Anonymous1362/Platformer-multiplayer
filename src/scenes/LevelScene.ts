@@ -667,8 +667,7 @@ export class LevelScene extends Phaser.Scene {
     run.audio.onTick(events, run.world, landings);
     const leadId = run.world.players[0]?.id;
     for (const e of events) {
-      if (e.type === 'levelComplete') this.showBanner(run);
-      else if (e.type === 'respawned' && e.playerId === leadId) run.snapCamera = true;
+      if (e.type === 'respawned' && e.playerId === leadId) run.snapCamera = true;
     }
   }
 
@@ -764,16 +763,6 @@ export class LevelScene extends Phaser.Scene {
   private removeNotice(role: string): void {
     this.notices.get(role)?.remove();
     this.notices.delete(role);
-  }
-
-  /** Level complete: a short banner (the results screen arrives with the scene flow, Pass 2D). */
-  private showBanner(run: Run): void {
-    const shards = run.world.run.shardsBanked;
-    const text = this.services.i18n.get().t('level.complete', { count: shards });
-    if (!this.showNotice('level-complete', text, '30%')) return;
-    this.time.delayedCall(4000, () => {
-      this.removeNotice('level-complete');
-    });
   }
 
   private probe(): SimProbe {

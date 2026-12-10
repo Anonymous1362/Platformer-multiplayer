@@ -59,7 +59,7 @@ describe('settings schema (spec 8.6, 15.3)', () => {
     });
     expect(DEFAULT_SETTINGS.accessibility).toMatchObject({
       textSize: 100,
-      captions: true,
+      captions: false,
       colorblind: 'off',
       reduceMotion: 'system',
     });
@@ -73,6 +73,15 @@ describe('settings schema (spec 8.6, 15.3)', () => {
     expect((JSON.parse(serializeSettings(DEFAULT_SETTINGS)) as { version: number }).version).toBe(
       SETTINGS_VERSION,
     );
+  });
+
+  it('a version-1 document drops its captions (their default became off); a newer one keeps them', () => {
+    const old = { version: 1, accessibility: { captions: true, textSize: 120 } };
+    const parsed = parseSettings(old);
+    expect(parsed.settings.accessibility.captions).toBe(false);
+    expect(parsed.settings.accessibility.textSize).toBe(120);
+    const kept = parseSettings({ version: SETTINGS_VERSION, accessibility: { captions: true } });
+    expect(kept.settings.accessibility.captions).toBe(true);
   });
 
   it('one bad value falls back alone; the rest is kept', () => {
