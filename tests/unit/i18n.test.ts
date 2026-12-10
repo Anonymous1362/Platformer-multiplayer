@@ -103,7 +103,7 @@ describe('pseudo-locale (en-XA)', () => {
       for (const text of texts) expect(text.startsWith(PSEUDO_OPEN), key).toBe(true);
     }
     const t = createTranslator(PSEUDO_LOCALE);
-    expect(t.t('level.complete', { count: 3 })).toContain('3');
+    expect(t.t('pause.quitCarrying', { count: 3 })).toContain('3');
   });
 });
 

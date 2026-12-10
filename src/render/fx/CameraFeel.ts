@@ -1,10 +1,11 @@
 /**
- * The camera's handheld feel (GAME_DESIGN §3.3, v3.3; built in Step 4d): like Inside, the camera is never
- * quite still, as if someone were holding it.
+ * The camera's handheld feel (GAME_DESIGN §3.3, v3.4; built in Step 4d, made elastic in Step 4e part 2): like
+ * Inside, the camera is never quite still, as if someone were holding it, and it moves like a heavy lens.
  *
- * - **Soft follow:** a critically damped spring per axis. The view starts after Kes a moment late, speeds up
- *   smoothly and glides to a stop after him, never overshooting and never snapping. Leading by half of his
- *   velocity's lag (in `CameraFraming`) keeps the picked framing while he runs.
+ * - **Elastic follow:** a critically damped spring per axis. Across, the framing leads with Kes's whole
+ *   velocity (eased in, so the view hesitates a moment as he starts to run and lets him pull ahead, then
+ *   glides to match his pace); when he stops, the lens's momentum carries it a little past (about 20 u from
+ *   a run) before it settles back. The height leads by half its lag, so it never overshoots a landing.
  * - **Keep in frame:** whatever the springs do, Kes's body stays inside a safe box of the view (fast falls, a
  *   zone laid out for another camera distance), and the view stays inside the level.
  * - **Handheld drift:** a slow wander of a few pixels over 4–8 s from two sines per axis, even when Kes is idle.
@@ -25,10 +26,12 @@ export const FEEL = {
   /** The height's spring in a fast fall (rad/s): stiffer, so the view keeps the landing in sight. */
   fallOmegaY: 16,
   /**
-   * Share of the springs' running lag that the framing wins back by leading with Kes's velocity. At most 0.5,
-   * the view still glides to a stop after him without overshooting.
+   * Share of each spring's running lag that the framing wins back by leading with Kes's velocity. Across, all
+   * of it (the framing holds exactly at a run, and the stop carries the view a little past, a heavy lens);
+   * the height, half (at most 0.5 never overshoots, so a landing is never run past).
    */
-  velocityLead: 0.5,
+  velocityLeadX: 1,
+  velocityLeadY: 0.5,
   /** Kes's body stays inside this box of the view (shares of the width and height from its top left). */
   keepLeft: 0.2,
   keepRight: 0.8,
@@ -62,15 +65,18 @@ export function landingJolt(fallU: number, hard: boolean): number {
   return FEEL.joltBigLanding + (FEEL.joltHardLanding - FEEL.joltBigLanding) * k;
 }
 
-/** Seconds of velocity to lead by for a follow spring of stiffness `omega` (half its running lag). */
-export function followLeadS(omega: number): number {
-  return (FEEL.velocityLead * 2) / omega;
+/**
+ * Seconds of velocity to lead by for a follow spring of stiffness `omega`: `share` of its running lag (2/ω).
+ * The height's share by default.
+ */
+export function followLeadS(omega: number, share: number = FEEL.velocityLeadY): number {
+  return (share * 2) / omega;
 }
 
 /** The lead (s) on each axis at the springs' resting stiffness. */
 export const FOLLOW_LEAD_S = {
-  x: followLeadS(FEEL.followOmegaX),
-  y: followLeadS(FEEL.followOmegaY),
+  x: followLeadS(FEEL.followOmegaX, FEEL.velocityLeadX),
+  y: followLeadS(FEEL.followOmegaY, FEEL.velocityLeadY),
 } as const;
 
 /** One axis of a spring: position and velocity (u and u/s). */
@@ -146,8 +152,8 @@ export interface BoundsRect {
 
 /**
  * Never lets an axis run past its target: moving toward it faster than ω × the distance would carry a
- * critically damped spring past it, so the speed is cut to that before the step. Only a target that stops
- * dead does this (Kes landing from a fall, or hitting a wall); the view then glides the rest of the way in.
+ * critically damped spring past it, so the speed is cut to that before the step. Only the height uses it (a
+ * target that stops dead: Kes landing from a fall); across, the lens keeps its momentum.
  */
 function catchUp(a: SpringAxis, target: number, omega: number): void {
   const e = a.x - target;
@@ -171,7 +177,7 @@ function hold(a: SpringAxis, lo: number, hi: number, push: number): void {
 }
 
 /**
- * The soft follow: where the camera's centre is (world units), easing toward the framing target with a
+ * The elastic follow: where the camera's centre is (world units), easing toward the framing target with a
  * critically damped spring per axis, then kept so Kes stays in the safe box and the view stays in the level.
  */
 export class CameraFollow {
@@ -205,7 +211,6 @@ export class CameraFollow {
     if (dtMs <= 0) return;
     const dt = dtMs / 1000;
     const omegaY = target.omegaY ?? FEEL.followOmegaY;
-    catchUp(this.ax, target.x, FEEL.followOmegaX);
     catchUp(this.ay, target.y, omegaY);
     criticalStep(this.ax, target.x, FEEL.followOmegaX, dt);
     criticalStep(this.ay, target.y, omegaY, dt);

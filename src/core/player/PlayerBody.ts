@@ -8,7 +8,7 @@ import {
   type CollisionWorld,
 } from '../Collision';
 import { GameConfig } from '../GameConfig';
-import type { InputFrame } from '../InputTypes';
+import { Button, type InputFrame } from '../InputTypes';
 import type { SimContext } from '../SimContext';
 import type { PlayerMode, PlayerState } from '../SimulationTypes';
 
@@ -26,12 +26,44 @@ export type PlayerContext = Pick<SimContext, 'world' | 'planet' | 'events' | 'ti
 export interface Intent {
   /** Horizontal intent: -1, 0 or 1 (a small deadzone ignores a stick pushed mostly up or down). */
   readonly dir: -1 | 0 | 1;
-  /** Fully pushed (or no Walk key): run; part-way: walk. */
-  readonly run: boolean;
+  /** The pace the stick's distance asks for (u/s): tiptoe, walk, run or a blend (`paceFor`). */
+  readonly pace: number;
   /** Up: climb up, pull up from a hang. */
   readonly up: boolean;
-  /** Down: crouch, climb down, let go of a hang. */
+  /** Down: climb down, let go of a hang, drop through a thin floor, lower over an edge to hang. */
   readonly down: boolean;
+  /** Grab is held: catches ladders in the air, tucks in behind cover (Step 6: holds things). */
+  readonly grab: boolean;
+}
+
+/**
+ * The ground speed (u/s) for a stick distance (Step 4e part 2, like Inside): nothing inside the deadzone,
+ * a tiptoe at its edge, a walk across `walkStick`..`walkStickTop`, a run from `runStick`, blended linearly
+ * in between.
+ */
+export function paceFor(stick: number): number {
+  const a = Math.abs(stick);
+  if (!(a >= P.stickDeadzone)) return 0;
+  if (a <= P.walkStick) {
+    const t = (a - P.stickDeadzone) / (P.walkStick - P.stickDeadzone);
+    return P.tiptoeSpeedUps + (P.walkSpeedUps - P.tiptoeSpeedUps) * t;
+  }
+  if (a <= P.walkStickTop) return P.walkSpeedUps;
+  if (a >= P.runStick) return P.runSpeedUps;
+  const t = (a - P.walkStickTop) / (P.runStick - P.walkStickTop);
+  return P.walkSpeedUps + (P.runSpeedUps - P.walkSpeedUps) * t;
+}
+
+/** The pace after Kes's stance and zone: crawling, sneaking and wading slow him. */
+export function paceCap(
+  player: Pick<PlayerState, 'crouching' | 'sneaking' | 'wading'>,
+  pace: number,
+): number {
+  let max = pace;
+  if (player.crouching) max = Math.min(max, P.crouchSpeedUps);
+  if (player.sneaking) max = Math.min(max, P.sneak.speedUps);
+  if (player.wading) max *= P.wade.speedFactor;
+  return max;
 }
 
 export function readIntent(frame: InputFrame): Intent {
@@ -39,9 +71,10 @@ export function readIntent(frame: InputFrame): Intent {
   const dir: -1 | 0 | 1 = ax < P.stickDeadzone ? 0 : frame.moveX > 0 ? 1 : -1;
   return {
     dir,
-    run: ax >= P.runStickThreshold,
+    pace: dir === 0 ? 0 : paceFor(ax),
     up: frame.moveY <= -GameConfig.input.downThreshold,
     down: frame.moveY >= GameConfig.input.downThreshold,
+    grab: (frame.held & Button.Gadget) !== 0,
   };
 }
 

@@ -152,11 +152,13 @@ describe('hazards (GAME_DESIGN §4.5; safe ground from spec 4.3 for the assists)
   });
 
   it('a slide never protects from traps: sliding into spikes kills like walking into them', () => {
-    // The spikes sit inside the slide's ~200 u reach from where it starts.
-    const level = makeLevel(['##########', '#........#', '#...^....#', '##########'], { spawn: [1, 2] });
+    // Running at the 1-tile gap slides (Step 4e part 2); the spikes inside it sit within the slide's ~200 u.
+    const level = makeLevel(['##########', '#........#', '#...####.#', '#....^...#', '##########'], {
+      spawn: [1, 3],
+    });
     const slid = new Harness(level);
     slid.until((s) => s.player.vx >= GameConfig.player.slide.minSpeedUps, input({ moveX: 1 }), 60);
-    slid.until(hit, input({ moveX: 1, moveY: 1 }), 120);
+    slid.until(hit, input({ moveX: 1 }), 120);
     expect(slid.eventsOf('slid')).toHaveLength(1);
     expect(slid.eventsOf('died')).toHaveLength(1);
 

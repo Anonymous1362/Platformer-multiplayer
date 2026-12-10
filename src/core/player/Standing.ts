@@ -4,8 +4,9 @@ import { ladderReach } from './Ladders';
 import { bodySize } from './PlayerBody';
 
 /**
- * Where Kes stands, for input hints (the touch gestures, GAME_DESIGN §3.2: one swipe means jump or climb,
- * crouch or drop). Reads only; the simulation never uses it, so replays and the state hash are untouched.
+ * Where Kes stands, for input hints (the touch gestures, GAME_DESIGN §3.2: the other finger's flick down lets
+ * go of a ladder but never drops through a thin floor). Reads only; the simulation never uses it, so replays
+ * and the state hash are untouched.
  */
 export interface StandingHints {
   /** On a ladder or roots. */
@@ -14,7 +15,7 @@ export interface StandingHints {
   readonly climbUp: boolean;
   /** On the ground on top of a ladder that Down would climb down. */
   readonly climbDown: boolean;
-  /** On the ground on a one-way floor only (Down + Jump drops through it). */
+  /** On the ground on a one-way floor only (Down drops through it). */
   readonly dropThrough: boolean;
 }
 

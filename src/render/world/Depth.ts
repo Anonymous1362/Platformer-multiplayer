@@ -26,6 +26,8 @@ export const Depth = {
   Pickups: 4,
   Enemies: 5,
   Players: 7,
+  /** The front of shallow water (a wade zone): in front of the feet wading through it. */
+  WaterFront: 7.5,
   Fx: 8,
   Foreground: 20,
   MotesNear: 21,

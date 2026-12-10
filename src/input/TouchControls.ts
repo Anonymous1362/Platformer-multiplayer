@@ -1,120 +1,112 @@
 import { Button, type StickState } from '../core/InputTypes';
-import { applyStick, DEFAULT_STICK_TUNING, type StickTuning } from './StickMath';
-import { LocalButton, MOVE_DEADZONE, styledMoveX, type ControlStyle } from './ControlStyle';
+import { MOVE_DEADZONE } from './MoveConstants';
 import {
-  classifyGesture,
+  classifyOther,
+  DRAG,
+  dragStick,
+  flickDownSends,
+  flickUpJumps,
+  FlickUpDetector,
+  GESTURE,
+  isTap,
   NO_GESTURE_CONTEXT,
-  swipePressesJump,
+  startsMoving,
   type GestureContext,
-  type GestureKind,
+  type OtherGesture,
 } from './TouchGestures';
-import { hitTest, TOUCH_METRICS, type TouchControlRole, type TouchLayout } from './TouchLayout';
+import { buildLayout, hitTest, type TouchLayout } from './TouchLayout';
 import type { InputSource, SourceSample } from './InputRouter';
 
-/** One finger and the control it owns (spec section 14.1). */
-export interface ActiveTouch {
+/**
+ * A finger's role: `pending` until it shows what it is (a first finger that has neither travelled nor
+ * rested yet), then `move` (the moving finger) or `other` (taps, flicks and holds).
+ */
+export type FingerRole = 'pending' | 'move' | 'other';
+
+interface Finger {
   readonly identifier: number;
-  readonly role: TouchControlRole;
+  role: FingerRole;
   readonly startX: number;
   readonly startY: number;
-  currentX: number;
-  currentY: number;
+  x: number;
+  y: number;
   readonly startedAtMs: number;
+  lastMs: number;
 }
-
-/** What a press on each button sends. Run toggles the run lock; the stick and gesture fingers send none. */
-const PRESS_BITS: Readonly<Partial<Record<TouchControlRole, number>>> = {
-  jump: Button.Jump,
-  gadget: Button.Gadget,
-  crouch: LocalButton.Crouch,
-};
-
-/** What holding each button sends (Crouch is a toggle: its press is enough). */
-const HOLD_BITS: Readonly<Partial<Record<TouchControlRole, number>>> = {
-  jump: Button.Jump,
-  gadget: Button.Gadget,
-};
 
 const IDLE_STICK: StickState = { x: 0, y: 0, magnitude: 0, active: false };
 
 /**
- * Multi-touch finger ownership (spec section 14.2) for both touch modes (GAME_DESIGN §3.2). A finger owns
- * at most one role and a role has at most one finger: the control is chosen where the finger lands and
- * never changes while it slides, and a second finger on an owned control is ignored (first owner wins).
- * Releasing one finger never releases another finger's control. Pure logic: the DOM listeners are in
- * `attachTouchListeners`.
+ * Inside's touch controls (GAME_DESIGN §3.2, Step 4e part 2; spec 14.2 for finger ownership). The whole
+ * screen is one zone. At most one moving finger and one other finger; any further finger is ignored, and
+ * lifting one finger never releases the other's role.
  *
- * - **Buttons**: the stick (floating or fixed), Jump, Grab, and in the Extended style Run (a lock that
- *   lasts until the stick finger lifts or Run is tapped again, so the same thumb can then jump) and
- *   Crouch (a toggle, kept by the router).
- * - **Gestures**: the move half is a floating stick whose centre trails the thumb (it stays within one
- *   radius, so turning around is quick); the stick's distance sets walk or run whatever the style, and
- *   it only sends Up or Down when dragged more up or down than sideways, so running never crouches by
- *   accident. The action half reads swipes and holds (`TouchGestures`); time-based gestures need
- *   `update(nowMs)` once per frame.
+ * - A first finger is `pending`: travelling `moveStartPx` makes it the moving finger (the stick starts where
+ *   it landed); resting still `holdMs` makes it the other finger, holding Grab; lifting it first does
+ *   nothing (a tap with one finger alone).
+ * - A finger landing while there is a moving finger is the other finger. A finger landing while a first
+ *   finger is still pending makes that one the moving finger and is itself the other finger. A finger
+ *   landing while only an other finger is down is the moving finger.
+ * - The moving finger's stick trails the thumb (it stays within `DRAG.trailPx`, so turning around is
+ *   quick). A short drag runs (`dragStick`: no settings curve on touch). It sends Up or Down only when
+ *   dragged more up or down than sideways, so running never climbs by accident. A flick up mid-drag jumps.
+ * - The other finger's tap or flick up presses Jump; its hold holds Grab until it lifts; its flick down
+ *   sends Down for one tick (with Jump on a ladder, and nothing on a thin floor).
+ *
+ * Pure logic: the DOM listeners are in `attachTouchListeners`; time-based roles and holds need
+ * `update(nowMs)` once per frame.
  */
 export class TouchControls implements InputSource {
   readonly kind = 'touch';
   private layout: TouchLayout;
-  private tuning: StickTuning;
-  private style: ControlStyle = 'standard';
-  private readonly touches = new Map<number, ActiveTouch>();
-  private readonly owners = new Map<TouchControlRole, number>();
-  /** Origin of the stick finger (floating stick: where it landed; Gestures: trails the thumb). */
+  private readonly fingers = new Map<number, Finger>();
+  /** The moving finger's stick centre (where it landed, trailing the thumb). */
   private stickOrigin: { x: number; y: number } | null = null;
+  private readonly flick = new FlickUpDetector();
+  /** The other finger's gesture once decided (null while undecided or without one). */
+  private gesture: OtherGesture | null = null;
   private latched = 0;
+  /** The other finger's flick down: Down for one tick. */
+  private pulseDown = false;
   private pauses = 0;
   private lastUseMs = Number.NEGATIVE_INFINITY;
-  /** Buttons + Extended: Run was tapped and the stick finger is still down. */
-  private runLock = false;
-  /** Gestures: the action finger's gesture once decided (null while undecided or without a finger). */
-  private gesture: GestureKind | null = null;
-  /** A swipe recognized only as the finger lifted (a fast flick): its Up or Down lasts one tick. */
-  private pulseY = 0;
   private context: GestureContext = NO_GESTURE_CONTEXT;
 
-  constructor(layout: TouchLayout, tuning: StickTuning = DEFAULT_STICK_TUNING) {
+  constructor(layout: TouchLayout = buildLayout(1, 1)) {
     this.layout = layout;
-    this.tuning = tuning;
   }
 
-  /** Deadzone, saturation, and curve from Settings (spec 14.3). */
-  setTuning(tuning: StickTuning): void {
-    this.tuning = tuning;
-  }
-
-  /** Standard or Extended (Buttons mode only; Gestures read the same in both). */
-  setStyle(style: ControlStyle): void {
-    this.style = style;
-    this.runLock = false;
-  }
-
-  /** Where Kes stands, so a swipe can mean jump or climb, crouch or drop (set by the scene each frame). */
+  /** Where Kes stands, so a gesture can mean jump or climb, let go or nothing (set by the scene). */
   setContext(context: GestureContext): void {
     this.context = context;
   }
 
-  /**
-   * New canvas size or safe area: controls move, but every finger keeps the control it owns. A new touch
-   * mode releases every finger (their controls may not exist in it).
-   */
+  /** New canvas size or safe area: the pause icon moves; every finger keeps its role. */
   setLayout(layout: TouchLayout): void {
-    const modeChanged = layout.mode !== this.layout.mode;
     this.layout = layout;
-    if (modeChanged) this.releaseAll();
   }
 
   get currentLayout(): TouchLayout {
     return this.layout;
   }
 
-  /** The action finger's gesture (tests and the debug overlay). */
-  get currentGesture(): GestureKind | null {
+  /** The other finger's gesture (tests and the debug overlay). */
+  get currentGesture(): OtherGesture | null {
     return this.gesture;
   }
 
+  /** Each finger's role (tests and the debug overlay). */
+  roles(): ReadonlyMap<number, FingerRole> {
+    return new Map([...this.fingers].map(([id, f]) => [id, f.role]));
+  }
+
+  private find(role: FingerRole): Finger | undefined {
+    for (const f of this.fingers.values()) if (f.role === role) return f;
+    return undefined;
+  }
+
   begin(identifier: number, x: number, y: number, nowMs: number): void {
-    if (this.touches.has(identifier)) return;
+    if (this.fingers.has(identifier)) return;
     this.lastUseMs = nowMs;
     const hit = hitTest(this.layout, x, y);
     if (hit === null) return;
@@ -122,143 +114,153 @@ export class TouchControls implements InputSource {
       this.pauses += 1;
       return;
     }
-    if (this.owners.has(hit)) return; // first owner wins
-    this.touches.set(identifier, {
+    const pending = this.find('pending');
+    if (pending) this.becomeMover(pending, nowMs);
+    let role: FingerRole;
+    if (this.find('move')) {
+      if (this.find('other')) return; // a third finger: ignored
+      role = 'other';
+    } else {
+      role = this.find('other') ? 'move' : 'pending';
+    }
+    const finger: Finger = {
       identifier,
-      role: hit,
+      role,
       startX: x,
       startY: y,
-      currentX: x,
-      currentY: y,
+      x,
+      y,
       startedAtMs: nowMs,
-    });
-    this.owners.set(hit, identifier);
-    if (hit === 'move') {
-      this.stickOrigin = this.layout.floatingStick
-        ? { x, y }
-        : { x: this.layout.fixedStick.cx, y: this.layout.fixedStick.cy };
-    } else if (hit === 'action') {
-      this.gesture = null;
-    } else if (hit === 'run') {
-      this.runLock = !this.runLock;
-    } else {
-      this.latched |= PRESS_BITS[hit] ?? 0;
-    }
+      lastMs: nowMs,
+    };
+    this.fingers.set(identifier, finger);
+    if (role === 'move') this.becomeMover(finger, nowMs);
+    else if (role === 'other') this.gesture = null;
   }
 
-  /** Without a time, only distance-based gestures (swipes) are recognized. */
+  /** Without a time, the finger's last time is used (distance-based gestures only). */
   move(identifier: number, x: number, y: number, nowMs?: number): void {
-    const touch = this.touches.get(identifier);
-    if (!touch) return;
-    touch.currentX = x;
-    touch.currentY = y;
-    if (touch.role === 'move' && this.layout.mode === 'gestures') this.trailOrigin(x, y);
-    if (touch.role === 'action') this.recognize(touch, nowMs ?? touch.startedAtMs);
+    const f = this.fingers.get(identifier);
+    if (!f) return;
+    const t = nowMs ?? f.lastMs;
+    const prev = { x: f.x, y: f.y, t: f.lastMs };
+    f.x = x;
+    f.y = y;
+    f.lastMs = t;
+    if (f.role === 'pending' && startsMoving(x - f.startX, y - f.startY)) this.becomeMover(f, t, prev);
+    else if (f.role === 'move') this.drag(f, t);
+    else if (f.role === 'other') this.recognize(f, t);
   }
 
-  /** Once per frame: holds are recognized by time. */
+  /** Once per frame: a resting first finger becomes the other finger (a hold), and holds are timed. */
   update(nowMs: number): void {
-    const id = this.owners.get('action');
-    const touch = id === undefined ? undefined : this.touches.get(id);
-    if (touch) this.recognize(touch, nowMs);
+    const pending = this.find('pending');
+    if (pending && nowMs - pending.startedAtMs >= GESTURE.holdMs) {
+      pending.role = 'other';
+      this.gesture = null;
+      this.recognize(pending, nowMs);
+    }
+    const other = this.find('other');
+    if (other) this.recognize(other, nowMs);
+    this.flick.idle(nowMs);
   }
 
   /** `touchend` and `touchcancel`: only the identifiers in `changedTouches` are released. */
-  end(identifier: number): void {
-    const touch = this.touches.get(identifier);
-    if (!touch) return;
-    this.touches.delete(identifier);
-    this.owners.delete(touch.role);
-    if (touch.role === 'move') {
+  end(identifier: number, nowMs?: number): void {
+    const f = this.fingers.get(identifier);
+    if (!f) return;
+    this.fingers.delete(identifier);
+    if (f.role === 'move') {
       this.stickOrigin = null;
-      this.runLock = false;
-    } else if (touch.role === 'action') {
-      // A flick too fast for a move event in between still counts. A swipe's Up or Down lasts one more
-      // tick after the lift, so even a flick recognized in the same tick reaches the simulation.
-      let kind = this.gesture;
-      if (kind === null) {
-        kind = classifyGesture(touch.currentX - touch.startX, touch.currentY - touch.startY, 0);
-        if (kind === 'swipeUp' || kind === 'swipeDown') this.applySwipe(kind);
-      }
-      if (kind === 'swipeUp') this.pulseY = -1;
-      else if (kind === 'swipeDown') this.pulseY = 1;
-      this.gesture = null;
+      return;
     }
+    if (f.role !== 'other') return; // a pending finger alone: a tap does nothing
+    const dx = f.x - f.startX;
+    const dy = f.y - f.startY;
+    if (this.gesture === null) {
+      // A flick too fast for a move event in between still counts; so does a quick tap.
+      const kind = classifyOther(dx, dy, 0);
+      if (kind === 'flickUp' || kind === 'flickDown') this.applyOther(kind);
+      else if (isTap(dx, dy, (nowMs ?? f.lastMs) - f.startedAtMs)) this.latched |= Button.Jump;
+    }
+    this.gesture = null;
+  }
+
+  /** `touchcancel`: the system took the finger; it is released with no gesture (no tap, no flick). */
+  cancel(identifier: number): void {
+    const f = this.fingers.get(identifier);
+    if (!f) return;
+    this.fingers.delete(identifier);
+    if (f.role === 'move') this.stickOrigin = null;
+    else if (f.role === 'other') this.gesture = null;
   }
 
   releaseAll(): void {
-    this.touches.clear();
-    this.owners.clear();
+    this.fingers.clear();
     this.stickOrigin = null;
     this.latched = 0;
-    this.runLock = false;
     this.gesture = null;
-    this.pulseY = 0;
+    this.pulseDown = false;
+  }
+
+  /** `from`: the finger's last sample before this one, where a flick starting now would start. */
+  private becomeMover(f: Finger, nowMs: number, from = { x: f.x, y: f.y, t: f.lastMs }): void {
+    f.role = 'move';
+    this.stickOrigin = { x: f.startX, y: f.startY };
+    this.flick.reset(from.x, from.y, from.t);
+    this.drag(f, nowMs);
+  }
+
+  private drag(f: Finger, nowMs: number): void {
+    this.trailOrigin(f.x, f.y);
+    if (!this.flick.push(f.x, f.y, nowMs)) return;
+    const sideways = Math.abs(this.stick().x) >= MOVE_DEADZONE;
+    if (flickUpJumps(this.context, sideways)) this.latched |= Button.Jump;
   }
 
   private trailOrigin(x: number, y: number): void {
     const o = this.stickOrigin;
     if (!o) return;
-    const r = TOUCH_METRICS.stickBaseRadiusPx;
+    const r = DRAG.trailPx;
     const d = Math.hypot(x - o.x, y - o.y);
     if (d <= r) return;
     const k = 1 - r / d;
     this.stickOrigin = { x: o.x + (x - o.x) * k, y: o.y + (y - o.y) * k };
   }
 
-  private recognize(touch: ActiveTouch, nowMs: number): void {
+  private recognize(f: Finger, nowMs: number): void {
     if (this.gesture !== null) return; // the first gesture wins
-    const kind = classifyGesture(
-      touch.currentX - touch.startX,
-      touch.currentY - touch.startY,
-      nowMs - touch.startedAtMs,
-    );
+    const kind = classifyOther(f.x - f.startX, f.y - f.startY, nowMs - f.startedAtMs);
     if (kind === null) return;
     this.gesture = kind;
-    if (kind === 'swipeUp' || kind === 'swipeDown') this.applySwipe(kind);
-    else if (kind === 'hold') this.latched |= Button.Gadget;
+    this.applyOther(kind);
   }
 
-  private applySwipe(kind: 'swipeUp' | 'swipeDown'): void {
-    const sideways = Math.abs(this.stick().x) >= MOVE_DEADZONE;
-    if (swipePressesJump(kind, this.context, sideways)) this.latched |= Button.Jump;
+  private applyOther(kind: OtherGesture): void {
+    if (kind === 'flickUp') this.latched |= Button.Jump;
+    else if (kind === 'flickDown') {
+      const sends = flickDownSends(this.context);
+      if (sends.down) this.pulseDown = true;
+      if (sends.jump) this.latched |= Button.Jump;
+    } else if (kind === 'hold') this.latched |= Button.Gadget;
   }
 
   stick(): StickState {
-    const id = this.owners.get('move');
-    const touch = id === undefined ? undefined : this.touches.get(id);
-    if (!touch || !this.stickOrigin) return IDLE_STICK;
-    const s = applyStick(
-      touch.currentX - this.stickOrigin.x,
-      touch.currentY - this.stickOrigin.y,
-      TOUCH_METRICS.stickBaseRadiusPx,
-      this.tuning,
-    );
-    // Gestures: the move thumb sends Up or Down only when dragged more up or down than sideways.
-    if (this.layout.mode === 'gestures' && s.active && Math.abs(s.y) <= Math.abs(s.x)) {
-      return { x: s.x, y: 0, magnitude: Math.abs(s.x), active: true };
-    }
-    return s;
+    const f = this.find('move');
+    if (!f || !this.stickOrigin) return IDLE_STICK;
+    return dragStick(f.x - this.stickOrigin.x, f.y - this.stickOrigin.y);
   }
 
   sample(): SourceSample {
-    let held = 0;
-    for (const role of this.owners.keys()) held |= HOLD_BITS[role] ?? 0;
-    if (this.gesture === 'hold') held |= Button.Gadget;
-    const run = this.runLock && this.style === 'extended';
-    if (run) held |= LocalButton.Run;
+    const held = this.gesture === 'hold' && this.find('other') ? Button.Gadget : 0;
     const s = this.stick();
-    const moveX = this.layout.mode === 'gestures' ? s.x : styledMoveX(this.style, s.x, run);
-    let moveY = s.y;
-    if (this.gesture === 'swipeUp') moveY = -1;
-    else if (this.gesture === 'swipeDown') moveY = 1;
-    else if (this.pulseY !== 0) moveY = this.pulseY;
-    return { moveX, moveY, held, latched: this.latched, lastUseMs: this.lastUseMs };
+    const moveY = this.pulseDown ? 1 : s.y;
+    return { moveX: s.x, moveY, held, latched: this.latched, lastUseMs: this.lastUseMs };
   }
 
   consumeLatched(): void {
     this.latched = 0;
-    this.pulseY = 0;
+    this.pulseDown = false;
   }
 
   takePause(): boolean {
@@ -267,22 +269,19 @@ export class TouchControls implements InputSource {
     return true;
   }
 
-  /** For the on-screen view: who holds what (the run lock counts as holding Run), and where the stick sits. */
+  /** The stick, for the debug overlay and tests (nothing draws it: Inside shows no controls). */
   view(): {
-    readonly held: ReadonlySet<TouchControlRole>;
     readonly stickOrigin: { readonly x: number; readonly y: number } | null;
     readonly stickKnob: { readonly x: number; readonly y: number } | null;
+    readonly holding: boolean;
   } {
     const s = this.stick();
     const origin = this.stickOrigin;
-    const r = TOUCH_METRICS.stickBaseRadiusPx;
-    const held = new Set(this.owners.keys());
-    if (this.runLock) held.add('run');
-    else held.delete('run');
+    const r = DRAG.runPx;
     return {
-      held,
       stickOrigin: origin,
       stickKnob: origin ? { x: origin.x + s.x * r, y: origin.y + s.y * r } : null,
+      holding: this.gesture === 'hold',
     };
   }
 }
@@ -321,9 +320,14 @@ export function attachTouchListeners(
     // The lift position finishes a flick the move events missed.
     for (const t of Array.from(e.changedTouches)) {
       const p = local(t);
-      controls.move(t.identifier, p.x, p.y, now());
-      controls.end(t.identifier);
+      const time = now();
+      controls.move(t.identifier, p.x, p.y, time);
+      controls.end(t.identifier, time);
     }
+  };
+  const onCancel = (e: TouchEvent): void => {
+    e.preventDefault();
+    for (const t of Array.from(e.changedTouches)) controls.cancel(t.identifier);
   };
   const onPointerCancel = (): void => {
     controls.releaseAll();
@@ -332,13 +336,13 @@ export function attachTouchListeners(
   canvas.addEventListener('touchstart', onStart, opts);
   canvas.addEventListener('touchmove', onMove, opts);
   canvas.addEventListener('touchend', onEnd, opts);
-  canvas.addEventListener('touchcancel', onEnd, opts);
+  canvas.addEventListener('touchcancel', onCancel, opts);
   canvas.addEventListener('pointercancel', onPointerCancel);
   return () => {
     canvas.removeEventListener('touchstart', onStart);
     canvas.removeEventListener('touchmove', onMove);
     canvas.removeEventListener('touchend', onEnd);
-    canvas.removeEventListener('touchcancel', onEnd);
+    canvas.removeEventListener('touchcancel', onCancel);
     canvas.removeEventListener('pointercancel', onPointerCancel);
   };
 }

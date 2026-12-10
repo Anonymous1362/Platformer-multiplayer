@@ -16,7 +16,7 @@ async function boot(
   await page.waitForSelector('#game-root[data-ready="true"]');
   await page.evaluate(
     ({ accessibility, audio }) => {
-      localStorage.setItem('cd.settings', JSON.stringify({ version: 1, accessibility, audio }));
+      localStorage.setItem('cd.settings', JSON.stringify({ version: 2, accessibility, audio }));
     },
     { accessibility, audio },
   );
@@ -26,6 +26,8 @@ async function boot(
     .poll(() => page.evaluate(() => window.__CD_TEST__?.sim()?.tick ?? 0), { timeout: 10_000 })
     .toBeGreaterThan(5);
 }
+
+/** Sound captions are off by default (GAME_DESIGN P5); the caption tests seed them on. */
 
 const cssVar = (page: Page, name: string): Promise<string> =>
   page.evaluate(
@@ -52,7 +54,7 @@ test('a colorblind palette swaps the UI tokens live', async ({ page }) => {
 test('high-contrast HUD: the HUD layer (captions) and the menus go high contrast; axe still passes', async ({
   page,
 }) => {
-  await boot(page, { highContrastHud: true });
+  await boot(page, { highContrastHud: true, captions: true });
   await expect(page.locator('[data-role="hud"]')).toHaveAttribute('data-contrast', 'high');
   await expect(page.locator('.cd-ui')).toHaveAttribute('data-contrast', 'high');
   await page.keyboard.press('Escape');
@@ -96,7 +98,7 @@ async function walkUntilCaption(page: Page): Promise<string> {
 
 test('captions show the Crawler alert, even with the game muted', async ({ page }) => {
   test.setTimeout(120_000); // the run to the first Crawler is slow in CI (see walkUntilCaption)
-  await boot(page, {}, { master: 0 });
+  await boot(page, { captions: true }, { master: 0 });
   const text = await walkUntilCaption(page);
   expect(text).toMatch(/Crawler/);
   await expect(page.locator('[data-role="captions"]')).toHaveAttribute('aria-live', 'polite');
@@ -104,7 +106,7 @@ test('captions show the Crawler alert, even with the game muted', async ({ page 
 
 test('turning captions off hides a caption that is showing', async ({ page }) => {
   test.setTimeout(120_000);
-  await boot(page);
+  await boot(page, { captions: true });
   await walkUntilCaption(page);
   await page.keyboard.press('Escape');
   await page.locator('[data-role="pause-overlay"] [data-action="settings"]').click();

@@ -5,7 +5,8 @@ import { slopeSink } from '../../src/core/Ground';
 import { PLANET_IDS, type PlanetId } from '../../src/core/Ids';
 import { Button } from '../../src/core/InputTypes';
 import { raycastTiles } from '../../src/core/LineOfSight';
-import { bodySize } from '../../src/core/player/PlayerBody';
+import { quantizeAxis } from '../../src/core/InputSanitize';
+import { bodySize, paceFor, roomFor } from '../../src/core/player/PlayerBody';
 import { hurtBox } from '../../src/core/player/Hazards';
 import { ledgeCorners } from '../../src/core/player/Ledges';
 import { slideSpeed } from '../../src/core/player/PlayerController';
@@ -17,9 +18,23 @@ import { Harness, input, makeLevel } from '../fixtures/levels';
 const P = GameConfig.player;
 const JUMP = input({ held: Button.Jump });
 const SLIDE_R = input({ moveX: 1, moveY: 1 });
+const WALK_R = input({ moveX: 0.5 });
 const UP = input({ moveY: -1 });
 const DOWN = input({ moveY: 1 });
 const RUN_R = input({ moveX: 1 });
+
+/** The stick value the simulation sees for `x` (axes are quantized to 1/127). */
+function stick(x: number): number {
+  return quantizeAxis(x) / GameConfig.input.axisSteps;
+}
+
+/** Places Kes crouched at `x` inside `TUNNEL` (standing would not fit). */
+function crouchAt(h: Harness, x: number): void {
+  const p = h.placePlayer(x, 640);
+  p.crouching = true;
+  h.step();
+  if (!p.grounded || bodySize(p) !== CROUCH_SIZE) throw new Error(`cannot crouch at ${String(x)}`);
+}
 
 function has(events: readonly SimulationEvent[], type: SimulationEvent['type']): boolean {
   return events.some((e) => e.type === type);
@@ -202,6 +217,44 @@ describe('vault (0.35 s)', () => {
   });
 });
 
+/** Floor top y = 640; a pipe at head height (row 8, underside y = 576) over cols 10–11 only. */
+const PIPE = makeLevel(
+  [
+    '##########################',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#.........##.............#',
+    '#........................#',
+    '##########################',
+    '##########################',
+  ],
+  { spawn: [2, 9] },
+);
+
+/** The tunnel of `TUNNEL`, but the floor ends under it at x = 704 (col 11): a slide carries off the edge. */
+const TUNNEL_EDGE = makeLevel(
+  [
+    '##########################',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#.........######.........#',
+    '#........................#',
+    '###########.........######',
+    '###########.........######',
+  ],
+  { spawn: [2, 9] },
+);
+
 /** Floor top y = 640; a 1-tile-high tunnel under a block at cols 10–15 (underside y = 576). */
 const TUNNEL = makeLevel(
   [
@@ -221,43 +274,78 @@ const TUNNEL = makeLevel(
   { spawn: [2, 9] },
 );
 
-describe('crouch (hold Down)', () => {
-  it('crouches to 56 u and sneaks at 100 u/s', () => {
+describe('crouch and crawl (automatic, Step 4e part 2)', () => {
+  it('Down never crouches: on open floor it does nothing', () => {
     const h = new Harness(TUNNEL);
-    h.run(40, input({ moveX: 1, moveY: 1 }));
-    expect(h.player.crouching).toBe(true);
+    h.run(20, DOWN);
+    expect(h.player.crouching).toBe(false);
+    h.run(30, input({ moveX: 1, moveY: 1 }));
+    expect(h.player.crouching).toBe(false);
+    expect(h.player.vx).toBe(P.runSpeedUps);
+  });
+
+  it('walking into a 1-tile gap crouches by himself and crawls at 100 u/s', () => {
+    const h = new Harness(TUNNEL);
+    h.standAt(560, 640);
+    h.until((s) => s.player.crouching, WALK_R, 60);
+    // Crouched just before the gap's mouth, so he never bumps into it.
+    expect(h.player.x + CROUCH_SIZE.halfW).toBeLessThanOrEqual(640);
     expect(bodySize(h.player)).toBe(CROUCH_SIZE);
-    expect(h.player.vx).toBe(P.crouchSpeedUps);
-  });
-
-  it('fits through a 1-tile gap and stays down until there is room to stand', () => {
-    const h = new Harness(TUNNEL);
-    h.standAt(560, 640);
-    h.run(70, input({ moveX: 1, moveY: 1 }));
+    h.run(40, WALK_R);
     expect(h.player.x).toBeGreaterThan(640 + CROUCH_SIZE.halfW);
-    h.run(10, RUN_R); // Down released inside: no room to stand
     expect(h.player.crouching).toBe(true);
     expect(h.player.vx).toBe(P.crouchSpeedUps);
-    h.until((s) => !s.player.crouching, RUN_R);
-    expect(h.player.x).toBeGreaterThan(1024 - CROUCH_SIZE.halfW);
+    expect(h.eventsOf('slid')).toHaveLength(0);
   });
 
-  it('standing, the tunnel is a wall', () => {
+  it('a tiptoe crawls slower than a full push: the crawl never outpaces the stick', () => {
+    const h = new Harness(TUNNEL);
+    crouchAt(h, 700);
+    h.run(60, input({ moveX: 0.25 }));
+    expect(h.player.crouching).toBe(true);
+    expect(h.player.vx).toBeCloseTo(paceFor(stick(0.25)), 6);
+    expect(h.player.vx).toBeLessThan(P.crouchSpeedUps);
+  });
+
+  it('stays down while there is no room, and stands up by himself at the far end', () => {
+    const h = new Harness(TUNNEL);
+    crouchAt(h, 700);
+    h.run(10, RUN_R);
+    h.run(10, input()); // stopped inside: no room to stand
+    expect(h.player.crouching).toBe(true);
+    h.until((s) => !s.player.crouching, RUN_R, 300);
+    expect(h.player.x).toBeGreaterThan(1024 - CROUCH_SIZE.halfW);
+    expect(roomFor({ level: TUNNEL, platforms: [] }, h.player.x, h.player.y)).toBe(false);
+  });
+
+  it('standing still in front of the gap, he stays standing; pushing at it from the side away does nothing', () => {
     const h = new Harness(TUNNEL);
     h.standAt(560, 640);
-    h.run(30, RUN_R);
-    expect(h.player.x).toBe(640 - PLAYER_SIZE.halfW);
+    h.run(20, input());
+    expect(h.player.crouching).toBe(false);
+    h.run(20, input({ moveX: -0.5 }));
+    expect(h.player.crouching).toBe(false);
   });
 
   it('crouching lowers the hurtbox with the collider', () => {
     const h = new Harness(TUNNEL);
     const standing = hurtBox(h.player);
-    h.step(DOWN);
+    crouchAt(h, 700);
+    h.run(10, WALK_R);
     const crouched = hurtBox(h.player);
+    expect(h.player.crouching).toBe(true);
     expect(standing.bottom - standing.top).toBe(P.hurtboxU.height);
     expect(crouched.bottom - crouched.top).toBe(
       P.hurtboxU.height - (PLAYER_SIZE.height - CROUCH_SIZE.height),
     );
+  });
+
+  it('a pipe at head height works like a tunnel: he crouches under it and stands after', () => {
+    const h = new Harness(PIPE);
+    h.standAt(200, 640);
+    h.until((s) => s.player.crouching, RUN_R, 120);
+    h.until((s) => !s.player.crouching, RUN_R, 120);
+    expect(h.player.x).toBeGreaterThan(640 + 64);
   });
 });
 
@@ -266,18 +354,30 @@ function runUp(h: Harness): void {
   h.until((s) => s.player.vx >= P.slide.minSpeedUps, RUN_R, 60);
 }
 
-describe('slide (Down at a run, 0.45 s, about 200 u)', () => {
-  it('eases from 520 to 370 u/s over 0.45 s with the 48 u collider, then Kes is crouched', () => {
+describe('slide (automatic: running into a low gap, 0.45 s, about 200 u)', () => {
+  it('a run at the gap slides in: 520 to 370 u/s over 0.45 s with the 48 u collider, then crawling', () => {
     const h = new Harness(TUNNEL);
     h.standAt(200, 640);
     runUp(h);
-    const x0 = h.player.x;
-    const events = h.step(SLIDE_R);
-    expect(has(events, 'slid')).toBe(true);
-    expect(h.player.mode).toBe('slide');
+    let x0 = h.player.x;
+    let events: readonly SimulationEvent[] = [];
+    h.until(
+      (s) => {
+        if (s.player.mode === 'slide') return true;
+        x0 = s.player.x;
+        return false;
+      },
+      RUN_R,
+      120,
+    );
+    events = h.events.filter((e) => e.type === 'slid');
+    expect(events).toHaveLength(1);
+    // The slide starts just before the mouth, at most 24 u plus a tick of running away.
+    expect(640 - (x0 + PLAYER_SIZE.halfW)).toBeLessThanOrEqual(24 + P.runSpeedUps * DT);
     expect(bodySize(h.player)).toBe(SLIDE_SIZE);
     expect(h.player.vx).toBe(P.slide.startUps);
-    const ticks = h.until((s) => s.player.mode !== 'slide', SLIDE_R) + 1;
+    // The slide's first tick ran with the tick that started it.
+    const ticks = h.until((s) => s.player.mode !== 'slide', RUN_R) + 1;
     expect(ticks).toBe(Ticks.slide);
     let distance = 0;
     for (let n = 1; n <= Ticks.slide; n += 1) distance += slideSpeed(n) * DT;
@@ -289,59 +389,46 @@ describe('slide (Down at a run, 0.45 s, about 200 u)', () => {
     expect(h.player.vx).toBe(P.crouchSpeedUps);
   });
 
-  it('only from a run: Down while standing or walking crouches', () => {
-    const still = new Harness(TUNNEL);
-    still.run(10, DOWN);
-    expect(still.player.crouching).toBe(true);
+  it('Down at a run on open floor does not slide; walking into the gap crawls instead', () => {
+    const run = new Harness(TUNNEL);
+    run.standAt(100, 640);
+    runUp(run);
+    run.run(10, SLIDE_R);
+    expect(run.player.mode).toBe('ground');
+    expect(run.player.crouching).toBe(false);
     const walk = new Harness(TUNNEL);
-    walk.run(30, input({ moveX: 0.5 }));
-    walk.run(10, input({ moveX: 0.5, moveY: 1 }));
+    walk.standAt(560, 640);
+    walk.run(60, WALK_R);
     expect(walk.player.crouching).toBe(true);
-    expect(still.eventsOf('slid').length + walk.eventsOf('slid').length).toBe(0);
+    expect(run.eventsOf('slid').length + walk.eventsOf('slid').length).toBe(0);
   });
 
-  it('no cooldown, but holding Down never chains: Kes stays crouched until he runs again', () => {
+  it('no cooldown: back out, run at it again, and he slides again', () => {
     const h = new Harness(TUNNEL);
     h.standAt(100, 640);
-    runUp(h);
-    h.step(SLIDE_R);
-    h.until((s) => s.player.mode !== 'slide', SLIDE_R);
-    h.run(20, SLIDE_R);
-    expect(h.eventsOf('slid')).toHaveLength(1);
-    expect(h.player.crouching).toBe(true);
-    h.step(RUN_R); // stands up
-    runUp(h);
-    h.step(SLIDE_R);
+    h.until((s) => s.player.mode === 'slide', RUN_R, 120);
+    h.until((s) => s.player.mode !== 'slide', RUN_R);
+    h.until((s) => !s.player.crouching, input({ moveX: -1 }), 300);
+    h.until((s) => s.player.x < 300, input({ moveX: -1 }), 300);
+    h.until((s) => s.player.mode === 'slide', RUN_R, 120);
     expect(h.eventsOf('slid')).toHaveLength(2);
   });
 
-  it('slides under a 1-tile gap and comes up crouched when only that fits', () => {
-    const h = new Harness(TUNNEL);
-    h.standAt(450, 640);
-    runUp(h);
-    h.step(SLIDE_R);
-    h.until((s) => s.player.mode !== 'slide', SLIDE_R);
-    expect(h.player.x).toBeGreaterThan(640);
-    h.run(5, RUN_R); // Down released inside: no room to stand
-    expect(h.player.crouching).toBe(true);
-  });
-
-  it('is ground only: Down in the air does not slide', () => {
+  it('is ground only: running at the gap in the air does not slide', () => {
     const h = new Harness(TUNNEL);
     h.standAt(200, 640);
     runUp(h);
     h.step(input({ moveX: 1, held: Button.Jump }));
-    h.until((s) => s.player.vy > 0, input({ moveX: 1, moveY: 1 }), 60);
+    h.until((s) => s.player.vy > 0, RUN_R, 60);
     expect(h.eventsOf('slid')).toHaveLength(0);
     expect(h.player.mode).toBe('air');
   });
 
   it('sliding off an edge falls with coyote time', () => {
-    const h = new Harness(LEDGES);
-    h.standAt(1040, 448);
-    runUp(h);
-    h.step(SLIDE_R);
-    h.until((s) => s.player.mode !== 'slide', SLIDE_R);
+    const h = new Harness(TUNNEL_EDGE);
+    h.standAt(200, 640);
+    h.until((s) => s.player.mode === 'slide', RUN_R, 120);
+    h.until((s) => s.player.mode !== 'slide', RUN_R);
     expect(h.eventsOf('slid')).toHaveLength(1);
     expect(h.player.mode).toBe('air');
     expect(h.player.coyoteAvailable).toBe(true);

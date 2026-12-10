@@ -77,7 +77,11 @@ export const TILE_LEGEND: Readonly<Record<string, number>> = {
 /**
  * Zone types (spec 5.2). Camera zones (GAME_DESIGN §3.3) frame the shot while the player is inside:
  * `camera_lock` holds the zone's centre, `camera_rail` keeps the view's height on the zone's centre line
- * while following along it, `camera_zoom` only changes the zoom. Each may carry a `zoom` (0.5–1.25).
+ * while following along it, `camera_room` pulls the view softly toward the room's centre so Kes and what
+ * waits there share the frame, `camera_zoom` only changes the zoom. Each may carry a `zoom` (0.5–1.25).
+ * Movement zones (Step 4e part 2) change how Kes moves inside them, with no input of his own: `sneak`
+ * (a quiet, hunched sneak near danger; he ducks behind low cover when he stops), `wade` (shallow water
+ * or mud: slower, high steps) and `slip` (loose, steep ground: he slides down its slopes).
  */
 export const ZONE_TYPES = [
   'camera_bounds',
@@ -87,10 +91,21 @@ export const ZONE_TYPES = [
   'camera_lock',
   'camera_rail',
   'camera_zoom',
+  'camera_room',
+  'sneak',
+  'wade',
+  'slip',
 ] as const;
 export type ZoneType = (typeof ZONE_TYPES)[number];
 
-export const CAMERA_ZONE_TYPES: readonly ZoneType[] = ['camera_lock', 'camera_rail', 'camera_zoom'];
+export const CAMERA_ZONE_TYPES: readonly ZoneType[] = [
+  'camera_lock',
+  'camera_rail',
+  'camera_zoom',
+  'camera_room',
+];
+
+export const MOVEMENT_ZONE_TYPES: readonly ZoneType[] = ['sneak', 'wade', 'slip'];
 
 /** Camera zone zoom limits (1 = the normal 1080 u tall view; below 1 shows more). */
 export const CAMERA_ZOOM_LIMITS = { min: 0.5, max: 1.25 } as const;

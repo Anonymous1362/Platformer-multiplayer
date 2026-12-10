@@ -112,14 +112,6 @@ for (const size of SIZES) {
       await check(page, info, `${size.name}-title`);
     });
 
-    /** Buttons mode with the Extended style: every touch button and its label exists (Step 4e). */
-    async function allButtons(page: Page): Promise<void> {
-      await page.addInitScript(() => {
-        const controls = { touchMode: 'buttons', style: 'extended' };
-        localStorage.setItem('cd.settings', JSON.stringify({ version: 1, controls }));
-      });
-    }
-
     /** Boots the level in en-XA and opens the pause menu. */
     async function pause(page: Page): Promise<void> {
       await page.goto('/?test=1&level=test_arena&lang=en-XA');
@@ -195,19 +187,7 @@ for (const size of SIZES) {
       });
     }
 
-    test('layout editor', async ({ page }, info) => {
-      await allButtons(page);
-      await pause(page);
-      await page.locator('[data-role="pause-overlay"] [data-action="settings"]').click();
-      await page.locator('[data-screen="settings"] [role="tab"]').nth(2).click();
-      await page.locator('[data-action="edit-layout"]').click();
-      await page.waitForSelector('[data-screen="layout-editor"]');
-      await page.locator('[data-screen="layout-editor"] [data-control="jump"]').click();
-      await check(page, info, `${size.name}-layout-editor`);
-    });
-
     test('error panel and the touch controls', async ({ page }, info) => {
-      await allButtons(page);
       await page.goto('/?test=1&level=test_arena&lang=en-XA');
       await page.waitForSelector('#game-root[data-ready="true"]');
       await expect
@@ -219,10 +199,9 @@ for (const size of SIZES) {
       await page.waitForSelector('[data-role="error-panel"]');
       await check(page, info, `${size.name}-error`, '[data-role="error-panel"]');
       await page.locator('[data-role="error-panel"] [data-action="restart"]').click();
-      // Touch labels are translated too (shown once a finger lands).
-      const labels = await page.locator('[data-role="touch-controls"] [data-label]').allTextContents();
-      expect(labels.length).toBe(5); // Jump, Grab, Run, Crouch and the pause symbol
-      for (const label of labels) if (label !== 'II') expect(label).toContain('⟦');
+      // Inside's controls (Step 4e part 2): nothing on screen but the pause symbol, which has no words.
+      const labels = await page.locator('[data-role="touch-controls"] [data-control]').allTextContents();
+      expect(labels).toEqual(['II']);
     });
   });
 }

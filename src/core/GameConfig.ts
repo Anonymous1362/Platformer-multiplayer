@@ -37,11 +37,20 @@ export const GameConfig = {
     crouchHeightU: 56,
     slideHeightU: 48,
     hurtboxU: { width: 32, height: 76 },
+    /**
+     * Analog pace (Step 4e part 2, like Inside): the stick's distance sets the speed. |moveX| at the
+     * deadzone tiptoes; the band `walkStick`..`walkStickTop` walks (a thumb held near the middle walks
+     * steadily, and the keyboard's Walk key sends 0.5); `runStick` or past it runs; the speed blends
+     * linearly in between.
+     */
+    tiptoeSpeedUps: 60,
     walkSpeedUps: 140,
     runSpeedUps: 330,
+    /** Crawling (the crouch collider), never faster than the pace asks. */
     crouchSpeedUps: 100,
-    /** |moveX| at or above this runs, below it walks (a stick part-way, the keyboard Walk key). */
-    runStickThreshold: 0.65,
+    walkStick: 0.45,
+    walkStickTop: 0.6,
+    runStick: 0.85,
     /** |moveX| below this is no horizontal intent. */
     stickDeadzone: 0.2,
     /** 0 to run in 0.15 s; run to a stop in 0.13 s. */
@@ -58,9 +67,15 @@ export const GameConfig = {
     jumpApexU: 72,
     /** Air steering: up to this share of run speed either way around the take-off speed. */
     airSteerFraction: 0.35,
+    /**
+     * The air brake (Step 4e part 2): pushing against the take-off direction slows Kes by up to this share
+     * of run speed instead, so a running jump can still land on a narrow ledge.
+     */
+    airBrakeFraction: 0.5,
     airAccelUps2: 1500,
     coyoteMs: 90,
-    jumpBufferMs: 120,
+    /** A jump pressed this long before landing still jumps as the feet touch down (Inside's late jumps). */
+    jumpBufferMs: 150,
     cornerCorrectionU: 10,
     /** Walking or sliding lifts the feet onto anything this low; in the air only small lips. */
     stepUpGroundU: 48,
@@ -74,15 +89,34 @@ export const GameConfig = {
      * (or are up to `catchU` below it), within `sideReachU` of a wall Kes faces. `regrabLockMs` after a drop.
      */
     ledge: { reachU: 128, catchU: 24, sideReachU: 8, climbMs: 550, shimmyUps: 70, regrabLockMs: 250 },
+    /**
+     * Down at the edge of solid ground lowers Kes over it to hang (Step 4e part 2): the edge must be within
+     * `reachU` of his body's side; the move takes `ms` (over the edge, then down).
+     */
+    lowerHang: { reachU: 24, ms: 400 },
     /** Landing speeds, as fall heights in tiles at 1.0 g (low gravity forgives more). */
     hardLanding: { fromTiles: 4.5, ms: 500 },
     fallDeathFromTiles: 7.5,
     /**
-     * The slide (GAME_DESIGN §3.1, replaces the roll): Down while running at `minSpeedUps` or more. Speed
-     * eases from `startUps` to `endUps` over `ms` (about 200 u), then Kes is crouched. No cooldown and no
-     * invulnerability.
+     * The slide (GAME_DESIGN §3.1; automatic since Step 4e part 2): running at `minSpeedUps` or more into a
+     * gap only a crouch fits. Speed eases from `startUps` to `endUps` over `ms` (about 200 u), then Kes is
+     * crouched. No cooldown and no invulnerability.
      */
     slide: { ms: 450, startUps: 520, endUps: 370, minSpeedUps: 260 },
+    /**
+     * Zones the level marks (Step 4e part 2). Sneak: near danger the pace is capped at `speedUps`, a quiet,
+     * hunched sneak; stopped with low cover (an obstacle up to `coverMaxU` tall) within `coverReachU` ahead,
+     * Kes ducks behind it, and holding Grab tucks him in lower. Wade: shallow water and mud slow the pace by
+     * `speedFactor` (high steps).
+     */
+    sneak: { speedUps: 80, coverReachU: 12, coverMaxU: 64 },
+    wade: { speedFactor: 0.5 },
+    /**
+     * Slip zones (loose, steep ground): on a slope inside one Kes slides downhill by himself at `steepUps`
+     * (45°) or `gentleUps` (26.6°); pushing uphill digs his heels in (`digInFactor`), pushing downhill speeds
+     * him up (`pushFactor`). `accelUps2` eases toward the speed.
+     */
+    slip: { steepUps: 300, gentleUps: 220, digInFactor: 0.45, pushFactor: 1.45, accelUps2: 900 },
     /** Ladders, roots and chains. `grabHalfWidthU`: how far from a column's middle Up still grabs it. */
     climb: { upUps: 120, downUps: 180, grabHalfWidthU: 24, leapVxUps: 200 },
     dropThroughGraceMs: 150,
@@ -196,6 +230,7 @@ export const Ticks = {
   regrabLock: msToTicks(GameConfig.player.ledge.regrabLockMs),
   hardLanding: msToTicks(GameConfig.player.hardLanding.ms),
   slide: msToTicks(GameConfig.player.slide.ms),
+  lowerHang: msToTicks(GameConfig.player.lowerHang.ms),
   dropThroughGrace: msToTicks(GameConfig.player.dropThroughGraceMs),
   enemyAlert: msToTicks(GameConfig.enemies.alertMs),
   loseInterest: msToTicks(GameConfig.enemies.loseInterestMs),

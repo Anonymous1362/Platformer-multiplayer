@@ -46,6 +46,12 @@ export function hashWorld(state: WorldState): string {
     h.u8(p.crouching ? 1 : 0)
       .u32(p.skidTicks)
       .u8(sign(p.slideDir));
+    h.u8(p.sneaking ? 1 : 0)
+      .u8(p.wading ? 1 : 0)
+      .u8(p.slipping ? 1 : 0)
+      .u8(p.ducking ? 1 : 0)
+      .u8(p.tucked ? 1 : 0)
+      .u8(p.releaseDownFirst ? 1 : 0);
     h.u32(p.grabLockTicks).u32(p.dropGraceTicks);
     h.f64(p.edgeX).f64(p.edgeY).f64(p.pathX0).f64(p.pathY0).f64(p.pathX1).f64(p.pathY1);
     h.f64(p.safeX).f64(p.safeY).f64(p.pendingSafeX).f64(p.pendingSafeY).f64(p.pendingSafeTick);

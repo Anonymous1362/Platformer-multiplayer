@@ -170,7 +170,7 @@ describe('the fixed jump', () => {
   });
 });
 
-describe('air steering (±35% of run speed)', () => {
+describe('air steering (±35% of run speed; pulling back brakes 50%)', () => {
   it('a standing jump drifts at most 115.5 u/s', () => {
     const h = new Harness(flatLevel());
     h.step(JUMP);
@@ -178,7 +178,7 @@ describe('air steering (±35% of run speed)', () => {
     expect(h.player.vx).toBeCloseTo(P.airSteerFraction * P.runSpeedUps, 6);
   });
 
-  it('a running jump keeps its speed with the stick released, and pulling back slows it by 35%', () => {
+  it('a running jump keeps its speed with the stick released, and pulling back brakes it by 50%', () => {
     const h = new Harness(flatLevel());
     h.run(30, RUN_R);
     h.step(RUN_JUMP_R);
@@ -186,7 +186,7 @@ describe('air steering (±35% of run speed)', () => {
     expect(h.player.vx).toBe(P.runSpeedUps);
     h.run(10, input({ moveX: -1 }));
     expect(h.player.grounded).toBe(false);
-    expect(h.player.vx).toBeCloseTo(P.runSpeedUps * (1 - P.airSteerFraction), 6);
+    expect(h.player.vx).toBeCloseTo(P.runSpeedUps * (1 - P.airBrakeFraction), 6);
   });
 });
 
@@ -215,7 +215,7 @@ describe('coyote time (90 ms = 5 ticks)', () => {
   });
 });
 
-describe('jump buffer (120 ms = 7 ticks)', () => {
+describe('jump buffer (150 ms = 9 ticks)', () => {
   /** Drops the player from 150 u up; returns the tick index of the landing step. */
   function landingStep(): number {
     const h = new Harness(flatLevel());
@@ -230,9 +230,9 @@ describe('jump buffer (120 ms = 7 ticks)', () => {
     return h;
   }
 
-  // The press tick counts as the buffer's first tick, as before: a 7-tick buffer jumps on the first grounded
-  // tick when pressed up to 6 ticks before it.
-  it('a press up to 6 ticks before the first grounded tick jumps on it', () => {
+  // The press tick counts as the buffer's first tick, as before: a 9-tick buffer jumps on the first grounded
+  // tick when pressed up to 8 ticks before it.
+  it('a press up to 8 ticks before the first grounded tick jumps on it', () => {
     const firstGrounded = landingStep();
     const h = dropWithPressAt(firstGrounded - (Ticks.jumpBuffer - 1));
     expect(h.eventsOf('jumped')).toHaveLength(1);

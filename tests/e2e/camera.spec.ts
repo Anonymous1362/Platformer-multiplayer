@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Step 4d: the picked camera (1.3×, 55% of the view ahead of Kes; the camera test is over) and the handheld
+ * Step 4d: the picked camera (1.3×; since Step 4e part 2, Inside's 60% of the view ahead of Kes) and the handheld
  * feel (GAME_DESIGN §3.3, v3.3). The framing and the springs
  * are unit-tested (camera-framing, camera-feel); this checks the running game wires them up. Uses the
  * read-only `?test=1` probe.
@@ -46,11 +46,11 @@ function feetOnScreen(p: Probe): { x: number; y: number } {
   };
 }
 
-test('the camera is at 1.3× with 55% ahead, feet 70% down the screen', async ({ page }) => {
+test('the camera is at 1.3× with 60% ahead, feet 70% down the screen', async ({ page }) => {
   const errors = await boot(page);
   const p = await probe(page);
   expect(p.camera.distance).toBe(1.3);
-  expect(p.camera.ahead).toBe(0.55);
+  expect(p.camera.ahead).toBe(0.6);
   await expect.poll(async () => (await probe(page)).camera.zoom, { timeout: 30_000 }).toBeCloseTo(1.3, 2);
   // Kes stands at the gym's left edge, so the level's bound holds the view's left side there.
   await expect

@@ -11,9 +11,10 @@ import type { RandomState } from './Random';
 
 /**
  * Player state machine (GAME_DESIGN §3.1, replacing spec section 4.1). `ground` and `air` follow from
- * contact each tick (crouching and skids are flags on `ground`); `hang` (a wall ledge) and `hangBar` (the
- * edge of a one-way catwalk above, with shimmy) hold Kes still; `climbUp` and `vault` are timed paths;
- * `ladder` climbs ladders and roots; `slide`, `hardLanding`, `hazardRespawn` and `dead` are timed states.
+ * contact each tick (crouching, skids, sneaking, wading, slipping and cover are flags on `ground`); `hang`
+ * (a wall ledge) and `hangBar` (the edge of a one-way catwalk above, with shimmy) hold Kes still;
+ * `climbUp`, `vault` and `lowerHang` (over an edge and down into a hang) are timed paths; `ladder` climbs
+ * ladders and roots; `slide`, `hardLanding`, `hazardRespawn` and `dead` are timed states.
  */
 export const PLAYER_MODES = [
   'ground',
@@ -27,6 +28,7 @@ export const PLAYER_MODES = [
   'hardLanding',
   'hazardRespawn',
   'dead',
+  'lowerHang',
 ] as const;
 export type PlayerMode = (typeof PLAYER_MODES)[number];
 
@@ -54,12 +56,27 @@ export interface PlayerState {
   airTicks: number;
   /** A coyote jump is still possible (left the ground without jumping or dropping through). */
   coyoteAvailable: boolean;
-  /** Ticks left in the jump buffer (120 ms). */
+  /** Ticks left in the jump buffer (150 ms). */
   jumpBufferTicks: number;
   /** Horizontal speed at take-off; air steering moves around it (±35% of run speed). */
   airBaseVx: number;
-  /** The crouch collider is in use (kept in the air too when there is no room to stand). */
+  /**
+   * The crouch collider is in use: Kes crouches by himself in a gap too low to stand in (kept in the air
+   * too when there is no room to stand) and when he ducks behind cover. Never from an input (Step 4e part 2).
+   */
   crouching: boolean;
+  /** On the ground in a sneak zone: the pace is capped and he walks hunched (pose and, later, noise). */
+  sneaking: boolean;
+  /** On the ground in a wade zone (shallow water or mud): slower, high steps. */
+  wading: boolean;
+  /** Sliding down a slope in a slip zone by himself. */
+  slipping: boolean;
+  /** Stopped behind low cover in a sneak zone: ducked (crouch collider). */
+  ducking: boolean;
+  /** Ducked and holding Grab against the cover: tucked in lower. */
+  tucked: boolean;
+  /** Lowered into a hang by Down: Down must be let go before it can drop him from the hang. */
+  releaseDownFirst: boolean;
   /** Ticks left in a skid (reversing at speed). */
   skidTicks: number;
   /** Direction of the current slide. */
@@ -71,7 +88,7 @@ export interface PlayerState {
   /** The grabbed edge: a ledge's wall face x (unused on bars and ladders) and the edge's top y. */
   edgeX: number;
   edgeY: number;
-  /** Feet points at the start and end of a climb-up or vault. */
+  /** Feet points at the start and end of a climb-up, a vault or a lower into a hang. */
   pathX0: number;
   pathY0: number;
   pathX1: number;

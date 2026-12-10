@@ -1,13 +1,13 @@
 {
   "format": "cosmic-drift-replay",
   "version": 3,
-  "configHash": "870f1c64",
+  "configHash": "c89e73ac",
   "setup": {
     "seed": 987654,
     "difficulty": "hard",
     "playerCount": 4,
     "levelId": "test_arena",
-    "levelHash": "88b9b6d2"
+    "levelHash": "8a82adf8"
   },
   "ticks": 1200,
   "inputs": [
@@ -362,6 +362,6 @@
       [31, 64, 0, 1, 0]
     ]
   ],
-  "checkpoints": ["3a15a059", "ddb64e70", "26333f9e", "7356f8a8", "88b992a4", "729aa321", "c10bae86", "39f115b8", "499c087e", "68e34dc0", "a2de1376", "cfb2a1f9", "8efc94e4", "536afbcd", "581129f8", "ea341fb3", "f0bbd099", "44813033", "67beaeb1", "d68aa991"],
-  "finalHash": "d68aa991"
+  "checkpoints": ["85073662", "1f90462f", "68e87288", "c4358a37", "b2a61b53", "f12f857a", "0f79120a", "637e8ecd", "3539c46b", "909e20e1", "b4de6d26", "aca2bdfe", "22edcfae", "5a0fe96d", "d4349a20", "5f8aa47c", "7351bf59", "89b20ea0", "c48b21ca", "b5be1355"],
+  "finalHash": "b5be1355"
 }

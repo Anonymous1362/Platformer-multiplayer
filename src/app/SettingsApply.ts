@@ -2,7 +2,6 @@ import type Phaser from 'phaser';
 import type { SoundEngine } from '../audio/SoundEngine';
 import { busGains, fpsLimit, manualTier, stickTuning } from '../settings/Derived';
 import type { Settings } from '../settings/SettingsSchema';
-import type { TouchLayoutStore } from '../settings/TouchLayoutStore';
 import { semanticColors } from '../theme/ThemePalette';
 import { glassAllowed } from '../ui/prefs';
 import type { SettingsStore } from '../settings/SettingsStore';
@@ -16,7 +15,6 @@ export interface SettingsTargets {
   readonly input: GameInput;
   readonly quality: QualityGovernor;
   readonly ui: UiService;
-  readonly layouts: TouchLayoutStore;
   readonly game: Phaser.Game;
   readonly badge: () => PerfBadge | null;
   /** Safe Mode keeps the Battery tier whatever the preset says. */
@@ -30,20 +28,6 @@ export interface SettingsTargets {
  */
 export function applySettings(store: SettingsStore, t: SettingsTargets): () => void {
   let last: Settings | null = null;
-  const applyTouch = (s: Settings): void => {
-    const preset = s.controls.layoutPreset;
-    t.input.setTouchPrefs({
-      mode: s.controls.touchMode,
-      preset,
-      floatingStick: s.controls.stickType === 'floating',
-      buttonScale: s.controls.buttonSize / 100,
-      opacity: s.controls.buttonOpacity,
-      custom: (profile) => t.layouts.get(profile, preset),
-    });
-  };
-  const offLayouts = t.layouts.subscribe(() => {
-    applyTouch(store.get());
-  });
   const apply = (): void => {
     const s = store.get();
     const prev = last;
@@ -52,11 +36,8 @@ export function applySettings(store: SettingsStore, t: SettingsTargets): () => v
       t.audio.setMix({ gains: busGains(s), mono: s.audio.mono, night: s.audio.dynamicRange === 'night' });
     }
     if (prev?.controls !== s.controls) {
-      const tuning = stickTuning(s);
-      t.input.setControlStyle(s.controls.style);
-      t.input.touch.setTuning(tuning);
-      t.input.gamepad.setTuning(tuning);
-      applyTouch(s);
+      // The controller's stick only: touch maps drag distance straight to pace (TouchGestures `DRAG`).
+      t.input.gamepad.setTuning(stickTuning(s));
     }
     if (prev?.graphics !== s.graphics) {
       if (!t.safeMode) t.quality.setManual(manualTier(s), performance.now());
@@ -70,15 +51,9 @@ export function applySettings(store: SettingsStore, t: SettingsTargets): () => v
       if (a.highContrastHud) t.ui.prefs.patch({ glass: false });
       else t.ui.prefs.patch({ glass: glassAllowed(t.quality.tier, t.safeMode, false) });
       t.ui.setTextScale(a.textSize / 100);
-      const colors = semanticColors(a.colorblind);
-      t.ui.setSemantic(colors);
-      t.input.touchView?.setColors(colors);
+      t.ui.setSemantic(semanticColors(a.colorblind));
     }
   };
   apply();
-  const offSettings = store.subscribe(apply);
-  return () => {
-    offSettings();
-    offLayouts();
-  };
+  return store.subscribe(apply);
 }

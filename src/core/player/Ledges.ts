@@ -1,9 +1,19 @@
 import { boxFree, CROUCH_SIZE, PLAYER_SIZE, type BodySize, type CollisionWorld } from '../Collision';
 import { DT, GameConfig, Ticks } from '../GameConfig';
 import { TileFlag, type Level } from '../level/LevelTypes';
-import { slopeAt, tileFlags } from '../level/TileShapes';
+import { isClimb, slopeAt, tileFlags } from '../level/TileShapes';
 import type { GrabKind, PlayerState } from '../SimulationTypes';
-import { ease, fits, letGo, roomFor, setMode, standAt, type Intent, type PlayerContext } from './PlayerBody';
+import {
+  ease,
+  fits,
+  letGo,
+  paceCap,
+  roomFor,
+  setMode,
+  standAt,
+  type Intent,
+  type PlayerContext,
+} from './PlayerBody';
 
 /**
  * Ledges and bars (GAME_DESIGN §3.1). Grabs are automatic: when Kes's hands (`reachU` above the feet)
@@ -11,9 +21,10 @@ import { ease, fits, letGo, roomFor, setMode, standAt, type Intent, type PlayerC
  * faces (within `sideReachU`), caught rising or falling, so a jump at a 2-tile wall catches its edge as
  * he leaves the ground and a 3-tile edge near the apex; a bar is the top of a one-way catwalk above him,
  * caught only while falling (jumping up through a catwalk still lands on it), along which he can shimmy.
- * Up or Jump pulls up (0.55 s), Down lets go. Running into an obstacle of 0.75–1 tile vaults onto it
- * (0.35 s). Climbs and vaults are timed paths that rise first, then move over the top; their whole sweep
- * is checked free before they start, so they never pass through geometry.
+ * Up, Jump, or pushing toward the wall pulls up from a ledge (0.55 s; Inside's way: keep dragging toward
+ * the wall); Down lets go. Down at the edge of solid ground lowers him over it into a hang (0.4 s).
+ * Running into an obstacle of 0.75–1 tile vaults onto it (0.35 s). Climbs, vaults and lowers are timed
+ * paths; their whole sweep is checked free before they start, so they never pass through geometry.
  */
 
 const TILE = GameConfig.world.tileSizeU;
@@ -24,6 +35,8 @@ const EPS = 1e-6;
 const HANG_MIN_TICKS = 6;
 /** Share of a climb or vault spent rising before moving over the top. */
 const RISE_SHARE = 0.6;
+/** Share of a lower spent moving over the edge before going down into the hang. */
+const ACROSS_SHARE = 0.4;
 /** After a climb or vault Kes stands this far in from the edge. */
 const EDGE_MARGIN_U = 4;
 
@@ -215,22 +228,129 @@ function shimmy(player: PlayerState, dir: -1 | 1, ctx: PlayerContext): void {
   player.vx = dir * L.shimmyUps;
 }
 
-/** One tick hanging: Down lets go, Up or Jump pulls up, left and right shimmy along a bar. */
+/**
+ * One tick hanging: Down lets go (after a lower, only once Down was let go first), Up or Jump pulls up, and
+ * so does pushing toward the wall on a ledge; left and right shimmy along a bar.
+ */
 export function stepHang(player: PlayerState, intent: Intent, ctx: PlayerContext): void {
   player.modeTicks += 1;
   player.vx = 0;
-  if (intent.down) {
+  if (player.releaseDownFirst && !intent.down) player.releaseDownFirst = false;
+  if (intent.down && !player.releaseDownFirst) {
     letGo(player, 0, 0);
     player.grabLockTicks = Ticks.regrabLock;
     return;
   }
-  if (player.modeTicks > HANG_MIN_TICKS && (player.jumpBufferTicks > 0 || intent.up)) {
+  const towardWall = player.mode === 'hang' && intent.dir === player.facing;
+  if (player.modeTicks > HANG_MIN_TICKS && (player.jumpBufferTicks > 0 || intent.up || towardWall)) {
     if (startClimbUp(player, ctx)) {
       player.jumpBufferTicks = 0;
+      player.releaseDownFirst = false;
       return;
     }
   }
   if (player.mode === 'hangBar' && intent.dir !== 0) shimmy(player, intent.dir, ctx);
+}
+
+/** A solid-ground edge Down would lower Kes over: the wall face `x`, its top `y`, and the drop's side. */
+export interface LowerEdge {
+  readonly x: number;
+  readonly y: number;
+  readonly side: -1 | 1;
+}
+
+/**
+ * The edge of the solid ground Kes stands on that Down lowers him over (read-only, also an input hint): a
+ * full-height floor corner within `lowerHang.reachU` of his body's side with a drop of at least two tiles
+ * beyond it, room to hang there, and a free way over the edge and down. The side he faces is tried first.
+ */
+export function edgeToLower(
+  world: CollisionWorld,
+  player: Pick<PlayerState, 'x' | 'y' | 'facing' | 'groundPlatform' | 'crouching'>,
+): LowerEdge | null {
+  if (player.groundPlatform !== -1 || player.crouching) return null;
+  const level = world.level;
+  const row = Math.round(player.y / TILE);
+  if (Math.abs(player.y - row * TILE) > EPS) return null;
+  const hw = PLAYER_SIZE.halfW;
+  const reach = P.lowerHang.reachU;
+  for (const d of [player.facing, -player.facing as -1 | 1]) {
+    // The floor cell whose far corner is the edge: from the column under his centre out to the one his side
+    // would reach `reach` further on (at most two columns).
+    const side = player.x + d * hw;
+    const last = Math.floor((side + d * reach) / TILE);
+    for (let col = Math.floor(player.x / TILE); col !== last + d; col += d) {
+      if (!solid(level, col, row) || solid(level, col, row - 1)) continue;
+      if (solid(level, col + d, row) || solid(level, col + d, row - 1)) continue;
+      // A ladder or roots beyond the edge: Down climbs down them instead.
+      if (isClimb(level, col + d, row) || isClimb(level, col + d, row + 1)) continue;
+      const shape = slopeAt(level, col, row);
+      if (shape && (d > 0 ? shape.right : shape.left) !== 0) continue;
+      const edgeX = d > 0 ? (col + 1) * TILE : col * TILE;
+      const past = (side - edgeX) * d; // how far the body's side is past the edge (negative: short of it)
+      if (past < -reach - EPS || player.x * d > edgeX * d + EPS) continue;
+      const top = row * TILE;
+      const hangX = edgeX + d * hw;
+      const hangY = top + L.reachU;
+      if (!fits(world, hangX, hangY, PLAYER_SIZE)) continue;
+      // Over the edge at the floor's height, then down beside the wall.
+      if (
+        !boxFree(
+          world,
+          Math.min(player.x, hangX) - hw,
+          top - PLAYER_SIZE.height,
+          Math.max(player.x, hangX) + hw,
+          top,
+        )
+      )
+        continue;
+      if (!boxFree(world, hangX - hw, top - PLAYER_SIZE.height, hangX + hw, hangY)) continue;
+      return { x: edgeX, y: top, side: d };
+    }
+  }
+  return null;
+}
+
+/** Down at an edge: turn to face the wall and lower over it into a hang (a timed path, then `hang`). */
+export function tryLowerHang(player: PlayerState, ctx: PlayerContext): boolean {
+  const edge = edgeToLower(ctx.world, player);
+  if (!edge) return false;
+  player.facing = -edge.side as -1 | 1;
+  player.edgeX = edge.x;
+  player.edgeY = edge.y;
+  player.pathX0 = player.x;
+  player.pathY0 = player.y;
+  player.pathX1 = edge.x + edge.side * PLAYER_SIZE.halfW;
+  player.pathY1 = edge.y + L.reachU;
+  player.vx = 0;
+  player.vy = 0;
+  player.grounded = false;
+  player.groundPlatform = -1;
+  player.groundGradient = 0;
+  player.coyoteAvailable = false;
+  player.jumpBufferTicks = 0;
+  player.skidTicks = 0;
+  player.releaseDownFirst = true;
+  setMode(player, 'lowerHang');
+  return true;
+}
+
+/** One tick of a lower: over the edge first, then down beside the wall; then he hangs from the ledge. */
+export function stepLowerHang(player: PlayerState, ctx: PlayerContext): void {
+  player.modeTicks += 1;
+  const t = player.modeTicks / Ticks.lowerHang;
+  if (t < ACROSS_SHARE) {
+    player.y = player.pathY0;
+    player.x = player.pathX0 + (player.pathX1 - player.pathX0) * ease(t / ACROSS_SHARE);
+  } else {
+    player.x = player.pathX1;
+    player.y =
+      player.pathY0 + (player.pathY1 - player.pathY0) * ease((t - ACROSS_SHARE) / (1 - ACROSS_SHARE));
+  }
+  if (player.modeTicks < Ticks.lowerHang) return;
+  player.x = player.pathX1;
+  player.y = player.pathY1;
+  hold(player, 'hang', 'ledge', ctx);
 }
 
 /**
@@ -283,5 +403,5 @@ export function stepPath(player: PlayerState, intent: Intent, ctx: PlayerContext
   if (player.modeTicks < total) return;
   standAt(player, ctx.world, player.pathX1, player.pathY1);
   const keepRunning = vault && intent.dir === player.facing;
-  player.vx = keepRunning ? player.facing * (intent.run ? P.runSpeedUps : P.walkSpeedUps) : 0;
+  player.vx = keepRunning ? player.facing * paceCap(player, intent.pace) : 0;
 }

@@ -44,12 +44,8 @@ describe('settings schema (spec 8.6, 15.3)', () => {
       backgroundIntensity: 100,
       showFps: false,
     });
-    expect(DEFAULT_SETTINGS.controls).toMatchObject({
-      // GAME_DESIGN §3.2 (Step 4e): Standard and Gestures by default.
-      style: 'standard',
-      touchMode: 'gestures',
-      buttonSize: 100,
-      buttonOpacity: 70,
+    // GAME_DESIGN §3.2 (Step 4e part 2): Inside's controls, nothing to choose but the stick's feel.
+    expect(DEFAULT_SETTINGS.controls).toEqual({
       deadzone: 14,
       saturation: 88,
       curve: 16,
@@ -63,7 +59,7 @@ describe('settings schema (spec 8.6, 15.3)', () => {
     });
     expect(DEFAULT_SETTINGS.accessibility).toMatchObject({
       textSize: 100,
-      captions: true,
+      captions: false,
       colorblind: 'off',
       reduceMotion: 'system',
     });
@@ -77,6 +73,15 @@ describe('settings schema (spec 8.6, 15.3)', () => {
     expect((JSON.parse(serializeSettings(DEFAULT_SETTINGS)) as { version: number }).version).toBe(
       SETTINGS_VERSION,
     );
+  });
+
+  it('a version-1 document drops its captions (their default became off); a newer one keeps them', () => {
+    const old = { version: 1, accessibility: { captions: true, textSize: 120 } };
+    const parsed = parseSettings(old);
+    expect(parsed.settings.accessibility.captions).toBe(false);
+    expect(parsed.settings.accessibility.textSize).toBe(120);
+    const kept = parseSettings({ version: SETTINGS_VERSION, accessibility: { captions: true } });
+    expect(kept.settings.accessibility.captions).toBe(true);
   });
 
   it('one bad value falls back alone; the rest is kept', () => {
@@ -99,7 +104,7 @@ describe('settings schema (spec 8.6, 15.3)', () => {
   it('rejects wrong types, fractions, and out-of-range values per field', () => {
     const bad = parseSettings({
       audio: { sfx: '80', ui: 12.5, voice: -1 },
-      controls: { curve: 26, deadzone: 4, stickType: 'sniper' },
+      controls: { curve: 26, deadzone: 4, haptics: 'loud' },
       graphics: { parallaxLayers: 4, renderScale: null },
     });
     expect(bad.settings.audio.sfx).toBe(80);
@@ -107,7 +112,7 @@ describe('settings schema (spec 8.6, 15.3)', () => {
     expect(bad.settings.audio.voice).toBe(60);
     expect(bad.settings.controls.curve).toBe(16);
     expect(bad.settings.controls.deadzone).toBe(14);
-    expect(bad.settings.controls.stickType).toBe('floating');
+    expect(bad.settings.controls.haptics).toBe('light');
     expect(bad.settings.graphics.parallaxLayers).toBeNull();
     expect(bad.settings.graphics.renderScale).toBeNull();
   });
@@ -252,19 +257,20 @@ describe('derived values', () => {
     expect(Object.keys(parsed.settings.gameplay)).not.toContain('cameraAhead');
   });
 
-  it('a document from before Step 4e plays Standard with Gestures; bad values fall back alone', () => {
+  it('the control choices are over (Step 4e part 2): their stored values are dropped, the rest is kept', () => {
     const doc = JSON.parse(serializeSettings(DEFAULT_SETTINGS)) as Record<string, Record<string, unknown>>;
-    const older = { ...doc['controls'] };
-    delete older['style'];
-    delete older['touchMode'];
-    doc['controls'] = { ...older, layoutPreset: 'leftHanded' };
-    const parsed = parseSettings(doc);
-    expect(parsed.settings.controls).toMatchObject({
-      style: 'standard',
-      touchMode: 'gestures',
+    doc['controls'] = {
+      ...doc['controls'],
+      style: 'extended',
+      touchMode: 'buttons',
       layoutPreset: 'leftHanded',
-    });
-    doc['controls'] = { ...older, style: 'expert', touchMode: 'buttons' };
-    expect(parseSettings(doc).settings.controls).toMatchObject({ style: 'standard', touchMode: 'buttons' });
+      stickType: 'fixed',
+      buttonSize: 140,
+      buttonOpacity: 30,
+      curve: 20,
+    };
+    const parsed = parseSettings(doc);
+    expect(parsed.settings.controls).toEqual({ ...DEFAULT_SETTINGS.controls, curve: 20 });
+    expect(parsed.issues).toEqual([]);
   });
 });

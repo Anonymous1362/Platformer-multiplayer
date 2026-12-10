@@ -1,4 +1,3 @@
-import { GameConfig } from '../../src/core/GameConfig';
 import { Button, type InputFrame } from '../../src/core/InputTypes';
 import type { EnemyState, PlayerState, WorldState } from '../../src/core/SimulationTypes';
 import { input } from './levels';
@@ -6,12 +5,14 @@ import { input } from './levels';
 /**
  * A closed-loop autopilot for the gym (`test_arena`, Step 4). It reads the state the way a player reads
  * the screen and answers with ordinary inputs, deciding by where Kes is and what he is doing, so a hazard
- * respawn just resumes from wherever he is put back. On the way it uses the move set: it runs the slopes,
- * vaults the block, jumps the spike gap, climbs both ledges and the ladder, jumps under the catwalk to hang
- * from it and shimmies across the pit, pulls up and drops through, takes the hard landing, climbs down the
- * roots, slides into the crouch tunnel, and rides the lava lift. Kes has no weapon (GAME_DESIGN §4.5): it
- * lets each Crawler start its charge, runs at it and jumps over it. Used by the start-to-finish acceptance
- * test and recorded as the `arena_autopilot` golden replay.
+ * respawn just resumes from wherever he is put back. On the way it uses the move set: it wades the shallow
+ * water, runs the slopes and slips down the far one, vaults the block, jumps the spike gap, climbs both
+ * ledges and the ladder, sneaks over the low cover on the high shelf, jumps under the catwalk to hang from
+ * it and shimmies across the pit, pulls up and drops through (Down alone), takes the hard landing, climbs
+ * down the roots, runs into the crouch tunnel (Kes slides in and crawls through by himself, Step 4e part
+ * 2), and rides the lava lift. Kes has no weapon (GAME_DESIGN §4.5): it lets each Crawler start its
+ * charge, runs at it and jumps over it. Used by the start-to-finish acceptance test and recorded as the
+ * `arena_autopilot` golden replay.
  */
 
 const T = 64;
@@ -31,13 +32,11 @@ const ESCAPE_LADDER_X = 76.5 * T; // up the pit's far wall
 const MID_SHELF_X = 85 * T;
 const MID_Y = 19 * T;
 const ROOTS_X = 93.5 * T; // the roots column's middle
-const TUNNEL_X = 110 * T;
 const SHORE_X = 116 * T; // the lava shore
 const LIFT_NEAR_X = 119 * T; // the lift's top-left x at each end of its run
 const LIFT_FAR_X = 126 * T;
 const FAR_SHORE_X = 129 * T;
 const HALF_W = 20;
-const SLIDE_MIN_UPS = GameConfig.player.slide.minSpeedUps;
 
 /**
  * A charge is cleared by running at it and jumping when the gap is about this wide: Kes and the Crawler
@@ -86,11 +85,10 @@ function freeMove(world: WorldState, p: PlayerState, want: Want): void {
   const ready = p.grounded;
 
   if (p.y <= CATWALK_Y + 2) {
-    // On the catwalk after pulling up: drop through it onto the far shelf.
+    // On the catwalk after pulling up: drop through it onto the far shelf (Down alone).
     if (ready && p.x >= FAR_SHELF_X + 8) {
       want.moveX = 0;
       want.moveY = 1;
-      want.jump = true;
     }
     return;
   }
@@ -128,18 +126,14 @@ function freeMove(world: WorldState, p: PlayerState, want: Want): void {
   }
   if (p.x < MID_SHELF_X || p.y <= SHELF_Y + 2) return; // the far shelf: run off its end (the hard landing)
   if (p.x < ROOTS_X + 2 * T && p.y <= MID_Y + 2) {
-    // The mid shelf: stop on top of the roots and climb down them (Down at a run would slide instead).
-    if (p.x >= ROOTS_X - 40) {
+    // The mid shelf: stop on top of the roots and climb down them.
+    if (p.x >= ROOTS_X - 20) {
       want.moveX = 0;
-      want.moveY = Math.abs(p.vx) < SLIDE_MIN_UPS ? 1 : 0;
+      want.moveY = Math.abs(p.vx) < 1 ? 1 : 0;
     }
     return;
   }
-  if (p.x < SHORE_X) {
-    // The lower floor: slide into the crouch tunnel (Down at a run), then keep Down and crawl on through it.
-    if (p.x >= TUNNEL_X - 230) want.moveY = 1;
-    return;
-  }
+  if (p.x < SHORE_X) return; // the lower floor: run into the crouch tunnel; Kes slides in and crawls through
   if (p.x < FAR_SHORE_X) {
     liftMove(world, p, want);
   }

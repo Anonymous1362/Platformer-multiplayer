@@ -5,7 +5,16 @@ import { z } from 'zod';
  * field is validated on its own, so one bad value falls back to its default without resetting the rest.
  */
 
-export const SETTINGS_VERSION = 1;
+/**
+ * 2 (2026-12-10): sound captions default to off (GAME_DESIGN P5: no text on screen in play), so a
+ * version-1 document's `captions`, which held the old default, falls back to the new one.
+ */
+export const SETTINGS_VERSION = 2;
+
+/** Fields a document older than the given version no longer carries over (their default changed). */
+const RESET_BEFORE: readonly { readonly version: number; readonly path: readonly [string, string] }[] = [
+  { version: 2, path: ['accessibility', 'captions'] },
+];
 
 const pct = (min: number, max: number): z.ZodType<number> => z.number().int().min(min).max(max);
 
@@ -34,14 +43,10 @@ const FIELDS = {
     showFps: z.boolean(),
   },
   controls: {
-    /** GAME_DESIGN §3.2 (Step 4e): Standard by default, Extended as an option. */
-    style: z.enum(['standard', 'extended']),
-    /** Gestures (no buttons on screen) by default, Buttons as an option. */
-    touchMode: z.enum(['gestures', 'buttons']),
-    layoutPreset: z.enum(['classic', 'simple', 'leftHanded']),
-    stickType: z.enum(['floating', 'fixed']),
-    buttonSize: pct(75, 150),
-    buttonOpacity: pct(30, 100),
+    /**
+     * Inside's controls (GAME_DESIGN §3.2, Step 4e part 2): no style, touch mode, layout, stick type, button
+     * size or opacity to choose; saved values for them are dropped on load.
+     */
     deadzone: pct(5, 30),
     saturation: pct(70, 98),
     /** Response curve exponent in tenths (10 = 1.0 … 25 = 2.5), so the JSON stays integral. */
@@ -107,12 +112,6 @@ export const DEFAULT_SETTINGS: Settings = {
     showFps: false,
   },
   controls: {
-    style: 'standard',
-    touchMode: 'gestures',
-    layoutPreset: 'classic',
-    stickType: 'floating',
-    buttonSize: 100,
-    buttonOpacity: 70,
     deadzone: 14,
     saturation: 88,
     curve: 16,
@@ -133,7 +132,7 @@ export const DEFAULT_SETTINGS: Settings = {
     textSize: 100,
     dialogueSpeed: 'normal',
     autoAdvance: false,
-    captions: true,
+    captions: false,
     highContrastHud: false,
     colorblind: 'off',
     reduceMotion: 'system',
@@ -163,9 +162,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseSettings(raw: unknown): ParsedSettings {
   const issues: SettingsIssue[] = [];
   const root = isRecord(raw) ? raw : {};
+  const version = typeof root['version'] === 'number' ? root['version'] : 0;
   const out: Record<string, Record<string, unknown>> = {};
   for (const tab of SETTINGS_TABS) {
-    const group = isRecord(root[tab]) ? root[tab] : {};
+    const stored = isRecord(root[tab]) ? root[tab] : {};
+    const group = Object.fromEntries(
+      Object.entries(stored).filter(
+        ([key]) => !RESET_BEFORE.some((r) => version < r.version && r.path[0] === tab && r.path[1] === key),
+      ),
+    );
     const defaults = DEFAULT_SETTINGS[tab] as Readonly<Record<string, unknown>>;
     const fields = FIELDS[tab] as Readonly<Record<string, z.ZodType>>;
     const next: Record<string, unknown> = {};

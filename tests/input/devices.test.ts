@@ -4,7 +4,7 @@ import { GamepadControls, PadButton, type GamepadLike } from '../../src/input/Ga
 import { installInputCleanup, InputRouter } from '../../src/input/InputRouter';
 import { KeyboardMouseControls } from '../../src/input/KeyboardMouseControls';
 import { TouchControls } from '../../src/input/TouchControls';
-import { classicLayout } from '../../src/input/TouchLayout';
+import { buildLayout } from '../../src/input/TouchLayout';
 
 function pad(
   overrides: { buttons?: number[]; axes?: number[]; values?: Record<number, number> } = {},
@@ -74,13 +74,12 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
     expect(router.nextFrame().held).toBe(0);
   });
 
-  it('unbound keys (L) are not handled; Run and Crouch do nothing in Standard; frames never aim', () => {
+  it('unbound keys (L, and Shift and C since Step 4e part 2) are not handled; frames never aim', () => {
     const kb = new KeyboardMouseControls();
     const router = new InputRouter([kb]);
     expect(kb.keyDown('KeyL', false, 0)).toBe(false);
-    // Shift (Run) and C (Crouch) are bound for the Extended style; in Standard they send nothing.
-    expect(kb.keyDown('ShiftLeft', false, 0)).toBe(true);
-    expect(kb.keyDown('KeyC', false, 0)).toBe(true);
+    expect(kb.keyDown('ShiftLeft', false, 0)).toBe(false);
+    expect(kb.keyDown('KeyC', false, 0)).toBe(false);
     const frame = router.nextFrame();
     expect(frame).toEqual({ moveX: 0, moveY: 0, held: 0, aimMrad: 0 });
   });
@@ -109,7 +108,7 @@ describe('keyboard and mouse (spec 8.9, 14.4)', () => {
 });
 
 describe('gamepad, standard mapping (spec 8.9, 14.4)', () => {
-  it('A jumps and X grabs; in Standard B, Y, the bumpers and triggers do nothing in play', () => {
+  it('A jumps and X grabs; B, Y, the bumpers and triggers do nothing in play', () => {
     const gp = new GamepadControls();
     const router = new InputRouter([gp]);
     gp.poll([pad({ buttons: [PadButton.South, PadButton.West] })], 0);
@@ -175,11 +174,11 @@ describe('gamepad, standard mapping (spec 8.9, 14.4)', () => {
 
 describe('the router merges every device (spec 14.1)', () => {
   it('keyboard and touch at the same time: buttons combine, the stronger stick wins', () => {
-    const touch = new TouchControls(classicLayout(844, 390));
+    const touch = new TouchControls(buildLayout(844, 390));
     const kb = new KeyboardMouseControls();
     const router = new InputRouter([touch, kb]);
     touch.begin(1, 150, 300, 0);
-    touch.move(1, 150 + 30, 300); // a partial stick push
+    touch.move(1, 150 + 30, 300, 10); // a partial drag: the moving finger
     kb.keyDown('Space', false, 0);
     const frame = router.nextFrame();
     expect(frame.held).toBe(Button.Jump);
@@ -193,7 +192,7 @@ describe('the router merges every device (spec 14.1)', () => {
 describe('cleanup triggers (M6)', () => {
   function rig() {
     const kb = new KeyboardMouseControls();
-    const touch = new TouchControls(classicLayout(844, 390));
+    const touch = new TouchControls(buildLayout(844, 390));
     const router = new InputRouter([touch, kb]);
     const win = new EventTarget();
     const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
@@ -201,7 +200,8 @@ describe('cleanup triggers (M6)', () => {
     const uninstall = installInputCleanup(router, { window: win, document: doc }, (r) => reasons.push(r));
     const hold = (): void => {
       kb.keyDown('KeyD', false, 0);
-      touch.begin(7, 760, 300, 0); // Jump
+      touch.begin(7, 760, 300, 0);
+      touch.update(300); // a resting first finger: the other finger, holding Grab
     };
     return { kb, touch, router, win, doc, reasons, uninstall, hold };
   }
@@ -222,7 +222,7 @@ describe('cleanup triggers (M6)', () => {
     r.hold();
     r.doc.visibilityState = 'visible';
     r.doc.dispatchEvent(new Event('visibilitychange'));
-    expect(r.router.nextFrame().held).toBe(Button.Jump);
+    expect(r.router.nextFrame().held).toBe(Button.Gadget);
     r.doc.visibilityState = 'hidden';
     r.doc.dispatchEvent(new Event('visibilitychange'));
     expect(r.router.nextFrame().held).toBe(0);
@@ -242,7 +242,7 @@ describe('cleanup triggers (M6)', () => {
     r.uninstall();
     r.hold();
     r.win.dispatchEvent(new Event('blur'));
-    expect(r.router.nextFrame().held).toBe(Button.Jump);
+    expect(r.router.nextFrame().held).toBe(Button.Gadget);
     expect(r.reasons).toEqual([]);
   });
 });

@@ -20,6 +20,8 @@ const NUMBER_MS = 650;
 const NUMBER_POOL = 10;
 /** A hard landing shakes a little on top of its jolt (GAME_DESIGN §3.3: shake is rare and earned). */
 const HARD_LANDING_TRAUMA = 0.25;
+/** A deadly fall's impact: a little more than a hard landing. */
+const FALL_DEATH_TRAUMA = 0.4;
 
 interface FloatingText {
   readonly text: Phaser.GameObjects.Text;
@@ -167,15 +169,15 @@ export class Effects implements EntityFx {
           const tint = e.cause === 'lava' ? Palette.fire : this.colors.danger;
           this.burst(p.x, p.y - PLAYER_H / 3, 6, { tint, speed: 240, lifeMs: 280, size: 0.2 });
         }
-        // A lethal hit gets its hit-stop and dark edges with the death; an assist's fade back only shakes.
-        if (!e.lethal) this.camera.addTrauma(0.2);
+        // No shake: only physical impacts shake the camera (GAME_DESIGN §3.3, v3.4).
         break;
       }
       case 'died': {
-        // One-hit death (GAME_DESIGN §4.5, §8.2): a 45 ms hit-stop and the edges darken; no burst.
+        // One-hit death (GAME_DESIGN §4.5, §8.2): a 45 ms hit-stop and the edges darken; no burst. Only a
+        // fall's impact shakes the camera (GAME_DESIGN §3.3, v3.4: micro-shake on physical impacts only).
         if (this.prefs().hitStop) this.freezeUntil.set(e.playerId, this.now + HIT_STOP_MS);
         this.screen.darkenEdges();
-        this.camera.addTrauma(0.4);
+        if (e.cause === 'fall') this.camera.addTrauma(FALL_DEATH_TRAUMA);
         break;
       }
       case 'respawned': {

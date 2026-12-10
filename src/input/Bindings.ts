@@ -5,25 +5,18 @@
  */
 
 /**
- * `walk` works in the Standard style only, `run` and `crouch` in Extended only (GAME_DESIGN §3.2). The
- * `gadget` id is Grab (grab, carry, use); the id stays so saved bindings and layouts keep working.
+ * Hold `walk` to walk (Kes runs otherwise, GAME_DESIGN §3.2). The `gadget` id is Grab (grab, carry, use);
+ * the id stays so saved bindings keep working. Run and Crouch went with the Extended style (Step 4e part 2:
+ * Kes crouches by himself); saved bindings for them are dropped.
  */
-export const KEY_ACTIONS = [
-  'left',
-  'right',
-  'up',
-  'down',
-  'walk',
-  'run',
-  'crouch',
-  'jump',
-  'gadget',
-  'pause',
-] as const;
+export const KEY_ACTIONS = ['left', 'right', 'up', 'down', 'walk', 'jump', 'gadget', 'pause'] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 
-/** Shoot, Roll (id `dash`) and Parry went with the fighting (Step 4c); saved bindings for them are dropped. */
-export const PAD_ACTIONS = ['run', 'crouch', 'jump', 'gadget', 'pause'] as const;
+/**
+ * Shoot, Roll (id `dash`) and Parry went with the fighting (Step 4c), Run and Crouch with the Extended style
+ * (Step 4e part 2); saved bindings for them are dropped.
+ */
+export const PAD_ACTIONS = ['jump', 'gadget', 'pause'] as const;
 export type PadAction = (typeof PAD_ACTIONS)[number];
 
 export const PAD_FAMILIES = ['xbox', 'playstation', 'nintendo', 'generic'] as const;
@@ -42,22 +35,13 @@ export const DEFAULT_KEYS: KeyBindings = {
   down: ['KeyS', 'ArrowDown'],
   // GAME_DESIGN §3.2 asks for Alt, which is left to the browser (spec 8.13): Q instead (DECISIONS).
   walk: ['KeyQ', null],
-  // Extended (Step 4e). GAME_DESIGN §3.2 also names Ctrl for Crouch, which is left to the browser (spec
-  // 8.13): C alone (DECISIONS).
-  run: ['ShiftLeft', null],
-  crouch: ['KeyC', null],
   jump: ['Space', 'KeyZ'],
   gadget: ['KeyE', 'KeyB'],
   pause: ['Escape', 'KeyP'],
 };
 
-/**
- * Standard-mapping indexes (GAME_DESIGN §3.2): A jump, X grab, Start pause; in Extended, hold RT to run
- * and B toggles the crouch.
- */
+/** Standard-mapping indexes (GAME_DESIGN §3.2): A jump, hold X to grab, Start pause. */
 export const DEFAULT_PAD: PadBindings = {
-  run: [7, null],
-  crouch: [1, null],
   jump: [0, null],
   gadget: [2, null],
   pause: [9, null],

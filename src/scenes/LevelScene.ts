@@ -33,6 +33,7 @@ import type { FollowSubject } from '../render/fx/CameraFeel';
 import {
   CameraFraming,
   DEFAULT_CAMERA_STYLE,
+  levelFloorProbe,
   type FramingSubject,
   type FramingView,
   type ThreatPoint,
@@ -67,9 +68,16 @@ function particleTierFor(particles: 'low' | 'medium' | 'high' | null, tier: Qual
 }
 const PLAYER_H = GameConfig.player.colliderU.height;
 /** Modes in which Kes holds on to something: the camera's height settles on him (GAME_DESIGN §3.3). */
-const HOLDING: ReadonlySet<PlayerMode> = new Set(['hang', 'hangBar', 'ladder', 'climbUp', 'vault']);
-/** Crawlers in these modes are engaged: the frame pulls a little toward them. */
-const ENGAGED = new Set(['alert', 'engage', 'windup', 'attack', 'recover']);
+const HOLDING: ReadonlySet<PlayerMode> = new Set([
+  'hang',
+  'hangBar',
+  'ladder',
+  'climbUp',
+  'vault',
+  'lowerHang',
+]);
+/** Crawlers in these modes are chasing Kes: the frame pulls back and keeps them in view. */
+const CHASING = new Set(['alert', 'engage', 'windup', 'attack']);
 
 /** The player as the camera frames it: the drawn feet, his velocity, facing, and footing. */
 function framingSubject(p: PlayerState, pose: { readonly x: number; readonly y: number }): FramingSubject {
@@ -88,10 +96,11 @@ function followSubject(p: PlayerState, pose: { readonly x: number; readonly y: n
   return { x: pose.x, y: pose.y, vx: p.vx, vy: p.vy, heightU: PLAYER_H };
 }
 
+/** Every creature near enough to be simulated: the frame shares the screen with it (GAME_DESIGN §3.3). */
 function threatsIn(world: WorldState): ThreatPoint[] {
-  const out: ThreatPoint[] = [];
-  for (const e of world.enemies) if (!e.asleep && ENGAGED.has(e.mode)) out.push({ x: e.x, y: e.y });
-  return out;
+  return world.enemies
+    .filter((e) => !e.asleep)
+    .map((e) => ({ x: e.x, y: e.y, chasing: CHASING.has(e.mode) }));
 }
 
 interface Run {
@@ -326,7 +335,7 @@ export class LevelScene extends Phaser.Scene {
     };
 
     const player = world.players[0];
-    const framing = new CameraFraming(level.zones);
+    const framing = new CameraFraming(level.zones, levelFloorProbe(level));
     rig.setBounds({ x: 0, y: 0, w: widthU, h: heightU });
     if (player)
       rig.snap(framing.reset(framingSubject(player, player), this.designView(), DEFAULT_CAMERA_STYLE));
@@ -658,8 +667,7 @@ export class LevelScene extends Phaser.Scene {
     run.audio.onTick(events, run.world, landings);
     const leadId = run.world.players[0]?.id;
     for (const e of events) {
-      if (e.type === 'levelComplete') this.showBanner(run);
-      else if (e.type === 'respawned' && e.playerId === leadId) run.snapCamera = true;
+      if (e.type === 'respawned' && e.playerId === leadId) run.snapCamera = true;
     }
   }
 
@@ -755,16 +763,6 @@ export class LevelScene extends Phaser.Scene {
   private removeNotice(role: string): void {
     this.notices.get(role)?.remove();
     this.notices.delete(role);
-  }
-
-  /** Level complete: a short banner (the results screen arrives with the scene flow, Pass 2D). */
-  private showBanner(run: Run): void {
-    const shards = run.world.run.shardsBanked;
-    const text = this.services.i18n.get().t('level.complete', { count: shards });
-    if (!this.showNotice('level-complete', text, '30%')) return;
-    this.time.delayedCall(4000, () => {
-      this.removeNotice('level-complete');
-    });
   }
 
   private probe(): SimProbe {

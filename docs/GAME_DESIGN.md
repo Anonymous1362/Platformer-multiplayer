@@ -1,8 +1,8 @@
-# Huskfall: Game Design v3.3 (Step 4b, approved 2026-12-05; follow-ups that night)
+# Huskfall: Game Design v3.4 (Step 4b, approved 2026-12-05; follow-ups that night; Inside's controls and camera, Step 4e part 2)
 
 *Huskfall is the working title (§14.5); the repository and code keep the name Cosmic Drift.*
 
-**Status:** v3.1 answered the owner's review of v3 (the evening of 2026-12-05: the owner's notes and 20 screenshots of a Gemini review; §14.4). **v3.2 writes in the owner's picks** (late evening, through Gemini's prompt, 5 more screenshots): the five creatures (§5.1), the Lure with Kes's pod tag (§14.3) and the title Huskfall (§14.5). Step 4b is approved. **v3.3** (that night, the owner's follow-ups): checkpoints like Inside (§2), fair timing windows (§4.6), the camera's feel (§3.3), and left and right only (§0). This is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
+**Status:** v3.1 answered the owner's review of v3 (the evening of 2026-12-05: the owner's notes and 20 screenshots of a Gemini review; §14.4). **v3.2 writes in the owner's picks** (late evening, through Gemini's prompt, 5 more screenshots): the five creatures (§5.1), the Lure with Kes's pod tag (§14.3) and the title Huskfall (§14.5). Step 4b is approved. **v3.3** (that night, the owner's follow-ups): checkpoints like Inside (§2), fair timing windows (§4.6), the camera's feel (§3.3), and left and right only (§0). **v3.4** (Step 4e part 2, 2026-12-10): Inside's controls and automatic moves (§3.1, §3.2, from the approved `docs/CONTROLS_PLAN.md`) and Inside's camera movement (§3.3, from the owner's 5 screenshots of a Gemini answer); the Extended style and the Buttons mode are gone. This is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
 
 **Where it comes from:**
 
@@ -12,7 +12,7 @@
   - no pre-rendered movies;
   - a boy as the hero;
   - silent secrets instead of a shop;
-  - Inside-like controls with an Extended option;
+  - Inside-like controls with an Extended option (replaced on 2026-12-06 by Inside's controls alone, v3.4);
   - a colder, grounded look.
 - **2026-12-05, evening (v3.1):** the owner's review of v3 and a Gemini review:
   - checkpoints at the start of each room, not a few seconds back;
@@ -56,7 +56,7 @@ Kes survives by reading the world and turning it on them. Then it goes quiet, an
   - creatures beaten only by the world;
   - hiding spots that only a child fits;
   - the slide;
-  - Standard and Extended controls, and gesture touch controls;
+  - Inside's controls, gestures on touch, with Kes crouching and sneaking by himself (v3.4);
   - the colder Art Bible v2.
 
 **What changes from v3 (v3.1):**
@@ -146,60 +146,81 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 
 | Move | How | Numbers (baseline) | Notes |
 | --- | --- | --- | --- |
-| Walk | Stick part-way (touch and pad); hold Walk on keyboard; the default in Extended | 140 u/s | Quiet. |
-| Run | Stick fully, keyboard default; hold Run in Extended | 330 u/s; 0 → run 0.15 s; stop 0.13 s; reversing at speed plays a 0.12 s skid | Noise radius 300 u. |
-| Jump | Jump | Fixed arc, apex 72 u at every planet; running jump clears 2 tiles at 1.0 g, 3 on Kepler | No variable height, no double jump. Air steering ±35%. Coyote 90 ms, buffer 120 ms. |
+| Tiptoe (v3.4) | A tiny drag or a little stick | 60 u/s at 20% of the stick, rising to walk at 45% | Quiet. The stick's distance sets the pace (analog). |
+| Walk | Stick part-way (touch and pad); hold Walk (Q) on keyboard | 140 u/s, from 45% to 60% of the stick | Quiet. |
+| Run | Stick fully (from 85%), keyboard default | 330 u/s; 0 → run 0.15 s; stop 0.13 s; reversing at speed plays a 0.12 s skid | Noise radius 300 u. |
+| Jump | Jump | Fixed arc, apex 72 u at every planet; running jump clears 2 tiles at 1.0 g, 3 on Kepler | No variable height, no double jump. Air steering ±35%; pulling back brakes by 50% (v3.4). Coyote 90 ms, buffer 150 ms (v3.4). |
 | Vault | Run into an obstacle up to 1 tile tall | 0.35 s | Below 0.75 tile Kes steps up. |
-| Ledge grab and climb | Automatic when the hands pass an edge Kes faces; Up or Jump climbs, Down drops | Edges up to 3 tiles above the ground; climb 0.55 s (a scramble with a knee brace); shimmy 70 u/s | Walls of 4 tiles or more need a crate, ladder, roots, rope or lift. |
+| Ledge grab and climb | Automatic when the hands pass an edge Kes faces; Up, Jump or pushing toward the wall climbs (v3.4), Down drops | Edges up to 3 tiles above the ground; climb 0.55 s (a scramble with a knee brace); shimmy 70 u/s | Walls of 4 tiles or more need a crate, ladder, roots, rope or lift. |
+| Lower to hang (v3.4) | Down at the edge of solid ground | 0.4 s, he turns and lowers himself to hang | Held Down doesn't let go; press Down again to drop. |
 | Hard landing / fall death | Falling | Up to 4 tiles: clean. 4–7: hard landing (0.5 s down, knees buckle, a hand braces). Over 7 at 1.0 g (12 on Kepler): death | By impact speed. Loud: 500 u. |
-| Crouch and sneak | Hold Down (Standard), the Crouch button (Extended) | 100 u/s; height 56 u (fits 1-tile gaps) | Silent. |
-| **Slide** (was the roll) | Down while running | 0.45 s, about 200 u, ends crouched; under 48 u gaps | No cooldown, no invulnerability. Loud on metal. |
+| Crouch and crawl (v3.4: automatic) | Walk into a low gap; he stands when there is room | 100 u/s; height 56 u (fits 1-tile gaps) | Silent. No button crouches. |
+| **Slide** (was the roll) | Run into a low gap (v3.4) | 0.45 s, about 200 u, ends crouched; under 48 u gaps | No cooldown, no invulnerability. Loud on metal. |
+| Sneak (v3.4, a level zone) | Automatic in a `sneak` zone near danger | Capped at 80 u/s, hunched; stopped behind low cover (12–64 u ahead) he ducks; Grab against it tucks him lower | Quiet. The zones go around the creatures (Step 7). |
+| Wade (v3.4, a level zone) | Automatic in a `wade` zone (shallow water, mud) | Half speed, high steps | |
+| Slip (v3.4, a level zone) | Automatic on a steep slope in a `slip` zone | Slides down at 300 u/s (220 on gentle slopes); dragging back digs in (×0.45), forward speeds up (×1.45) | |
 | Hide | Step into a hiding spot (a locker, under a bed, a vent mouth) at a scripted spot | 0.4 s in or out | One of the depth moves (§4.4). Inside, Kes holds still and breathes quietly. |
-| Climb | Up/Down on ladders, roots, chains, ropes | Up 120 u/s, down 180 u/s; Jump leaps off sideways | |
+| Climb | Up/Down on ladders, roots, chains, ropes | Up 120 u/s, down 180 u/s; Jump leaps off sideways | In the air he catches one only while Grab, Up or Down is held, else he falls past (v3.4). Down + Jump lets go with no leap. |
+| Drop through (our addition, not Inside's) | Down alone on a thin floor | | |
 | Push and pull | Walk into a crate to push; hold Grab to pull | Light 90 u/s, heavy 55 u/s; heavy ones take a 1.2–1.8 s strain first (Kes trembles and digs in) | No jumping while gripping. Dragging is loud (400 u). |
 | Carry and throw | Grab at a small object (power cell, glow crystal, canister, scrap) | Pick up 0.35 s; carry-run 230 u/s; jump height 60% | Grab again puts it down; letting go while moving throws it (about 420 u arc). The slide drops it. |
 | Use | Grab at a lever, valve, door, terminal | Lever 0.6 s; ORRIN terminal: hold 2 s | The thing glints faintly when Kes can use it (§8.3). |
 
 ### 3.2 Controls
 
-**Control style** (Settings → Controls): **Standard** (the default; like Inside and Limbo: few buttons, the stick does the rest) or **Extended** (an option, like Little Nightmares: walk by default, separate Run and Crouch).
+**v3.4 (Step 4e part 2; the owner, 2026-12-06: "just use exact controls as Inside's gestures, and the same crouch
+mechanic"):** one control scheme, Inside's. There are no options to pick. The plan, with Gemini's corrections, is
+`docs/CONTROLS_PLAN.md`; Kes's automatic moves are in §3.1.
 
-| Action | Standard: gamepad · keyboard | Extended: gamepad · keyboard |
-| --- | --- | --- |
-| Move | Left stick (distance sets walk or run) · A/D (hold Q to walk) | Left stick (walks) · A/D (walks) |
-| Run | Stick fully | Hold RT · hold Shift |
-| Crouch, climb down, slide when running | Down · S | B (toggle) · C or Ctrl (toggle); Down still climbs down |
-| Climb up | Up · W | Up · W |
-| Jump | A · Space | A · Space |
-| Grab, carry, use (hold to keep hold) | X · E | X · E |
-| Pause | Start · Esc | Start · Esc |
+| Action | Touch | Controller | Keyboard |
+| --- | --- | --- | --- |
+| Move (how far: tiptoe, walk, run) | Drag anywhere | Left stick | A/D run; hold Q to walk |
+| Jump | Flick up with the moving thumb; tap or flick up with the other thumb | A | Space |
+| Grab, push, pull, use (hold) | Rest and hold with the other thumb; lift to let go | Hold X | Hold E |
+| Climb up or down | Drag up or down | Up/Down | W/S |
+| Catch a ladder in the air | Hold with the other thumb, or drag up or down | Hold X, or Up/Down | Hold E, or W/S |
+| Let go of a ladder | Flick down with the other thumb (Down + Jump), or drag down | Down + A | S + Space |
+| Lower off a ledge to hang | Drag down, or flick down with the other thumb, at the edge | Down | S |
+| Drop through a thin floor | Drag down | Down | S |
+| Crouch, crawl, sneak, duck | Nothing: Kes does it himself (§3.1) | Nothing | Nothing |
+| Pause | The pause icon | Start | Esc |
 
-**Touch mode** (Settings → Controls):
+Rebinding stays for keyboard and controller. The Fire, Roll and aim inputs went in Step 4c; the Extended style, the
+Run and Crouch actions, the Buttons mode and its layout editor went in Step 4e part 2.
 
-- **Gestures** (the default): no buttons on screen, only the pause icon. Two thumbs, multi-touch; the first gesture wins.
-  - Left half: drag anywhere to move (how far sets walk or run).
-  - Right half: swipe up to jump or climb; swipe down to crouch, drop or slide; press and hold to grab or use (lift the finger to let go).
-- **Buttons:** a floating stick on the left; Jump (largest) and Grab on the right, plus Crouch and Run in Extended. Size, opacity, left-handed and the layout editor stay (Pass 2B).
+**Touch, as built (Step 4e part 2; numbers in DECISIONS, to tune on the owner's phone):**
 
-Rebinding stays. The Fire, Roll and aim inputs go (Step 4c); the Extended inputs and gestures arrived in Step 4e.
-
-**As built (Step 4e; numbers in DECISIONS, to tune on the owner's phone):**
-
-- Ctrl stays with the browser (spec 8.13), so Extended's keyboard Crouch is C alone. In Standard, Run and Crouch do nothing; in Extended, Walk (Q) does nothing.
-- Extended's Crouch toggle ends on Up, on a Run press, and after a Jump (a crouched jump on a thin floor drops through, as Down + Jump does).
-- Gestures read the same in both styles (the drag's distance walks or runs). The move half is a floating stick whose centre trails the thumb, so turning around is quick; it sends Up or Down only when dragged more up or down than sideways, so running never crouches by accident.
-- The action half: a swipe is 28 px, a hold 220 ms; a tap or a sideways slide does nothing. The game reads where Kes stands: a swipe up at a ladder climbs it (with the move thumb pointing sideways it jumps or leaps off), a swipe down on a thin floor drops through it.
-- Buttons in Extended: Run is a lock (tap it, run until the move thumb lifts), so the same thumb can then jump; Crouch glows while on. Simple hides Grab.
+- The whole screen is one zone, with only the pause icon on it. Either thumb works anywhere.
+- **The moving thumb** is the finger that travels 10 px. Its stick starts where it lands and trails it (by at
+  most 40 px), so turning around is quick. The drag's length sets the pace, with no curve of its own: 8 px
+  tiptoes, 16–26 px walks, 36 px runs (the owner's first phone test, 2026-12-10: running took too long a drag).
+  It sends Up or Down only when dragged more up or down than sideways, so running never crouches or climbs by
+  accident; a running thumb that drifts up or down still runs at full speed. A flick up (28 px within 120 ms, more up than sideways) jumps,
+  except at a ladder, where it climbs unless the thumb points sideways.
+- **The other thumb** is a finger that lands while the moving thumb is down, or one that rests still for 220 ms
+  first. A tap (lifted within 220 ms and 16 px) or a flick up jumps; a hold grabs until the lift; a flick down
+  sends one Down (with Jump on a ladder, so Kes lets go; on a thin floor it does nothing, so the other thumb never
+  drops him through).
+- A tap with one finger alone does nothing; a third finger is ignored; a cancelled touch lets go with no gesture.
 
 ### 3.3 Camera
 
-- **Distance** (Step 4d test on the owner's phone): 1.3×, 1.6× and 2.0×, so Kes is about 12%, 15% or 19% of the screen height (he is about 10% at 1.0×). The pick becomes the base zoom, and the sets and clips are baked at that size (2.0× needs the sets baked at twice the size). In the Inside store screenshots the owner sent, the boy is small, roughly a tenth of the picture's height, nearest the 1.3× option. **Picked (2026-12-06; the owner asked Claude to choose for the Inside look): 1.3× with 55% of the view ahead of Kes**, so he sits near the centre like the boy in Inside, with about 3 s of running in view ahead. 1.6× is the fallback if he reads too small on a phone.
-- **Framing:** 60% of the view ahead of Kes (built) or 55%, picked in the same test; the walk line sits low (about 70% down the screen).
-- **Depth:** paths look as if they curve into the depth (set art, rails), but play stays on one plane; scripted spots step in and out (§4.4).
-- **Camera zones** per section (level data): follow, locked, a slow rail along a vista, zoom-out for scale, chase framing that keeps the pursuer in shot, takeovers for world moments.
-- **Threat framing:** a revealed creature or trap pulls the frame a little toward it. Within 2–3 m of a creature the camera tightens a little. Falls look ahead downward.
-- **Shake** is rare and earned (big landings, collapses, the titan), capped by the Shake setting.
-- **Feel** (v3.3, the owner's note; built in Step 4d): like Inside, the camera is never perfectly still, as if someone were holding it. A slow handheld drift of a few pixels over 4–8 s, even when Kes stands idle; a soft follow that lags a moment when he starts and glides to a stop after him, never snapping; slow push-ins and pull-backs at story moments; short, small shakes for heavy landings, slams, collapses and the Winch's steps. The Shake setting scales drift and shake, and Reduce motion turns both off.
+- **Distance** (Step 4d test on the owner's phone): 1.3×, 1.6× and 2.0×, so Kes is about 12%, 15% or 19% of the screen height (he is about 10% at 1.0×). The pick becomes the base zoom, and the sets and clips are baked at that size (2.0× needs the sets baked at twice the size). In the Inside store screenshots the owner sent, the boy is small, roughly a tenth of the picture's height, nearest the 1.3× option. **Picked (2026-12-06; the owner asked Claude to choose for the Inside look): 1.3×**, so he sits near the centre like the boy in Inside. 1.6× is the fallback if he reads too small on a phone.
+- **Framing (v3.4):** 60% of the view ahead of Kes (he sits 40% across from the side behind him), Inside's window; the walk line sits low (about 70% down the screen). Turning around glides the frame across in 0.8 s, eased in and out.
+- **Depth:** paths look as if they curve into the depth (set art, rails), but play stays on one plane; scripted spots step in and out (§4.4). Inside's 3D pivot around corners can't be done on one play plane; push-ins, pull-backs and set art stand in for it.
+- **Camera zones** per section (level data): follow, locked, a slow rail along a vista, a room (pulls the frame halfway toward the room's centre, so Kes and the puzzle share the shot), and a zoom on any of them: push in for narrow rooms, pull back at cliff edges and for scale or a world moment (for example 0.8×). Zoom changes ease in and out over about 2 s. Takeovers for world moments come with the sets.
+- **Threat framing (v3.4):** a creature near enough to be simulated pulls the frame toward the midpoint between it and Kes, so he is on one side and it on the other: a quarter of the way for one that hasn't noticed him, halfway for one chasing him, capped at 18% of the view. A chase also pulls the camera back (×0.84: 1.6× becomes about 1.35×), so the pursuer stays in view.
+- **Falls (v3.4):** fast falls look ahead downward; over a drop deeper than 5 tiles the frame pans down faster than he falls until the floor shows above the bottom edge, so he sees where he lands. Jumping across a gap never dips the frame.
+- **Shake (v3.4)** only on physical impacts (a hard landing, a deadly fall, and later a crate drop, the Winch's hook slam, collapses), small and short, capped by the Shake setting. No constant shake; a non-lethal hazard hit doesn't shake.
+- **Feel** (v3.3, the owner's note; built in Step 4d; made elastic in v3.4 from the owner's screenshots of Inside): like Inside, the camera is never perfectly still, as if someone were holding it, and it moves like a heavy lens on a rubber band:
+  - a slow handheld drift of a few pixels over 4–8 s, even when Kes stands idle;
+  - a deadzone: tiny steps (lining up a jump) leave the frame still;
+  - starting to run, the frame hesitates about a quarter of a second, lets him pull ahead, then glides to match his pace;
+  - stopping, the frame drifts on a little (about 20 u from a run) and settles back, never snapping;
+  - a landing is never run past;
+  - slow push-ins and pull-backs at story moments.
+  
+  The Shake setting scales drift and shake, and Reduce motion turns both off.
 
 ---
 
@@ -412,6 +433,8 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
 
 - **Nothing on screen in play** except the pause icon (top right, faint) and the save icon (bottom right, a small shard outline for 1.5 s at a checkpoint).
 - No bars, no counters, no toasts, no "!" icons. Alerts are the creature's own tell and a sound.
+- Sound captions (spec §7.5) are an accessibility setting, **off by default** (2026-12-10; the spec had them on).
+  Turned on, they caption creature sounds as before.
 - The v2 mockups (`docs/art/hud/hud.jpg`, `touch.jpg`) are retired; `card.jpg` stays for the chapter card.
 
 ### 8.2 Feedback
@@ -428,11 +451,11 @@ A lethal impact gives a 45 ms hit-stop and edge darkening (§4.5). Close calls g
 - **Title:** a Blender backdrop of the Kepler cliffs. Continue, Chapters, Settings, Credits.
 - **Pause:** Resume, Restart from checkpoint, Settings, Chapters, Quit.
 - **Chapter Select:** levels with their shard counts (found/total) and Echoes.
-- **Settings:** the essentials first, everything else under "More options" (spec §0.8 #10). New: Control style (Standard, Extended), Touch mode (Gestures, Buttons), Threat highlight (off by default: a thin red rim on creatures, Art Bible v2). Gone: aim mode, shoot mode, auto-fire, damage numbers.
+- **Settings:** the essentials first, everything else under "More options" (spec §0.8 #10). New: Threat highlight (off by default: a thin red rim on creatures, Art Bible v2). Gone: aim mode, shoot mode, auto-fire, damage numbers; in v3.4 also Control style, Touch mode and the touch layout settings (one scheme, §3.2).
 
 ### 8.5 Touch controls
 
-§3.2: Gestures by default, Buttons as the option. Step 4e built both; the owner's phone test is in `docs/DEVICES.md`.
+§3.2 (v3.4): Inside's gestures only, with no buttons on screen but the pause icon. Step 4e built Gestures and Buttons; Step 4e part 2 replaced both with Inside's controls. The owner's phone test is in `docs/DEVICES.md`.
 
 ### 8.6 Level flow
 
@@ -589,7 +612,8 @@ Each chapter's creatures are designed with that chapter, by the §5.0 and §5.1 
     - room checkpoints and the room reset (Step 8).
   
   Still deterministic at 60 Hz; golden replays re-recorded when moves change.
-- **Input:** the Shoot bit (`1 << 2`) and AimManual stay unused so the replay layout keeps its meaning; Control style and Touch mode settings (built in Step 4e: they shape the input frame only; the simulation never sees them).
+- **Input:** the Shoot bit (`1 << 2`) and AimManual stay unused so the replay layout keeps its meaning. One control scheme (v3.4): the Control style and Touch mode settings of Step 4e are gone. The analog stick's distance reaches the simulation as the move axis (tiptoe, walk, run).
+- **Simulation (v3.4):** analog pace, automatic crouch, crawl and slide into low gaps, lowering to hang, the air catch of ladders only with Grab, Up or Down, the air brake, and the `sneak`, `wade` and `slip` zones (LevelLint checks them); a `camera_room` zone for the camera.
 - **The test arena** stays the "gym" for the moves and the kit (tests and the skip-bot run there).
 - **Levels:** each section is a Blender set with a collision collection and markers; an exporter writes the level JSON and the art chunks. LevelLint adds reachability and the skip-bot (Step 11).
 - **Rendering:** the animation controller and atlases (§10), the VFX library (§9), the near-empty HUD (§8), camera zones (§3.3).
@@ -638,7 +662,7 @@ The step order is in `docs/ROADMAP.md` (v6).
 | 4 | **Story twist:** three options, picked before Step 12 | §14.3 |
 | 5 | **Creatures:** the owner turned down the earlier names and behaviours; a new proposal | §5.1 (waiting for the owner) |
 | 6 | **Star Shards:** silent secrets, 4 per level, no shop; a chapter's full set opens its hidden room | §7, §9.3 |
-| 7 | **Controls:** Standard by default, Extended as an option; touch Gestures by default, Buttons as an option | §3.2; Step 4e |
+| 7 | **Controls:** Standard by default, Extended as an option; touch Gestures by default, Buttons as an option. v3.4 (2026-12-06): Inside's controls alone | §3.2; Step 4e, Step 4e part 2 |
 | 8 | **Look:** Art Bible v2 now; the Kepler slice re-graded in Step 4d | Art Bible v2; Step 4d |
 | 9 | **Camera:** compare 1.3×, 1.6× and 2.0× on the owner's phone at the start of Step 4d | §3.3 |
 | 10 | **Name:** Cosmic Drift stays the working title; the name is locked before the store page (Step 15) | ROADMAP; v3.2: the working title is now Huskfall (§14.5) |

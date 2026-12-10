@@ -52,12 +52,12 @@ describe('binding model', () => {
     expect(DEFAULT_KEYS.jump).toEqual(['Space', 'KeyZ']);
     expect(DEFAULT_KEYS.pause).toEqual(['Escape', 'KeyP']);
     expect(DEFAULT_PAD.jump).toEqual([PadButton.South, null]);
-    // GAME_DESIGN §3.2 (Step 4e): X grabs; RT runs and B toggles the crouch in the Extended style.
+    // GAME_DESIGN §3.2 (Step 4e part 2): X grabs, Q walks; no Run or Crouch (Kes crouches by himself).
     expect(DEFAULT_PAD.gadget).toEqual([PadButton.West, null]);
-    expect(DEFAULT_PAD.run).toEqual([PadButton.RightTrigger, null]);
-    expect(DEFAULT_PAD.crouch).toEqual([PadButton.East, null]);
-    expect(DEFAULT_KEYS.run).toEqual(['ShiftLeft', null]);
-    expect(DEFAULT_KEYS.crouch).toEqual(['KeyC', null]);
+    expect(DEFAULT_KEYS.walk).toEqual(['KeyQ', null]);
+    expect(Object.keys(DEFAULT_PAD)).toEqual(['jump', 'gadget', 'pause']);
+    expect(Object.keys(DEFAULT_KEYS)).not.toContain('run');
+    expect(Object.keys(DEFAULT_KEYS)).not.toContain('crouch');
     expect(conflicts(DEFAULT_KEYS).size).toBe(0);
     expect(conflicts(DEFAULT_PAD).size).toBe(0);
   });
@@ -198,6 +198,14 @@ describe('bindings store', () => {
     expect(parsed.keyboard.gadget).toEqual(['KeyR', null]);
     expect(parsed.pads.xbox.jump).toEqual(DEFAULT_PAD.jump);
     for (const junk of [null, 3, 'x', []]) expect(parseBindings(junk).keyboard).toEqual(DEFAULT_KEYS);
+    // Saved Run and Crouch bindings from before Step 4e part 2 are dropped; the rest is kept.
+    const older = parseBindings({
+      keyboard: { run: ['ShiftLeft', null], crouch: ['KeyC', null], walk: ['KeyF', null] },
+      pads: { xbox: { run: [7, null], crouch: [1, null], gadget: [3, null] } },
+    });
+    expect(Object.keys(older.keyboard)).not.toContain('run');
+    expect(older.keyboard.walk).toEqual(['KeyF', null]);
+    expect(older.pads.xbox).toEqual({ ...DEFAULT_PAD, gadget: [3, null] });
     const s = new MemoryStorage();
     s.setItem(BINDINGS_KEY, '{nope');
     expect(new BindingsStore(s).get().keyboard).toEqual(DEFAULT_KEYS);

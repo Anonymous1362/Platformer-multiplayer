@@ -98,8 +98,6 @@ export const ACTION_KEYS: Readonly<Record<KeyAction | PadAction, string>> = {
   up: 'action.up',
   down: 'action.down',
   walk: 'action.walk',
-  run: 'action.run',
-  crouch: 'action.crouch',
   jump: 'action.jump',
   gadget: 'action.gadget',
   pause: 'action.pause',
