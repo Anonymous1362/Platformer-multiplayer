@@ -38,7 +38,7 @@ The feel of Inside, Limbo and Little Nightmares, never their content: no creatur
 
 **Owner's phone test, round 2** (2026-12-10, a second recording; the owner: "make it perfect Inside feel so I can merge and move to the next session", no more test rounds): the controls and camera worked; fixed the on-screen text and icons that break §9.3 (captions off by default with settings version 2, no Crawler "!", no level-complete toast) and the near-invisible catwalk (DECISIONS); commit 870605f, CI green (run 48603884192).
 
-**Next: the owner's OK for Step 5a, then 5b** in a fresh session (Extra, ultracode on): the first clip set (about 820 frames, GAME_DESIGN §10.2) with frame events, and the engine's animation controller (§10.3). Each step stops for the owner's OK.
+**The owner switched to real-time 3D** (2026-12-11, after seeing Step 5a): Three.js for the world, Kes redesigned (Kes v2) and animated live. `docs/RENDER_3D_PLAN.md` holds the plan, the checked research on INSIDE and the new steps 5R1–5R5, which replace 5b. **Next: the owner's OK on that plan, then 5R1 (the 3D spike) in a fresh session (Max, ultracode off).** The network now allows the research and CC0 asset hosts in the plan's §9. Each step stops for the owner's OK.
 
 **Step 5a report** (2026-12-10; decisions in DECISIONS, pictures in `docs/art/kes-rig/`):
 

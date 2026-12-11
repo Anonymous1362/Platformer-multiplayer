@@ -505,6 +505,8 @@ No burst, no chime, no toast. The shard rests in its hiding place, turning slowl
 
 ### 10.1 Options
 
+**2026-12-11: the owner switched to option B** (real-time 3D with Three.js, replacing Phaser for the world; the simulation stays). How, and the new steps 5R1–5R5: `docs/RENDER_3D_PLAN.md` (waiting for the owner's OK). The table and text below are the original choice of option A.
+
 | | A. Blender rig, baked clips (chosen) | B. Real-time 3D (glTF + three.js) | C. 2D cutout rig (spec §9.4 PartRig) |
 | --- | --- | --- | --- |
 | Look | Exactly the lookdev Kes (Cycles light, rim, materials) | Real-time light, harder to match | Flat, paper-doll; not Inside-like |
