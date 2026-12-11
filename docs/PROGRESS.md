@@ -26,6 +26,7 @@
 - **The world**: the gym's tiles become 3D blocks along a track with one 45° bend (`content/dressing/test_arena.json`), lit by one sun with a following shadow, the sky, fog and a lightmap baked in Cycles (`npm run art:set3d`); the Step 4e camera feel drives a perspective lens that turns with the track.
 - **Kes**: the Step 5a Kes as a skinned glTF; idle, run and climb blended from the simulation's state, turning through facing the camera, feet set by two-bone IK on slopes and steps.
 - **Measuring**: an in-game panel with a 60 s benchmark, a 5 min soak and a report to copy; the owner's steps in `docs/DEVICES.md`. Software-rendered floor here: first frame 1.4 s, 13 draw calls, 21.4k triangles, 58.9 fps (Battery) and 35.8 fps (Balanced) on the benchmark. Phone numbers pending with the owner.
+- **Owner feedback**: the gym's seven shard rows looked like coins, so they are removed (GAME_DESIGN v3.5: secrets stay hidden in the world, like INSIDE's orbs); golden replays re-recorded for the new level hash, inputs unchanged.
 - Checks: `npm ci` and `npm run verify` green before any change (555 unit and sim tests, 7 golden) and after (54 files, 584 unit and sim tests, 7 golden, both levels lint, build); `npm audit --omit=dev --audit-level=high` 0 vulnerabilities; `npx playwright test --trace off` on Chromium 105 passed (WebKit runs in CI).
 
 ## Step 5a · Kes's rig and the 3-clip spike (2026-12-10)

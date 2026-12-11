@@ -1,8 +1,8 @@
-# Huskfall: Game Design v3.4 (Step 4b, approved 2026-12-05; follow-ups that night; Inside's controls and camera, Step 4e part 2)
+# Huskfall: Game Design v3.5 (Step 4b, approved 2026-12-05; follow-ups that night; Inside's controls and camera, Step 4e part 2; secrets, 2026-12-11)
 
 *Huskfall is the working title (§14.5); the repository and code keep the name Cosmic Drift.*
 
-**Status:** v3.1 answered the owner's review of v3 (the evening of 2026-12-05: the owner's notes and 20 screenshots of a Gemini review; §14.4). **v3.2 writes in the owner's picks** (late evening, through Gemini's prompt, 5 more screenshots): the five creatures (§5.1), the Lure with Kes's pod tag (§14.3) and the title Huskfall (§14.5). Step 4b is approved. **v3.3** (that night, the owner's follow-ups): checkpoints like Inside (§2), fair timing windows (§4.6), the camera's feel (§3.3), and left and right only (§0). **v3.4** (Step 4e part 2, 2026-12-10): Inside's controls and automatic moves (§3.1, §3.2, from the approved `docs/CONTROLS_PLAN.md`) and Inside's camera movement (§3.3, from the owner's 5 screenshots of a Gemini answer); the Extended style and the Buttons mode are gone. This is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
+**Status:** v3.1 answered the owner's review of v3 (the evening of 2026-12-05: the owner's notes and 20 screenshots of a Gemini review; §14.4). **v3.2 writes in the owner's picks** (late evening, through Gemini's prompt, 5 more screenshots): the five creatures (§5.1), the Lure with Kes's pod tag (§14.3) and the title Huskfall (§14.5). Step 4b is approved. **v3.3** (that night, the owner's follow-ups): checkpoints like Inside (§2), fair timing windows (§4.6), the camera's feel (§3.3), and left and right only (§0). **v3.4** (Step 4e part 2, 2026-12-10): Inside's controls and automatic moves (§3.1, §3.2, from the approved `docs/CONTROLS_PLAN.md`) and Inside's camera movement (§3.3, from the owner's 5 screenshots of a Gemini answer); the Extended style and the Buttons mode are gone. **v3.5** (2026-12-11, the owner after the 3D spike): Star Shards never come in rows or along the main path and are never pulled in by a magnet; each sits in the world where it was hidden, like INSIDE's hidden orbs and Limbo's eggs (§7, §9.3). This is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
 
 **Where it comes from:**
 
@@ -416,7 +416,7 @@ Every trap telegraphs by sight and sound (≥ 0.5 s), and the first time you mee
 ## 7. Progress and rewards (replaces spec §3.5, §4.6, §4.8–§4.10 where they disagree)
 
 1. **Checkpoints and saves:** §2. Progress saves at every checkpoint; Continue resumes mid-level.
-2. **Star Shards are silent secrets:** 4 per level, hidden off the main path (a side cave, a risky detour, a puzzle within a puzzle). No number on screen and no toast (§9.3). Finding all of a chapter's shards opens that chapter's hidden room, a short wordless scene. Chapter Select shows found/total per level.
+2. **Star Shards are silent secrets:** 4 per level, hidden off the main path (a side cave, a risky detour, a puzzle within a puzzle). No number on screen and no toast (§9.3). **Never coins** (v3.5, the owner): never in rows, never along the main path, never drawn to Kes by a magnet. Each one is part of the place it hides in (wedged in a crack, grown into rock, caught in a machine), so finding one feels like INSIDE's hidden orbs or Limbo's eggs, not a pickup trail. Finding all of a chapter's shards opens that chapter's hidden room, a short wordless scene. Chapter Select shows found/total per level.
 3. **Echoes:** three per chapter, 15 in all, each an Aurai memory; all 15 unlock the true ending (spec §2, unchanged). Chapter 1's are in Levels 2, 3 and 4.
 4. **No shop, no upgrades, no suit colours:** nothing is bought. The game is the same for everyone.
 5. **Story gadgets,** one per later chapter, never bought (§12). They are tools, not weapons.
@@ -497,7 +497,7 @@ No muzzle flashes, bolts, hit flashes, damage numbers or shield effects.
 
 ### 9.3 Star Shard pickup
 
-No burst, no chime, no toast. The shard rests in its hiding place, turning slowly, humming faintly (you can hear it nearby). Kes reaches for it (0.6 s); it dissolves into light that runs up his arm to the wrist cuff; one low, soft chord; ORRIN's line on the cuff flickers once. That's all.
+No burst, no chime, no toast. The shard rests in its hiding place, half held by it (a crack, roots, a machine's housing), glinting and humming faintly (you can hear it nearby); it never floats in the open or spins (v3.5). Kes reaches for it (0.6 s); it dissolves into light that runs up his arm to the wrist cuff; one low, soft chord; ORRIN's line on the cuff flickers once. That's all.
 
 ---
 
@@ -505,7 +505,7 @@ No burst, no chime, no toast. The shard rests in its hiding place, turning slowl
 
 ### 10.1 Options
 
-**2026-12-11: the owner switched to option B** (real-time 3D with Three.js, replacing Phaser for the world; the simulation stays). How, and the new steps 5R1–5R5: `docs/RENDER_3D_PLAN.md` (waiting for the owner's OK). The table and text below are the original choice of option A.
+**2026-12-11: the owner switched to option B** (real-time 3D with Three.js, replacing Phaser for the world; the simulation stays). How, and the new steps 5R1–5R5: `docs/RENDER_3D_PLAN.md` (approved 2026-12-11; 5R1, the 3D spike, done). The table and text below are the original choice of option A.
 
 | | A. Blender rig, baked clips (chosen) | B. Real-time 3D (glTF + three.js) | C. 2D cutout rig (spec §9.4 PartRig) |
 | --- | --- | --- | --- |
