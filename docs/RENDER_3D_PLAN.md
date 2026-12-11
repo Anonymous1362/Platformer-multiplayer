@@ -31,6 +31,10 @@ the "slop" we want to avoid.
 - Rendering craft from Playdead's GDC 2016 talk: separately authored diffuse, specular and bounce light, analytic
   ambient occlusion, local shadowed volumetric fog, dithering against banding, temporal anti-aliasing; and their Unite
   2016 talk on stutter-free 60 fps (loading assets during play without hitches).
+- Art direction from Playdead's blog (Marek Bogdan, 2016): sketch environments by subtracting "until only the essence
+  remained"; later detail is "subtle texture, not high contrast clutter"; modelling and lighting detail set by the
+  distance from the camera and the gameplay or story focus; simple rooms that "owe everything to detailed lighting";
+  cheap tricks where they work (moving-light shadows at the boy's feet were decals).
 
 ## 2. The claims from the Gemini screenshots, checked
 
@@ -41,7 +45,12 @@ the "slop" we want to avoid.
 | Animation team led by Andreas Normand Grøntved | **Roughly right.** He is Playdead's lead animator on INSIDE and co-presented the GDC 2017 talk on the game's ending. "Led the team" is not confirmed in those words. |
 | He has walk and run only | **False.** The audio talk keys six bands from speed: idle (< 0.07), sneak (< 0.37), walk (< 0.70), jog (< 0.92), run (< 1.30), sprint (≥ 1.30), in the game's own speed units. |
 | Capsule collider, ragdoll deaths, foot and hand IK | **Plausible, not confirmed** by a primary source. They are standard techniques; we use them on our own terms (§5). |
-| The world is rendered live in 3D | **True** (Unity, with the custom rendering described in their GDC talk). |
+| The world is rendered live in 3D | **True** (a heavily modified Unity, per Playdead's own blog). |
+| A GDC talk "Animating INSIDE" | **False.** It is not in Playdead's list of their INSIDE talks; the animation-related one is "Huddle up!" (GDC 2017, the ending). |
+| "Subtract until only the essence remains" (Marek Bogdan) | **True, but about environments**, not the characters ("The Bits and Pieces", 2016). |
+| No normal maps, flat colours, almost no texture | **Overstated.** Bogdan writes that later detail was "subtle texture, not high contrast clutter"; nothing about normal maps. |
+| Bones named Spine1, Spine2, Chest; one palm bone; 35–45 bones | **Unverified guesses** that match a standard game rig. No source. |
+| Phaser 4 already uses KTX2/Basis sprite atlases | **False** for Phaser 4.2.1 (checked in Step 5a: no Basis transcoder). |
 
 What the numbers mean: **triangles** are the small flat pieces a 3D model is made of. A 2,300-triangle body is very
 light; a phone draws hundreds of thousands a frame. **Frames** in a real-time 3D game are not a fixed count: the
@@ -109,8 +118,9 @@ INSIDE's official height for the boy isn't published, so we set our own.
     light makes their shadows.
 - **Colours:** three muted options for the owner to pick at step 5R2 (washed teal-grey and charcoal, faded olive and
   slate, dusty blue and brown-black).
-- **Mesh:** 6–9k triangles of clean topology with loops at the joints, one 1024² texture set (colour, normal,
-  roughness and occlusion), KTX2.
+- **Mesh:** 4–8k triangles of clean topology with loops at the joints, one 1024² texture set (colour, roughness and
+  occlusion; a subtle normal map only if the phone-size look needs it), KTX2. The silhouette and clean bends matter
+  more than the count.
 - **How:**
   - Anatomy from a MakeHuman child base (MPFB2 for Blender; its core assets are CC0).
   - Reshaped and retopologised by script, the clothes modelled over it, the folds sculpted.
@@ -191,7 +201,14 @@ Each step ends green locally and in CI, pushed, and stops for the owner's OK.
 - **New dependencies, each a DECISIONS line when added:**
   - `three` at runtime (5R1);
   - glTF and KTX2 build tools (`@gltf-transform/cli`, KTX-Software's `toktx`);
-  - maybe a physics library for render-only ragdolls.
+  - maybe a physics library for render-only ragdolls;
+  - maybe `postprocessing` (pmndrs, MIT) for bloom and grading in 5R4.
+- **Suggested elsewhere and not used:**
+  - React Three Fiber: we draw with plain Three.js, and the UI is Preact.
+  - A physics engine (Rapier) for gameplay: the simulation is our own and deterministic.
+  - AI mesh generators (Meshy, Rodin) for Kes: messy topology, an inconsistent look and licence terms.
+  - A Blender MCP bridge: our Blender runs headless by script and renders its own previews.
+  - Mixamo: needs the owner's Adobe account; at most a motion reference, retargeted, never the shipped animation.
 
 ## 9. Sites
 
@@ -217,4 +234,5 @@ Mixamo needs an Adobe account, so the owner would download from it.
 - [GDC Vault: Huddle up! Making the [SPOILER] of INSIDE](https://www.gdcvault.com/play/1024472/Huddle-up-Making-the-SPOILER) and [Game Anim: interview with Andreas Normand Grøntved](https://www.gameanim.com/2018/03/02/interview-playdeads-andreas-normand-grontved/)
 - [Sketchfab: fan model "INSIDE game protagonist"](https://sketchfab.com/3d-models/inside-game-protagonist-model-81cab2c8549c48c3b9fbf1419c82a7ef) (source of the 2.3k-triangle number) and [Sketchfab licenses](https://sketchfab.com/licenses)
 - [MakeHuman licensing](https://static.makehumancommunity.org/about/license.html) and [MPFB on Blender Extensions](https://extensions.blender.org/add-ons/mpfb/)
+- [Playdead blog: The Bits and Pieces](https://blog.playdead.com/articles/the_bits_and_pieces/bits_and_pieces.html) and [The Lighting of INSIDE](https://blog.playdead.com/articles/the_lighting_of_inside/lighting_of_inside.html) (Marek Bogdan, 2016)
 - [Inside (video game), Wikipedia](https://en.wikipedia.org/wiki/Inside_(video_game))
