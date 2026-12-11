@@ -69,6 +69,7 @@
     "art:craft": "python3 -I tools/blender/lookdev/craft_pass.py",
     "art:kit": "python3 -I tools/blender/kepler_b.py",
     "art:slice": "python3 -I tools/blender/kepler_slice.py",
+    "art:kes": "python3 -I tools/blender/kes_bake.py",
     "art:proof": "node tools/look-proof/capture.mjs",
     "audio:build": "python3 -I tools/audio-build/build.py"
   }

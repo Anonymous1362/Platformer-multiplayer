@@ -4,6 +4,7 @@ import type { AssetPolicy } from '../assets/AssetTypes';
 import { ASSET_TIMEOUT_MS } from '../assets/loadScope';
 import { makeProceduralTexture } from '../assets/ProceduralTextures';
 import { SoundEngine } from '../audio/SoundEngine';
+import { addKesFrames } from '../render/world/kes/KesFrames';
 import { addSheetFrames } from '../render/world/SpriteSheets';
 import { BootScene } from '../scenes/BootScene';
 import { LevelScene } from '../scenes/LevelScene';
@@ -20,7 +21,7 @@ import type { Capabilities } from './Capabilities';
 import type { GameInput } from './GameInput';
 import { BOOT_READY_EVENT, type GameServices } from './GameServices';
 import type { Log } from './Log';
-import type { QualityGovernor } from './QualityGovernor';
+import { textureDensity, type QualityGovernor } from './QualityGovernor';
 
 export interface GameOptions {
   readonly capabilities: Capabilities;
@@ -52,6 +53,7 @@ function phaserTextureStore(textures: () => Phaser.Textures.TextureManager): Tex
     rename: (fromKey, toKey) => {
       const ok = textures().renameTexture(fromKey, toKey);
       addSheetFrames(textures(), toKey);
+      addKesFrames(textures(), toKey);
       return ok;
     },
     size: (key) => {
@@ -82,6 +84,7 @@ export function createGame(root: HTMLElement, options: GameOptions): CreatedGame
     warn,
     maxTextureSize: capabilities.maxTextureSize,
     policy,
+    density: textureDensity(options.quality.tier, Math.min(window.screen.width, window.screen.height)),
   });
   // Safe Mode runs without sound (spec 19.2).
   const audio = new SoundEngine(() =>

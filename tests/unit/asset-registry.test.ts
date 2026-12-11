@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AssetRegistry, stagingKeyOf, type TextureStore } from '../../src/assets/AssetRegistry';
+import {
+  AssetRegistry,
+  fileForDensity,
+  stagingKeyOf,
+  type TextureStore,
+} from '../../src/assets/AssetRegistry';
 import type { AssetManifestEntry, AssetPolicy } from '../../src/assets/AssetTypes';
+import { textureDensity } from '../../src/app/QualityGovernor';
 
 const HASH = 'b'.repeat(64);
 
@@ -42,7 +48,7 @@ function image(key: string, extra: Partial<AssetManifestEntry> = {}): AssetManif
   };
 }
 
-function setup(policy: AssetPolicy = 'custom>ai>procedural', maxTextureSize = 4096) {
+function setup(policy: AssetPolicy = 'custom>ai>procedural', maxTextureSize = 4096, density?: 1 | 2) {
   const store = new FakeStore();
   const warnings: string[] = [];
   const fallbacksMade: string[] = [];
@@ -55,8 +61,19 @@ function setup(policy: AssetPolicy = 'custom>ai>procedural', maxTextureSize = 40
     warn: (m) => warnings.push(m),
     maxTextureSize,
     policy,
+    ...(density === undefined ? {} : { density }),
   });
   return { store, warnings, fallbacksMade, registry };
+}
+
+/** An entry with its art at 1x and 2x (spec 9.5), 1x first. */
+function dense(key: string): AssetManifestEntry {
+  return image(key, {
+    files: [
+      { path: `global/${key}.png`, sha256: HASH, density: 1, width: 64, height: 32 },
+      { path: `global/${key}@2x.png`, sha256: HASH, density: 2, width: 128, height: 64 },
+    ],
+  });
 }
 
 describe('AssetRegistry', () => {
@@ -187,5 +204,51 @@ describe('AssetRegistry', () => {
     expect(registry.snapshot()['bg_unlisted']?.reason).toBe('not-in-manifest');
     registry.ensure(['bg_unlisted']);
     expect(warnings).toHaveLength(1);
+  });
+});
+
+describe('texture density (spec 9.5)', () => {
+  it('loads the 2x file only when the density asks for it, and checks the size of the file it loaded', () => {
+    for (const [density, path, size] of [
+      [undefined, 'global/kes.png', [64, 32]],
+      [1, 'global/kes.png', [64, 32]],
+      [2, 'global/kes@2x.png', [128, 64]],
+    ] as const) {
+      const { registry, store } = setup('custom>ai>procedural', 4096, density);
+      registry.register([dense('kes')]);
+      expect(registry.beginScope('global'), String(density)).toEqual([
+        { key: 'kes', stagingKey: 'stage::kes', path },
+      ]);
+      store.arrive('kes', size[0], size[1]);
+      registry.onFileLoaded('kes');
+      expect(registry.statusOf('kes'), String(density)).toBe('loaded');
+    }
+    // The 1x file arriving where the 2x was planned is the wrong size.
+    const { registry, store } = setup('custom>ai>procedural', 4096, 2);
+    registry.register([dense('kes')]);
+    registry.beginScope('global');
+    store.arrive('kes', 64, 32);
+    registry.onFileLoaded('kes');
+    expect(registry.snapshot()['kes']?.reason).toBe('bad-dimensions');
+  });
+
+  it('falls back to the 1x or undeclared file, then to the first', () => {
+    const one = { path: 'a.png', sha256: HASH, density: 1 } as const;
+    const two = { path: 'a@2x.png', sha256: HASH, density: 2 } as const;
+    const plain = { path: 'b.png', sha256: HASH };
+    expect(fileForDensity([two, one], 1)).toBe(one);
+    expect(fileForDensity([one, two], 2)).toBe(two);
+    expect(fileForDensity([one], 2)).toBe(one);
+    expect(fileForDensity([plain], 2)).toBe(plain);
+    expect(fileForDensity([two], 1)).toBe(two); // the baked 2x-only sheets load at any density
+    expect(fileForDensity([], 1)).toBeUndefined();
+  });
+
+  it('picks 2x only on the High tier with a canvas at least 1440 px tall', () => {
+    expect(textureDensity('high', 1440)).toBe(2);
+    expect(textureDensity('high', 2160)).toBe(2);
+    expect(textureDensity('high', 1080)).toBe(1);
+    expect(textureDensity('balanced', 1440)).toBe(1);
+    expect(textureDensity('battery', 2160)).toBe(1);
   });
 });

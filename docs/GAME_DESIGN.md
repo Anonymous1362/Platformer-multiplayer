@@ -505,6 +505,8 @@ No burst, no chime, no toast. The shard rests in its hiding place, turning slowl
 
 ### 10.1 Options
 
+**2026-12-11: the owner switched to option B** (real-time 3D with Three.js, replacing Phaser for the world; the simulation stays). How, and the new steps 5R1–5R5: `docs/RENDER_3D_PLAN.md` (waiting for the owner's OK). The table and text below are the original choice of option A.
+
 | | A. Blender rig, baked clips (chosen) | B. Real-time 3D (glTF + three.js) | C. 2D cutout rig (spec §9.4 PartRig) |
 | --- | --- | --- | --- |
 | Look | Exactly the lookdev Kes (Cycles light, rim, materials) | Real-time light, harder to match | Flat, paper-doll; not Inside-like |
@@ -538,7 +540,7 @@ Every clip is keyframed in Blender and rendered from the side with the flip-safe
 | Group | Clips (frames at 24 fps) |
 | --- | --- |
 | Idle | idle (48, breathing), idle look-around (72, wary), idle at an edge (48), crouch idle (24), hold breath (24) |
-| Locomotion | walk (24), run (18), run start (6), stop (10), skid turn (8), crouch walk (20), sneak (24), look-back run (18), stumble and recover (16), limp (24) |
+| Locomotion | walk (24), run (16; was 18, Step 5a), run start (6), stop (10), skid turn (8), crouch walk (20), sneak (24), look-back run (18), stumble and recover (16), limp (24) |
 | Air | jump take-off (4), rise (6), apex (6), fall loop (8), land soft (6), land hard (14) |
 | Ledges | grab (4), hang (24), shimmy (16), scramble up (16), vault (8), drop (4) |
 | Climb | ladder, root or rope up and down (16), rope swing (16), jump off (6) |

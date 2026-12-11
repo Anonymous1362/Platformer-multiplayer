@@ -997,6 +997,29 @@
           "height": 1102
         }
       ]
+    },
+    {
+      "key": "char_kes",
+      "scope": "global",
+      "kind": "image",
+      "source": "custom",
+      "required": true,
+      "files": [
+        {
+          "path": "global/char_kes.webp",
+          "sha256": "52949018b0864c69af8b01dc2237fe698be6f532e9d1b9083a7e03484418949b",
+          "density": 1,
+          "width": 1024,
+          "height": 512
+        },
+        {
+          "path": "global/char_kes_2x.webp",
+          "sha256": "b98d5ba48b35fb96a697e5513f0b2a2547898c26e16ab7382b14579b0440d50e",
+          "density": 2,
+          "width": 2048,
+          "height": 1024
+        }
+      ]
     }
   ]
 }

@@ -24,6 +24,19 @@ export function initialTier(
   return 'balanced';
 }
 
+/** Smallest canvas height in pixels that gets the 2x art (spec 9.5). */
+export const HIGH_DENSITY_MIN_PX = 1440;
+
+/**
+ * Texture density for the session (spec 9.5): the 2x art on the High tier when the canvas can be at least
+ * 1440 pixels tall, the 1x art everywhere else. The canvas has one pixel per CSS pixel (Phaser does not
+ * scale it by devicePixelRatio), so `screenShortSide` is the screen's short side in CSS pixels, its height
+ * in landscape. Decided once at boot: a later tier change keeps the textures already loaded.
+ */
+export function textureDensity(tier: QualityTier, screenShortSide: number): 1 | 2 {
+  return tier === 'high' && screenShortSide >= HIGH_DENSITY_MIN_PX ? 2 : 1;
+}
+
 /**
  * Adaptive quality, basic version (O6): a rolling p95 of frame time drops a tier after 3 s above
  * 20 ms and raises one after 10 s below 12 ms, at least 30 s after the last change. Changes wait for

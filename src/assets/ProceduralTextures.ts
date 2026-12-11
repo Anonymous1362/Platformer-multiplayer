@@ -68,6 +68,15 @@ const paintGeneric: Painter = (ctx, width, height) => {
 const PAINTERS: Readonly<Record<string, PainterSpec>> = {
   bg_starfield: { width: 512, height: 512, paint: paintStarfield },
   fx_soft_dot: { width: 64, height: 64, paint: paintSoftDot },
+  // Kes falls back to the old hero sheet (PlayerSprite draws it while this texture has no frames), so his
+  // atlas key only needs a stand-in that costs no memory.
+  char_kes: {
+    width: 2,
+    height: 2,
+    paint: (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+    },
+  },
   ...NEO_CELESTIAL_PAINTERS,
   ...KEPLER_B_PAINTERS,
 };

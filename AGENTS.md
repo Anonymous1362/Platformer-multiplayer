@@ -17,8 +17,9 @@ docs/GAME_DESIGN.md (spec §0.9): once the owner approves it, it overrides the s
   files and spec sections the step needs; keep replies short.
 - Never claim success without running the command. Report exact commands and results.
 - Never add `any`, `@ts-ignore`, disabled tests, or loosened lint/tsconfig rules to get green.
-- `src/core/**` never imports Phaser, the DOM, Capacitor, PeerJS, or Web Audio.
-- Phaser 4 only: read the v3→v4 migration guide and Phaser's agent skills before Phaser code.
+- `src/core/**` never imports Phaser, Three.js, the DOM, Capacitor, PeerJS, or Web Audio.
+- Rendering: the world moves from Phaser 4 to Three.js (owner, 2026-12-11; docs/RENDER_3D_PLAN.md). Until step 5R4
+  removes Phaser, Phaser code follows Phaser 4 (read the v3→v4 migration guide and Phaser's agent skills first).
 - New dependency = one line in docs/DECISIONS.md first.
 - Before the session ends: get to green or revert, commit, update docs/HANDOFF.md, push.
 

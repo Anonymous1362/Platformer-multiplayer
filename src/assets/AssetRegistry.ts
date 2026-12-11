@@ -1,4 +1,4 @@
-import type { AssetKind, AssetManifestEntry, AssetPolicy } from './AssetTypes';
+import type { AssetFile, AssetKind, AssetManifestEntry, AssetPolicy } from './AssetTypes';
 
 /**
  * Tracks every texture key from the manifest and guarantees that each one ends up with a texture:
@@ -28,6 +28,8 @@ export interface AssetRegistryOptions {
   readonly warn: (message: string) => void;
   readonly maxTextureSize: number;
   readonly policy: AssetPolicy;
+  /** Texture density to load where an entry has files at several (spec 9.5); see `fileForDensity`. */
+  readonly density?: 1 | 2;
 }
 
 export interface PlannedLoad {
@@ -49,6 +51,15 @@ const STAGING_PREFIX = 'stage::';
 
 export function stagingKeyOf(key: string): string {
   return `${STAGING_PREFIX}${key}`;
+}
+
+/** The file to load: the one at `density`, else the 1x (or undeclared) one, else the first. */
+export function fileForDensity(files: readonly AssetFile[], density: 1 | 2): AssetFile | undefined {
+  return (
+    files.find((f) => f.density === density) ??
+    files.find((f) => f.density === undefined || f.density === 1) ??
+    files[0]
+  );
 }
 
 export class AssetRegistry {
@@ -81,7 +92,7 @@ export class AssetRegistry {
     const plan: PlannedLoad[] = [];
     for (const entry of this.inScope(scope)) {
       if (this.status.get(entry.key) !== 'pending') continue;
-      const file = entry.files[0];
+      const file = this.fileOf(entry);
       if (entry.source === 'procedural' || this.options.policy === 'procedural-only' || file === undefined) {
         this.install(entry, 'procedural', null);
         continue;
@@ -110,7 +121,7 @@ export class AssetRegistry {
       return;
     }
 
-    const declared = entry.files[0];
+    const declared = this.fileOf(entry);
     const wrongSize =
       declared?.width !== undefined &&
       declared.height !== undefined &&
@@ -194,6 +205,10 @@ export class AssetRegistry {
       };
     }
     return out;
+  }
+
+  private fileOf(entry: AssetManifestEntry): AssetFile | undefined {
+    return fileForDensity(entry.files, this.options.density ?? 1);
   }
 
   private *inScope(scope: string): Generator<AssetManifestEntry> {
