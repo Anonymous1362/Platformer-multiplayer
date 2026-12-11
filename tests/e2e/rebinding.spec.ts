@@ -138,6 +138,31 @@ test.describe('with a controller', () => {
     }
   }
 
+  /** The page's focus, the game's pause and why it paused itself (blur, lost context), for a failure. */
+  async function why(page: Page): Promise<string> {
+    return page.evaluate(() => {
+      const hooks = window.__CD_TEST__;
+      const active = document.activeElement;
+      return JSON.stringify({
+        documentHasFocus: document.hasFocus(),
+        paused: hooks?.sim()?.paused ?? null,
+        focused: active instanceof HTMLElement ? (active.dataset['action'] ?? active.tagName) : null,
+        log: (hooks?.log() ?? [])
+          .filter((e) => e.area === 'input' || e.area === 'render')
+          .map((e) => `${String(Math.round(e.t))} ms ${e.area}: ${e.msg}`),
+      });
+    });
+  }
+
+  /** Runs `check`; when it fails, the error also says what the page was doing. */
+  async function explained(page: Page, check: () => Promise<void>): Promise<void> {
+    try {
+      await check();
+    } catch (error: unknown) {
+      throw new Error(`${error instanceof Error ? error.message : String(error)}\npage: ${await why(page)}`);
+    }
+  }
+
   test('rebind Jump to Y with the controller; Y then jumps', async ({ page }) => {
     await boot(page);
     await openBindings(page);
@@ -161,11 +186,18 @@ test.describe('with a controller', () => {
     page,
   }) => {
     await boot(page);
+    // Start toggles the pause, and a blur pauses the game by itself (M6): start from a focused, running page.
+    await page.bringToFront();
+    await expect
+      .poll(() => page.evaluate(() => document.hasFocus() && window.__CD_TEST__?.sim()?.paused === false))
+      .toBe(true);
     await tap(page, 9); // Start pauses
-    await expect(page.locator('[data-role="pause-overlay"]')).toBeVisible();
+    await explained(page, () => expect(page.locator('[data-role="pause-overlay"]')).toBeVisible());
     await tap(page, 13); // D-pad down: Restart
     await tap(page, 13); // Settings
-    await expect(page.locator('[data-role="pause-overlay"] [data-action="settings"]')).toBeFocused();
+    await explained(page, () =>
+      expect(page.locator('[data-role="pause-overlay"] [data-action="settings"]')).toBeFocused(),
+    );
     await tap(page, 0); // A
     await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
     await tap(page, 5); // RB: next tab

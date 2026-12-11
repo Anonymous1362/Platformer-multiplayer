@@ -36,7 +36,8 @@ const playerX = (page: Page): Promise<number> =>
 test('the 3D view boots the gym, draws frames and moves Kes under input', async ({ page, browserName }) => {
   const seen = watch(page);
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('/?render=3d&test=1');
+  // Battery: this checks behaviour, and software WebGL at full tilt slows the test running beside it.
+  await page.goto('/?render=3d&test=1&q=battery');
   if (!(await booted(page, browserName))) return;
 
   await expect(page.locator('canvas[data-role="canvas3d"]')).toBeVisible();

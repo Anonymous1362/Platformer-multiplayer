@@ -372,7 +372,9 @@ export class LevelScene extends Phaser.Scene {
 
     const input = this.services.input;
     input.router.releaseAll();
-    const offInterrupt = input.onInterrupted(() => {
+    const offInterrupt = input.onInterrupted((reason) => {
+      // Logged: a pause the player did not ask for (blur, a hidden page) is the first thing to rule out.
+      this.services.log.warn('input', `interrupted (${reason}): paused`);
       this.setPaused(true);
     });
     const onResize = (): void => {
@@ -383,11 +385,13 @@ export class LevelScene extends Phaser.Scene {
     // N13: a lost WebGL context pauses the level; Phaser rebuilds its GPU resources on restore.
     const renderer = this.game.renderer;
     const onLost = (): void => {
+      this.services.log.warn('render', 'WebGL context lost: paused');
       this.contextLost = true;
       this.setPaused(true);
       this.showNotice('context-lost', this.services.i18n.get().t('level.restoring'), '42%');
     };
     const onRestored = (): void => {
+      this.services.log.info('render', 'WebGL context restored');
       this.contextLost = false;
       this.removeNotice('context-lost');
     };
