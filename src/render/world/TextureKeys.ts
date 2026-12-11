@@ -27,6 +27,7 @@ export const LEVEL_TEXTURES = [
   'dec_crystal',
   'dec_crystal_glow',
   'fg_kepler',
+  'char_kes',
   'char_hero',
   'char_hero_accent',
   'enemy_crawler',
