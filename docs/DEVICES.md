@@ -52,6 +52,27 @@ phone in landscape, and play the gym. Nothing is on screen but the pause icon, a
 Tell me what felt wrong: flicks too short or too long (28 px in 0.12 s), the hold too slow (0.22 s), the stick's
 drag lengths (8 px tiptoe, 16–26 px walk, 36 px run), accidental jumps or climbs, the camera's hesitation and drift, and the phone model.
 
+## Step 5R1 phone test: the 3D spike (owner; `docs/RENDER_3D_PLAN.md` §7)
+
+The debug APK from this step's CI run (artifact `debug-apk`) opens the gym in **3D**. On the web build, add
+`?render=3d` to the address. The chip at the top left ("3D 58 fps") opens a panel; its **2D game** button goes back
+to the 2D game (the next launch opens 3D again).
+
+1. **Phone and feel**: note the phone model. Play the gym for a minute (run, jump, climb, the bend at x 28–48):
+   is it smooth, and does the camera turn with the track?
+2. **Benchmark** (1 min): leave the phone at room temperature, not charging. Open the panel, tap **Benchmark 60 s**
+   and don't touch the screen: Kes plays the gym's recorded run. At the end the panel shows the average frame rate
+   and its p95/p99; tap **Copy report** and paste the text into the chat.
+3. **Heat** (5 min): tap **Soak 5 min**, again hands off. At the end, copy the report again and say how the phone
+   feels: cool, warm or hot. The report's frame rate for each 10 s shows whether it slowed as it warmed.
+4. **Quality** (optional): the panel's **battery**, **balanced** and **high** buttons reload at that tier (the dot
+   marks the current one); a benchmark on each tells which one the phone holds at 60 fps. The default is balanced.
+5. **Load time**: close the app fully, open it again, and copy the report: `bootMs` is the time to the first frame.
+
+The report holds the phone's GPU name, the render size, draw calls and triangles, an estimate of GPU memory, the
+JavaScript heap, the battery level, the benchmark, the last log lines and the browser's user-agent string (the phone
+model and Android version); nothing else about you.
+
 ## Memory observations
 
 - 50 level restarts return every counter to its baseline: 57 listeners, 1 timer (the overlay), 14 DOM nodes under the

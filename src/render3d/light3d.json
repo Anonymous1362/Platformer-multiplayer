@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "sun": { "towardSun": [-0.6, 0.72, 0.2], "color": "#fff0dc", "intensity": 2.6 },
+  "sky": { "zenith": "#6c7f8e", "horizon": "#a6afb3", "ground": "#3b3732", "exponent": 0.6 },
+  "fog": { "color": "#8a959b", "density": 0.03 },
+  "exposure": 1,
+  "materials": {
+    "rock": "#7a736c",
+    "ice": "#a7bfca",
+    "plank": "#6b4e37",
+    "ladder": "#77695a",
+    "roots": "#56603f",
+    "spikes": "#8a8e93",
+    "lava": "#ff7224",
+    "water": "#3b5d6e",
+    "backdrop": "#4c5257"
+  }
+}

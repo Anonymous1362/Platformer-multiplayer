@@ -59,7 +59,10 @@ jobs:
           java-version: '21'
           cache: gradle
       - run: npm ci
+      # Step 5R1: the debug APK opens the 3D spike (docs/RENDER_3D_PLAN.md §7); its panel has a button to 2D.
       - run: npm run build
+        env:
+          VITE_RENDER: 3d
       - run: npx cap sync android
       - name: Build debug APK
         working-directory: android

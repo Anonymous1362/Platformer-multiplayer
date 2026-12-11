@@ -39,4 +39,11 @@ describe('layer rules (spec section 12.2)', () => {
     expect(byFile.get('src/core/usesApp.ts')).toEqual(['core-imports-only-core']);
     expect(byFile.has('src/core/clean.ts')).toBe(false);
   });
+
+  it('flag the 3D renderer reaching Phaser through another module, and pass a clean 3D module', async () => {
+    const byFile = await violations();
+    expect(byFile.get('src/render3d/viaSprites.ts')).toEqual(['render3d-never-reaches-phaser']);
+    expect(byFile.has('src/render3d/clean.ts')).toBe(false);
+    expect(byFile.has('src/render/sprites.ts')).toBe(false);
+  });
 });
