@@ -54,7 +54,7 @@ drag lengths (8 px tiptoe, 16–26 px walk, 36 px run), accidental jumps or clim
 
 ## Step 5R1 phone test: the 3D spike (owner; `docs/RENDER_3D_PLAN.md` §7)
 
-The debug APK from this step's CI run (artifact `debug-apk`) opens the gym in **3D**. On the web build, add
+The debug APK from PR #20's CI run (artifact `debug-apk`) opens the gym in **3D**. On the web build, add
 `?render=3d` to the address. The chip at the top left ("3D 58 fps") opens a panel; its **2D game** button goes back
 to the 2D game (the next launch opens 3D again).
 
