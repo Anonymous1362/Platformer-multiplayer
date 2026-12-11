@@ -71,7 +71,9 @@ test('the benchmark runs the gym replay, writes a report, then hands the gym bac
     .poll(() => page.evaluate(() => window.__CD_3D__?.benchResult() ?? null), { timeout: 60_000 })
     .not.toBeNull();
   const result = await page.evaluate(() => window.__CD_3D__?.benchResult());
-  expect(result?.seconds).toBe(6);
+  // The measured length: it ends on the first frame at or past 6 s, and a frame counts at most 100 ms.
+  expect(result?.seconds).toBeGreaterThanOrEqual(6);
+  expect(result?.seconds).toBeLessThanOrEqual(6.1);
   expect(result?.frames).toBeGreaterThan(0);
   expect(result?.avgFps).toBeGreaterThan(0);
   const report = JSON.parse(await page.evaluate(() => window.__CD_3D__?.report() ?? '{}')) as {
