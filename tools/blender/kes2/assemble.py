@@ -13,15 +13,14 @@ from . import body as B, boots, cloth, figure as F, gear, geom, hair as H
 PIECE_COLOURS = {'head': (0.80, 0.62, 0.52), 'hand_L': (0.80, 0.62, 0.52), 'hand_R': (0.80, 0.62, 0.52),
                  'top': (0.22, 0.30, 0.29), 'trousers': (0.07, 0.075, 0.08)}
 REGION_COLOURS = {  # flat preview colours (sRGB-ish linear), not the game's: those are composed after the bakes
-    'body': (0.5, 0.5, 0.5), 'collar': (0.20, 0.28, 0.27), 'boot': (0.10, 0.085, 0.075), 'sole': (0.04, 0.04, 0.04), 'cuff': (0.22, 0.30, 0.29),
-    'ankle_cuff': (0.07, 0.075, 0.08), 'hem': (0.22, 0.30, 0.29),
+    'body': (0.5, 0.5, 0.5), 'collar': (0.20, 0.28, 0.27), 'boot': (0.018, 0.018, 0.02), 'sole': (0.05, 0.05, 0.052), 'cuff': (0.22, 0.30, 0.29),
+    'turnup': (0.03, 0.03, 0.032), 'sock': (0.02, 0.02, 0.022), 'hem': (0.22, 0.30, 0.29),
     'metal': (0.45, 0.46, 0.47), 'receiver': (0.06, 0.065, 0.07), 'antenna': (0.02, 0.02, 0.02),
     'hair': (0.012, 0.010, 0.009), 'orrin': (0.2, 1.0, 0.85),
 }
 
 
-HAIR_FACES = 620  # QuadriFlow's target for the game hair (quads)
-HAND_RATIO = 0.75  # MakeHuman's proxy hands, decimated to fit the budget
+HAIR_FACES = 340  # QuadriFlow's target for the game hair (quads)
 QF_SCALE = 100.0
 
 
@@ -58,19 +57,18 @@ def build(seed=7):
     for kind in ('top', 'trousers'):  # soft clothes: draped by the cloth simulation (cloth.py)
         fig.dense[kind] = cloth.drape(kind, fig, quadriflow)
     parts = []
-    for name in ('head', 'top', 'trousers'):
+    for name in ('head', 'top', 'trousers', 'hand_L', 'hand_R'):
         dv, df = fig.dense[name]
-        v, f = quadriflow(name, dv, df, F.LO_FACES[name], F.VOXEL[name])
+        if name == 'hand_R':  # the skeleton is symmetric: the right hand is the left one mirrored
+            left = parts[-1]
+            v = left.verts * np.array([-1.0, 1.0, 1.0])
+            f = [tuple(reversed(face)) for face in left.faces]
+        else:
+            v, f = quadriflow(name, dv, df, F.LO_FACES[name], F.VOXEL[name])
         part = gear.Part(name, v, f, 'body')
         part.piece = name
         parts.append(part)
-    for s in 'LR':
-        lv, lf, _hv, _hf = fig.hands[s]
-        lv, lf = decimate(f'hand_{s}', lv, lf, HAND_RATIO)
-        part = gear.Part(f'hand_{s}', lv, lf, 'body')
-        part.piece = f'hand_{s}'
-        parts.append(part)
-    boots_by_side, boot_parts = gear.boot_parts(k, boots.Boot, (k.hi.verts, k.hi.faces))
+    boots_by_side, boot_parts = gear.boot_parts(k, boots.Shoe, fig)
     for part in boot_parts:
         if getattr(part, 'remesh', 0):
             part.verts, part.faces = quadriflow(part.name, part.verts, part.faces, part.remesh)
@@ -108,13 +106,18 @@ def quadriflow(name, verts, faces, target, voxel=0.0015):
             bpy.data.meshes.remove(old)
         before = len(ob.data.polygons)
         bpy.context.view_layer.objects.active = ob
+        failed = False
         with bpy.context.temp_override(active_object=ob, object=ob, selected_objects=[ob],
                                        selected_editable_objects=[ob]):
-            bpy.ops.object.quadriflow_remesh(target_faces=target, use_mesh_symmetry=False, use_preserve_sharp=False,
-                                             use_preserve_boundary=False, preserve_attributes=False,
-                                             smooth_normals=False, mode='FACES', seed=0)
+            try:
+                bpy.ops.object.quadriflow_remesh(target_faces=target, use_mesh_symmetry=False,
+                                                 use_preserve_sharp=False, use_preserve_boundary=False,
+                                                 preserve_attributes=False, smooth_normals=False, mode='FACES',
+                                                 seed=attempt)
+            except RuntimeError:  # "Remeshing failed": try again from a voxel remesh, or with another seed
+                failed = True
         me = ob.data
-        done = len(me.polygons) != before and len(me.polygons) < 4 * target
+        done = not failed and len(me.polygons) != before and len(me.polygons) < 4 * target
         v = np.array([x.co[:] for x in me.vertices]) / QF_SCALE
         f = [tuple(p.vertices) for p in me.polygons]
         bpy.data.objects.remove(ob)
@@ -122,24 +125,6 @@ def quadriflow(name, verts, faces, target, voxel=0.0015):
         if done:
             return v, f
     raise RuntimeError(f'QuadriFlow refused {name} after {attempt + 1} attempts')
-
-
-def decimate(name, verts, faces, ratio):
-    """Blender's collapse decimation (keeps the shape, fewer faces)."""
-    coll = collection('kes2_work')
-    ob = mesh_object(f'{name}_dec', verts, faces, coll)
-    md = ob.modifiers.new('dec', 'DECIMATE')
-    md.decimate_type = 'COLLAPSE'
-    md.ratio = ratio
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), depsgraph=dg)
-    v = np.array([x.co[:] for x in me.vertices])
-    f = [tuple(p.vertices) for p in me.polygons]
-    old = ob.data
-    bpy.data.objects.remove(ob)
-    bpy.data.meshes.remove(old)
-    bpy.data.meshes.remove(me)
-    return v, f
 
 
 def triangles(parts):

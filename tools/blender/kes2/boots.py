@@ -261,3 +261,42 @@ def sole(boot, n=32, bevel=0.003):
     if np.dot(nrm, verts[f0[0]] - verts[top_c]) < 0:
         faces = [tuple(reversed(f)) for f in faces]
     return verts, faces
+
+
+class Shoe(Boot):
+    """A small, low black shoe (the owner, 2026-12-12): slim and rounded, a low collar the sock goes into, a thin
+    sole. The frame and the meshing are the boot's."""
+
+    def __init__(self, side, foot_pts, ankle, knee, top_z, sole_top, leg_radius):
+        super().__init__(side, foot_pts, ankle, knee, top_z, sole_top, leg_radius)
+        self.toe_s -= 0.004  # the boot pads the toe by 10 mm: 6 here
+        self.heel_s += 0.002
+        self.half_w -= 0.0035  # and the width by 7.5 mm: 4 here
+        self.shaft_r = leg_radius + 0.0022
+
+    def field(self, p):
+        p = np.atleast_2d(p)
+        rel = p - self.a0
+        s = rel @ self.f
+        lat = rel @ self.l - self.mid_l
+        z = rel @ self.z
+        h0, h1 = self.heel_s + 0.026, self.toe_s - 0.024
+        t = np.clip((s - h0) / (h1 - h0), 0.0, 1.0)
+        r = 0.026 - 0.002 * geom.smoothstep(0.3, 1.0, t)
+        cs = h0 + t * (h1 - h0)
+        cz = self.bottom + 0.020 - 0.006 * t
+        width = self.half_w / 0.026
+        d_toe = np.sqrt((s - cs) ** 2 + (lat / width) ** 2 + ((z - cz) / (0.78 - 0.10 * t)) ** 2) - r
+        u = np.clip((s - self.heel_s - 0.022) / 0.07, 0.0, 1.0)
+        cs2 = self.heel_s + 0.022 + u * 0.07
+        d_inst = np.sqrt((s - cs2) ** 2 + (lat / (width * 0.95)) ** 2 + ((z - (self.bottom + 0.030)) / 1.1) ** 2) - \
+            (0.026 - 0.007 * u)
+        d_foot = smin(d_toe, d_inst, 0.010)
+        q = p - self.ankle
+        along = q @ self.shin
+        radial = np.linalg.norm(q - np.outer(along, self.shin), axis=1)
+        d_collar = np.maximum(radial - self.shaft_r, along - 0.2)
+        d = smin(d_foot, d_collar, 0.012)
+        d = smax(d, p[:, 2] - self.top_z, 0.003)
+        return smax(d, self.bottom - p[:, 2], 0.003)
+

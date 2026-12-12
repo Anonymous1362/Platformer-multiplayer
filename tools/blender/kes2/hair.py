@@ -1,10 +1,10 @@
-"""Kes v2's hair (docs/RENDER_3D_PLAN.md §4): black, soft and tousled, a side part on his left, its own shape.
+"""Kes v2's hair (docs/RENDER_3D_PLAN.md §4; the owner, 2026-12-12): black, a short boy's crop, its own shape.
 
 Solid hair, as a phone wants (no alpha cards): about fifty broad, flat locks over a thin cap, overlapping like
 shingles and tapering to points, as one signed distance field,
 meshed like the body (surface nets; QuadriFlow for the game mesh). Each lock starts at a root on the scalp and
-follows a flow field: swept from the part toward his right, a fringe falling toward his right brow, a whorl at the
-crown, the sides and nape lying down; some tips lift. The locks' ends break the hairline into tufts. For the bakes,
+follows a flow field: out from a whorl at the crown, a short fringe falling onto the forehead, the sides and nape
+lying down. The locks' ends break the hairline into tufts. For the bakes,
 the dense mesh gets fine strand grooves along each lock, and each vertex a tone (roots darker, locks varying).
 
 Directions are spherical about a point inside the head: theta from straight up, phi around from his front
@@ -19,18 +19,18 @@ from . import figure as F, geom
 from .boots import smax, smin
 
 FRONT_SAMPLES = (
-    # phi (deg), hairline height above the eyes (m): the part is at +30 (his left), the fringe sweeps toward his
-    # right brow, the sides clear the ears' tops (short, the owner's pick), the nape is short.
-    (-180, -0.056), (-155, -0.048), (-130, -0.020), (-110, 0.024), (-95, 0.032), (-75, 0.026), (-55, 0.018),
-    (-35, 0.019), (-15, 0.026), (5, 0.034), (20, 0.046), (30, 0.058), (42, 0.047), (60, 0.036), (80, 0.034),
-    (100, 0.032), (120, 0.012), (145, -0.034),
+    # phi (deg), hairline height above the eyes (m): a short boy's crop (the owner, 2026-12-12: not swept to the
+    # side), a straight short fringe, the sides down over where the ears would be, a short nape.
+    (-180, -0.050), (-155, -0.042), (-130, -0.024), (-110, -0.008), (-90, -0.002), (-75, 0.008), (-60, 0.020),
+    (-45, 0.028), (-30, 0.032), (-15, 0.034), (0, 0.036), (15, 0.034), (30, 0.032), (45, 0.028), (60, 0.020),
+    (75, 0.008), (90, -0.002), (110, -0.008), (130, -0.024), (155, -0.042),
 )
 # (polar fraction, locks, from phi, to phi in degrees): five rings round the head, and a fringe row across the front
 RINGS = ((0.10, 4, -180, 180), (0.30, 8, -180, 180), (0.50, 11, -180, 180), (0.70, 13, -180, 180),
-         (0.86, 15, -180, 180), (0.79, 8, -95, 45))
+         (0.86, 15, -180, 180), (0.79, 9, -60, 60))
 STEP = 0.0016  # the dense mesh's grid
 CAP = 0.005  # the cap's thickness under the locks
-BLEND = 0.0035  # how softly locks merge into each other
+BLEND = 0.0065  # how softly locks merge into each other (a smooth crop, soft grooves)
 CHUNK = 400_000
 
 
@@ -62,7 +62,6 @@ class Hair:
         self.eye_z = float(np.mean([c[2] for c, _r in k.eyes.values()]))
         self.O = np.array([0.0, J['head'][1] + 0.004, self.eye_z + 0.012])
         self.cast = raycast
-        self.part_phi = math.radians(30.0)
         table_phi = np.radians(np.arange(-180.0, 181.0, 1.0))
         self._line = (table_phi, self.eye_z + _periodic(FRONT_SAMPLES, table_phi))
         self.locks = self._grow(np.random.default_rng(seed))
@@ -98,27 +97,16 @@ class Hair:
         return self.O + d * self.cast(self.O, d)
 
     def flow(self, p):
-        """The hair's direction at surface point p (unit, tangent to the head)."""
+        """The hair's direction at surface point p (unit, tangent to the head): out from a whorl at the crown, the
+        fringe falling onto the forehead, the sides and nape lying down."""
         rel = p - self.O
         n = geom.unit(rel)
-        x, y, _z = rel
-        top = self.O[2] + 0.085
-        crown = np.array([0.012, self.O[1] + 0.05, top + 0.005])
-        part_x = 0.030 - 0.018 * geom.smoothstep(-0.02, 0.05, y)  # the part drifts toward the middle at the back
-        side = (x - part_x) / 0.006
-        right = np.array([-1.0, -0.42, -0.08])
-        left = np.array([1.0, 0.12, -0.25])
-        d_top = right + (left - right) * (1.0 / (1.0 + math.exp(-side)))
-        fringe = geom.smoothstep(-0.035, -0.075, y)
-        d_top = d_top + fringe * np.array([-0.3, -0.5, -1.25])
-        d_back = geom.unit(p - crown)
-        swirl = np.cross(n, d_back)
-        d_back = d_back + 0.35 * swirl
-        d_side = np.array([0.0, 0.25, -1.0])
-        w_back = geom.smoothstep(crown[1] - 0.02, crown[1] + 0.03, self.O[1] + y)
-        w_side = geom.smoothstep(top - 0.045, top - 0.085, p[2])
-        w_top = max(0.0, 1.0 - w_back - w_side)
-        d = w_top * geom.unit(d_top) + w_back * geom.unit(d_back) + w_side * d_side
+        crown = self.O + np.array([0.004, 0.038, 0.088])
+        d = geom.unit(p - crown)
+        d = d + 0.25 * np.cross(n, d) * geom.smoothstep(0.05, 0.0, np.linalg.norm(p - crown))  # the whorl
+        front = geom.smoothstep(-0.03, -0.07, rel[1])
+        d = d + front * np.array([0.0, -0.15, -1.0])
+        d = d + geom.smoothstep(0.04, 0.0, rel[2]) * np.array([0.0, 0.0, -0.6])  # the sides and nape lie down
         d = d - n * np.dot(d, n)
         return geom.unit(d)
 
@@ -137,14 +125,11 @@ class Hair:
                 root = self.scalp(self.O + self.direction(t_n * rim, phi))
                 front = max(0.0, math.cos(phi))
                 fringe = geom.smoothstep(0.3, 0.85, front) * geom.smoothstep(0.55, 0.75, t_n)
-                length = (0.028 + 0.018 * geom.smoothstep(0.25, 0.9, front) + 0.008 * (1.0 - t_n)) * \
-                    (1.0 + 0.3 * fringe) * rng.uniform(0.85, 1.15)
-                w0 = 0.0095 * rng.uniform(0.85, 1.15)
-                th0 = 0.0042 * rng.uniform(0.85, 1.15)
-                crown = 1.0 - t_n  # locks rooted high stand up more at their tips (tousled)
-                lift = (rng.uniform(0.003, 0.007) + 0.004 * crown) if rng.uniform() < 0.3 + 0.25 * crown else \
-                    rng.uniform(0.0, 0.0015)
-                lift += 0.0025 * fringe  # the fringe's tips stand off his forehead
+                length = (0.034 + 0.012 * geom.smoothstep(0.25, 0.9, front) + 0.006 * (1.0 - t_n)) * \
+                    (1.0 + 0.2 * fringe) * rng.uniform(0.9, 1.1)
+                w0 = 0.0115 * rng.uniform(0.9, 1.1)
+                th0 = 0.0040 * rng.uniform(0.9, 1.1)
+                lift = rng.uniform(0.0, 0.0008) + 0.0012 * fringe  # neat and smooth; the fringe just off the brow
                 steps = max(5, int(length / 0.004))
                 pts, p = [root], root
                 for _ in range(steps):

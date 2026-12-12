@@ -68,16 +68,16 @@ WAIST_UP = 0.25  # MakeHuman's waist landmark, from the pelvis joint up to spine
 
 # Three muted colourways for the owner to pick (§4), in sRGB. Skin, hair, boots and gear are shared.
 COLOURWAYS = {
-    'teal': {'name': 'Washed teal-grey and charcoal', 'top': '#5d6d6a', 'trousers': '#2f3234', 'patch': '#3a3d3f'},
+    'teal': {'name': 'Washed teal-grey and black', 'top': '#5d6d6a', 'trousers': '#1f2022', 'patch': '#2a2c2e'},
     'olive': {'name': 'Faded olive and slate', 'top': '#68684f', 'trousers': '#3b434a', 'patch': '#465058'},
     'blue': {'name': 'Dusty blue and brown-black', 'top': '#56667a', 'trousers': '#2e2925', 'patch': '#3a332e'},
 }
 SHARED = {
-    'skin': '#e2c2ad', 'skin_shadow': '#c99c86', 'hair': '#151311',
-    'boot': '#2c2826', 'sole': '#1b1a19', 'metal': '#8d9194', 'receiver': '#34383b', 'antenna': '#202224',
+    'skin': '#e6d4c6', 'skin_shadow': '#cfb2a2', 'hair': '#141312', 'sock': '#1a1a1b',
+    'boot': '#19191a', 'sole': '#2e2e2f', 'metal': '#8d9194', 'receiver': '#34383b', 'antenna': '#202224',
     'orrin': '#4ff0d8', 'mud': '#4a3d31',
 }
-ROUGH = {'top': 0.86, 'trousers': 0.88, 'patch': 0.92, 'boot': 0.74, 'sole': 0.9, 'skin': 0.55, 'hair': 0.62,
+ROUGH = {'top': 0.86, 'trousers': 0.88, 'patch': 0.92, 'boot': 0.6, 'sole': 0.9, 'sock': 0.95, 'skin': 0.55, 'hair': 0.62,
          'metal': 0.42, 'receiver': 0.6, 'antenna': 0.5}
 
 TEXTURE = 1024

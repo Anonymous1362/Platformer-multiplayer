@@ -226,20 +226,23 @@ def compose(t, kes, colourway):
     albedo[bands] = b
     rough[bands] = C.ROUGH['top'] + 0.04
 
-    # the trousers' gathered ankle cuffs: knit, the trousers' colour, a little muddy
-    ank = t.where('ankle_cuff')
-    ac = trousers * 0.92 * (1.0 + 0.05 * dye[ank] + 0.03 * pill[ank])[:, None]
-    ac = ac * (1.0 + 0.10 * np.clip(curv[ank], 0, 1) - 0.14 * np.clip(-curv[ank], 0, 1))[:, None]
-    albedo[ank] = _mix(ac, S['mud'], np.clip(0.18 + 0.15 * grit[ank], 0, 1))
-    rough[ank] = C.ROUGH['trousers'] + 0.03
+    # the trousers' turn-ups (the trousers' colour, a little dusty) and the socks (black knit)
+    tu = t.where('turnup')
+    tc = trousers * (1.0 + 0.05 * dye[tu] + 0.03 * pill[tu])[:, None]
+    tc = tc * (1.0 + 0.12 * np.clip(curv[tu], 0, 1) - 0.14 * np.clip(-curv[tu], 0, 1))[:, None]
+    albedo[tu] = _mix(tc, _desat(tc * 1.4, 0.5), 0.12 * smoothstep(-0.2, 0.6, grit[tu]))
+    rough[tu] = C.ROUGH['trousers']
+    sk = t.where('sock')
+    albedo[sk] = S['sock'] * (1.0 + 0.06 * pill[sk] + 0.04 * dye[sk])[:, None]
+    rough[sk] = C.ROUGH['sock']
 
-    # boots and soles: soft leather-like pods, muddy at the welt, scuffed toes
+    # shoes and soles: small black shoes, a little dusty at the welt, scuffed toes
     boot = t.where('boot')
     bz = pos[boot, 2]
     bc = S['boot'] * (1.0 + 0.06 * dye[boot] + 0.04 * pill[boot])[:, None]
     bc = bc * (1.0 + 0.30 * np.clip(curv[boot], 0, 1) - 0.18 * np.clip(-curv[boot], 0, 1))[:, None]
-    bmud = smoothstep(0.055, 0.008, bz) * (0.45 + 0.35 * grit[boot])
-    bc = _mix(bc, S['mud'], np.clip(bmud, 0.0, 0.75))
+    bmud = smoothstep(0.03, 0.008, bz) * (0.25 + 0.25 * grit[boot])
+    bc = _mix(bc, S['mud'], np.clip(bmud, 0.0, 0.4))
     albedo[boot] = bc
     rough[boot] = C.ROUGH['boot'] + 0.12 * bmud - 0.05 * np.clip(curv[boot], 0, 1)
     sole = t.where('sole')

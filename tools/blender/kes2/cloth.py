@@ -14,12 +14,12 @@ import numpy as np
 
 from . import figure as F, geom
 
-SIM_FACES = {'top': 9000, 'trousers': 7000}  # the cloth's own resolution (QuadriFlow quads): about 6 mm
-INSET = {'top': 0.011, 'trousers': 0.012}  # the body inside: this far in from the garment's smooth shape
-EXTRA = {'upper_arm': 0.06, 'forearm': 0.26, 'waist': 0.06, 'thigh': 0.07, 'shin': 0.26}  # extra length, a fraction
+SIM_FACES = {'top': 9000, 'trousers': 6000}  # the cloth's own resolution (QuadriFlow quads): about 6 mm
+INSET = {'top': 0.011, 'trousers': 0.010}  # the body inside: this far in from the garment's smooth shape
+EXTRA = {'upper_arm': 0.06, 'forearm': 0.26, 'waist': 0.06, 'thigh': 0.05, 'shin': 0.12}  # extra length, a fraction
 CHEST_Z = 0.86  # the top lengthens below this
 FIT_FRAMES, SIM_FRAMES = 20, 60
-SETTINGS = {'top': {'bending': 2.5}, 'trousers': {'bending': 2.5}}
+SETTINGS = {'top': {'bending': 2.5}, 'trousers': {'bending': 3.0}}
 
 
 def _segment(p, a, b):
@@ -68,8 +68,8 @@ def stretch_and_pins(kind, fig, T):
     disp = np.zeros_like(T)
     for s, sx in (('L', 1.0), ('R', -1.0)):
         K = fig.J[f'knee_{s}']
-        hip = np.array([sx * 0.071, 0.002, 0.650])
-        bottom = np.array([sx * 0.142, -0.013, F.ANKLE_CUT])
+        hip = np.array([sx * 0.075, 0.002, 0.640])
+        bottom, _axis = F.leg_axis(fig, s)
         at, ash = geom.unit(K - hip), geom.unit(bottom - K)
         lt, lsh = float(np.linalg.norm(K - hip)), float(np.linalg.norm(bottom - K))
         side = (T[:, 0] > 0.0) if s == 'L' else (T[:, 0] < 0.0)
@@ -97,8 +97,8 @@ def body_inside(kind, fig):
         reach = max(abs(fig.J['hand_L'][0]), abs(fig.J['hand_R'][0])) + 0.06
         field, lo, hi = (lambda p: F.top_field(p, fig) + INSET['top']), (-reach, -0.16, 0.62), (reach, 0.11, 1.11)
     else:
-        field, lo, hi = (lambda p: F.trousers_field(p, fig) + INSET['trousers']), (-0.23, -0.12, 0.085), \
-            (0.23, 0.11, 0.73)
+        field, lo, hi = (lambda p: F.trousers_field(p, fig) + INSET['trousers']), (-0.20, -0.12, 0.08), \
+            (0.20, 0.11, 0.73)
     v, f = geom.surface_nets(field, lo, hi, 0.004)
     return geom.Smoother(len(v), f).run(v, np.ones(len(v)), 4), f
 

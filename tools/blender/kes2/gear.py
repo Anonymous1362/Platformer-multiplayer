@@ -116,7 +116,32 @@ def _tube(points, radii, sides=5):
 
 
 CUFF_R = 0.0286  # the sleeve's radius where the cuff band sits
-ANKLE_CUFF_W, ANKLE_CUFF_T, ANKLE_GAP = 0.022, 0.0035, 0.0009  # the trousers' ankle cuffs: width, thickness, clearance
+TURNUP_W, TURNUP_T, TURNUP_GAP, TURNUP_IN = 0.024, 0.0035, 0.001, 0.004  # turn-ups: width, thickness, gap, inset
+
+
+def _sock(secs, n):
+    """A sock: a closed tube through the ankle's sections (resampled to n around), capped at both ends."""
+    angles = -math.pi + 2 * math.pi * np.arange(n) / n
+    rings = []
+    for sec in secs:
+        r = np.interp(angles, sec.angles, sec.radii, period=2 * math.pi)
+        rings.append([sec.centre + r[i] * (math.cos(a) * sec.u + math.sin(a) * sec.v) for i, a in enumerate(angles)])
+    verts = [p for ring in rings for p in ring] + [secs[0].centre, secs[-1].centre]
+    m = len(rings)
+    faces = []
+    for i in range(m - 1):
+        for j in range(n):
+            j2 = (j + 1) % n
+            faces.append((i * n + j, i * n + j2, (i + 1) * n + j2, (i + 1) * n + j))
+    bottom, top = m * n, m * n + 1
+    faces += [(bottom, (j + 1) % n, j) for j in range(n)]
+    faces += [((m - 1) * n + j, (m - 1) * n + (j + 1) % n, top) for j in range(n)]
+    verts = np.array(verts)
+    f0 = faces[0]
+    nrm = np.cross(verts[f0[1]] - verts[f0[0]], verts[f0[2]] - verts[f0[0]])
+    if np.dot(nrm, verts[f0[0]] - secs[0].centre) < 0:
+        faces = [tuple(reversed(f)) for f in faces]
+    return verts, faces
 CUFF_OPEN = 0.0215  # the cuff's opening, the hand comes out of
 
 
@@ -169,7 +194,7 @@ def _cuff(fig, s, n, steps):
 
 def build(fig, boot_parts, top):
     """The small parts over figure `fig`: the top's collar, cuffs and hem (crisp swept bands), ORRIN's line on the
-    right cuff, the trousers' ankle cuffs over the boots, the steel ring on the collar, the receiver. `top` is the top's game part (the
+    right cuff, the trousers' turn-ups and the socks, the steel ring on the collar, the receiver. `top` is the top's game part (the
     receiver sits on it)."""
     parts = []
     v, f, uv = _collar(fig, 24, 3)
@@ -211,15 +236,26 @@ def build(fig, boot_parts, top):
     hem = Part('hem', v, f, 'hem', uv=uv, hi=(hv, hf))
     hem.band = (hem_c, axis)
     parts.append(hem)
-    # The trousers' gathered ankle cuffs: ribbed bands over the boots' tops (the trousers end inside them).
-    for s, boot in boot_parts.items():
-        prof = lambda steps: geom.rounded_profile(ANKLE_CUFF_W, ANKLE_CUFF_T, steps, inset=-ANKLE_GAP)  # noqa: E731
-        sec = boot.top_section(16).smoothed(1)
-        bv, bf, buv = geom.band(sec, prof(0))
-        hv, hf, _ = geom.band(boot.top_section(72).smoothed(2), prof(4))
-        cuff = Part(f'ankle_cuff_{s}', bv, bf, 'ankle_cuff', uv=buv, hi=(hv, hf))
-        cuff.band = (sec.centre, sec.axis)
-        parts.append(cuff)
+    # The trousers' turn-ups, and the socks between them and the shoes.
+    for s in 'LR':
+        centre, axis = F.leg_axis(fig, s)
+        u, v = geom.frame(axis, np.array([0.0, -1.0, 0.0]))
+        for n_around, steps, key in ((16, 0, 'lo'), (64, 4, 'hi')):
+            ang = -math.pi + 2 * math.pi * np.arange(n_around) / n_around
+            sec = geom.Section(centre, axis, u, v, ang, np.full(n_around, F.LEG_R[2] + TURNUP_GAP))
+            out = geom.band(sec, geom.rounded_profile(TURNUP_W, TURNUP_T, steps, inset=TURNUP_IN))
+            if key == 'lo':
+                tv, tf, tuv = out
+            else:
+                thv, thf, _ = out
+        turnup = Part(f'turnup_{s}', tv, tf, 'turnup', uv=tuv, hi=(thv, thf))
+        turnup.band = (centre, axis)
+        parts.append(turnup)
+        lv, lf = _sock(fig.sock[s], 10)
+        hv, hf = _sock(fig.sock[s], 48)
+        sock = Part(f'sock_{s}', lv, lf, 'sock', hi=(hv, hf))
+        sock.band = (fig.sock[s][0].centre, fig.sock[s][0].axis)
+        parts.append(sock)
     # The steel ring the collar holds: rigid, round, gripping the collar a third of the way up.
     c0, axis, r_out = fig.collar()
     centre = c0 + 0.030 * axis
@@ -273,9 +309,9 @@ def receiver(fig, top):
     return parts
 
 
-def boot_parts(k, Boot, leg):
-    """Builds both boots and their soles around the (lifted) bare feet, their shafts around `leg` (verts, faces:
-    MakeHuman's body, since the trousers now go over the boots); returns {side: boot}, and the parts."""
+def boot_parts(k, Shoe, fig):
+    """Both shoes and their soles around the (lifted) bare feet, their collars around the socks (figure `fig`);
+    returns {side: shoe}, and the parts."""
     from . import boots
     out, parts = {}, []
     V = k.raw
@@ -285,19 +321,16 @@ def boot_parts(k, Boot, leg):
         side = V[:, 0] > 0 if s == 'L' else V[:, 0] < 0
         foot = body & side & (V[:, 2] < k.J[f'ankle_{s}'][2] + 0.01)
         ankle, knee = k.J[f'ankle_{s}'], k.J[f'knee_{s}']
-        t = (C.BOOT_TOP_M - ankle[2]) / (knee[2] - ankle[2])
-        axis_pt = ankle + t * (knee - ankle)
-        lv, lf = leg
-        keep = (lv[:, 0] > 0) if s == 'L' else (lv[:, 0] < 0)
-        sec = geom.section(lv, lf, axis_pt, knee - ankle, np.array([0.0, -1.0, 0.0]), n=32, reach=0.08, keep=keep)
-        boot = Boot(s, V[foot], ankle, knee, C.BOOT_TOP_M, B.SOLE_TOP, float(sec.radii.max()))
-        hv, hf = boot.dense(0.0015)
-        part = Part(f'boot_{s}', hv, hf, 'boot', hi=(hv, hf))
-        part.boot = boot
-        part.remesh = 210  # QuadriFlow's target for the game mesh (in Blender, `assemble`)
+        zs = [sec.centre[2] for sec in fig.sock[s]]
+        rs = [float(np.max(sec.radii)) for sec in fig.sock[s]]
+        shoe = Shoe(s, V[foot], ankle, knee, F.SHOE_TOP, B.SOLE_TOP, float(np.interp(F.SHOE_TOP, zs, rs)))
+        hv, hf = shoe.dense(0.0012)
+        part = Part(f'shoe_{s}', hv, hf, 'boot', hi=(hv, hf))
+        part.boot = shoe
+        part.remesh = 150  # QuadriFlow's target for the game mesh (in Blender, `assemble`)
         parts.append(part)
-        sv, sf = boots.sole(boot, 32)
-        hsv, hsf = boots.sole(boot, 96)
+        sv, sf = boots.sole(shoe, 24)
+        hsv, hsf = boots.sole(shoe, 96)
         parts.append(Part(f'sole_{s}', sv, sf, 'sole', hi=(hsv, hsf)))
-        out[s] = boot
+        out[s] = shoe
     return out, parts

@@ -3,7 +3,7 @@
   "search": "A production plan for a cinematic survival adventure game, read on a phone: a rail of build steps over a foggy ridge, the game's length beside its genre, and tabs for the decisions to answer, the 3D plan, the game design, the roadmap, the handoff and the art bible. Pick answers and copy a reply. Dark charcoal and fog-teal survey-binder styling.",
   "header": {
     "h1": "Huskfall: one journey, about four hours",
-    "lede": "Game Design v4 is approved: one journey of about four hours, in five acts. <b>Kes v2.1, checkpoint A: his new soft clothes, face shapes, ears and hair, in the first tab. Your call before texturing.</b>",
+    "lede": "Game Design v4 is approved. <b>Kes v2.2, checkpoint A: slim legs, turn-ups and small shoes, a plain head, a short crop, mitten hands, in the first tab. Your call before texturing.</b>",
     "bars": {
       "label": "Story length in hours: Limbo 3.5 to 3.9, INSIDE 3.5 to 4, Little Nightmares about 3.5, Little Nightmares II about 5.5, Huskfall v4 3.5 to 4, the old plan 7 to 8",
       "top": 8,
@@ -93,7 +93,7 @@
     },
     {
       "step": "5R2",
-      "label": "Kes v2.1 · your look",
+      "label": "Kes v2.2 · your look",
       "state": "next"
     },
     {
@@ -162,66 +162,62 @@
     {
       "id": "kes",
       "label": "Kes v2.1",
-      "title": "Kes v2.1: checkpoint A, his shapes",
+      "title": "Kes v2.2: checkpoint A again, his shapes",
       "intro": [
-        "Your picks are in: teal, soft brow and cheek shapes, shorter hair, trousers over the boots, and the soft, wrinkled clothing of your reference picture, made for Kes. The top and trousers are now draped by Blender&rsquo;s cloth simulation: each garment starts a little longer where real clothes bunch (the lower sleeves, the waist, the lower legs), its edges are pinned where they belong, and the extra length folds over a soft body inside. He also has small simple ears; the trousers end in gathered cuffs over his boots.",
-        "These are flat-colour renders of the detailed shapes, before texturing. In the game the mesh carries the big folds and the normal map the rest. Say yes or what to change; then checkpoint B: the teal textures, the GLB and the turnaround."
+        "Remade after your notes on v2.1: slim legs that taper to the ankle and stand straight under the hips; the trousers turned up to show black socks going into small black shoes; a plain head with a flatter face and a simple jaw, no brow or cheek shapes, no ears (the hair covers that spot); a plain neck; a short, neat crop instead of the side sweep; simple mitten hands, the fingers only outlined on the back; fewer triangles (about 5,700). The soft draped top stays.",
+        "What I did not do: copy or measure the INSIDE boy model (its proportions, head, jaw or fringe). He is an original slim boy of about ten; the collar and ring, the receiver, ORRIN&rsquo;s line and the teal top keep him ours. These are flat-colour renders of the shapes; textures come at checkpoint B."
       ],
       "reply": {
-        "key": "huskfall-kes-v21a",
+        "key": "huskfall-kes-v22a",
         "title": "Your reply",
         "note": "Kept on this phone only until you copy it.",
-        "lead": "Kes v2.1 checkpoint A:",
-        "notes": "Anything to change (clothes, folds, face, ears, hair, boots)",
+        "lead": "Kes v2.2 checkpoint A:",
+        "notes": "Anything to change (legs, shoes, socks, head, hair, hands)",
         "questions": [
           {
-            "q": "The clothes and their folds",
+            "q": "Body and legs",
             "options": [
               {
                 "label": "Good",
-                "say": "clothes ok"
+                "say": "body ok"
               },
               {
-                "label": "More folds, looser",
-                "say": "more folds"
+                "label": "Slimmer still",
+                "say": "slimmer"
               },
               {
-                "label": "Fewer folds, neater",
-                "say": "fewer folds"
+                "label": "A little fuller",
+                "say": "fuller"
               }
             ]
           },
           {
-            "q": "The face shapes and ears",
+            "q": "Head and hair",
             "options": [
               {
                 "label": "Good",
-                "say": "face ok"
+                "say": "head ok"
               },
               {
-                "label": "Bigger ears",
-                "say": "bigger ears"
+                "label": "Change the hair (say how in the notes)",
+                "say": "change hair"
               },
               {
-                "label": "Smaller ears",
-                "say": "smaller ears"
+                "label": "Change the head (say how in the notes)",
+                "say": "change head"
               }
             ]
           },
           {
-            "q": "The hair",
+            "q": "Hands, socks and shoes",
             "options": [
               {
                 "label": "Good",
-                "say": "hair ok"
+                "say": "hands and shoes ok"
               },
               {
-                "label": "Even shorter",
-                "say": "shorter"
-              },
-              {
-                "label": "A bit longer again",
-                "say": "longer"
+                "label": "Change (say what in the notes)",
+                "say": "change hands or shoes"
               }
             ]
           },
@@ -242,25 +238,25 @@
       },
       "figures": [
         {
-          "src": "kes-v21-turn.jpg",
+          "src": "kes-v22-turn.jpg",
           "w": 1520,
           "h": 516,
-          "alt": "Kes v2.1 in flat colours from the front, three-quarter, side and back: a soft draped top with folds, loose trousers gathered into cuffs over his boots",
-          "caption": "His shapes: the draped top and trousers, the short hair."
+          "alt": "Kes v2.2 in flat colours from the front, three-quarter, side and back: slim legs, turned-up black trousers, small black shoes, a soft teal top, short black hair",
+          "caption": "His shapes: slim straight legs, turn-ups, small shoes, the draped top, a short crop."
         },
         {
-          "src": "kes-v21-head.jpg",
+          "src": "kes-v22-head.jpg",
           "w": 1260,
           "h": 420,
-          "alt": "Kes v2.1's head from the front, side and back: soft brow and cheek shapes, small ears, short tousled hair",
-          "caption": "His head: soft brow and cheek shapes, small ears, shorter hair."
+          "alt": "Kes v2.2's head from the front, side and back: a plain face with a simple jaw, short black hair, no ears",
+          "caption": "His head: a plain face with a simple jaw, a short crop, no ears."
         },
         {
-          "src": "kes-v21-cloth.jpg",
+          "src": "kes-v22-detail.jpg",
           "w": 1000,
           "h": 500,
-          "alt": "Close views of a sleeve bunching above its cuff and the trouser legs gathering into cuffs over the boots",
-          "caption": "The cloth up close: the sleeve bunching above the cuff, the legs gathering over the boots."
+          "alt": "Close views of the turned-up trousers over black socks and small black shoes, and a mitten hand with a thumb",
+          "caption": "Turn-ups, socks and small shoes; a mitten hand (the fingers are outlined in the normal map)."
         }
       ],
       "md": [
