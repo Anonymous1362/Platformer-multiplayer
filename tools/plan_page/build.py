@@ -236,19 +236,21 @@ def acts(strip):
 
 
 def reply(r):
-    out = ['<form class="reply" id="reply" data-key="%s"><h3>%s</h3><p class="note">%s</p>' % (esc(r["key"]), esc(r["title"]), esc(r["note"]))]
+    """A reply form (several can share a page: everything in it is scoped to the form)."""
+    key = esc(r["key"])
+    out = ['<form class="reply" data-key="%s"><h3>%s</h3><p class="note">%s</p>' % (key, esc(r["title"]), esc(r["note"]))]
     for n, q in enumerate(r["questions"], 1):
         out.append('<fieldset class="q"><legend><b>%d</b> %s</legend>' % (n, esc(q["q"])))
         for k, opt in enumerate(q["options"]):
             out.append(
-                '<label><input type="radio" name="q%d" value="%s"%s> %s</label>'
-                % (n, esc(opt["say"]), " checked" if k == 0 else "", esc(opt["label"]))
+                '<label><input type="radio" name="%s-q%d" value="%s"%s> %s</label>'
+                % (key, n, esc(opt["say"]), " checked" if k == 0 else "", esc(opt["label"]))
             )
         out.append("</fieldset>")
     out.append(
-        '<label class="lab" for="notes">%s</label><textarea id="notes" rows="3"></textarea>'
-        '<div class="row"><button type="button" id="copy">Copy my reply</button><span id="cmsg" class="note" role="status"></span></div>'
-        '<pre id="msg" data-lead="%s"></pre></form>' % (esc(r["notes"]), esc(r["lead"]))
+        '<label class="lab" for="%s-notes">%s</label><textarea class="notes" id="%s-notes" rows="3"></textarea>'
+        '<div class="row"><button type="button" class="copy">Copy my reply</button><span class="note cmsg" role="status"></span></div>'
+        '<pre class="msg" data-lead="%s"></pre></form>' % (key, esc(r["notes"]), key, esc(r["lead"]))
     )
     return "".join(out)
 

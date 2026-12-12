@@ -121,10 +121,13 @@ INSIDE's official height for the boy isn't published, so we set our own.
   - Slim limbs that taper (thigh to knee to ankle, upper arm to forearm to wrist).
   - Small hands: four fingers moving together, a separate thumb, a curl for grips.
   - Small feet.
-- **Face (owner's pick a):**
-  - A quiet sculpted face: brow, nose bridge, cheek planes, the eyes in soft shadow.
-  - No painted eyes and no mouth line. Different from a blank face, and readable at phone size.
-- **Hair:** black, soft and tousled with a side part; its own shape, not a bowl cut.
+- **Face (the owner, 2026-12-12, replacing pick a):** a smooth face with no features (no eyes, nose, mouth or ears):
+  an egg-shaped head, taller than wide, a small chin, tipped back a little. The first Kes v2 had MakeHuman's real face
+  and anatomy; the owner found the face uncanny and the build "toned".
+- **Build (the owner, 2026-12-12):** slim and soft, no muscle showing: his body is sculpted as smooth shapes, and his
+  clothes have room in them.
+- **Hair:** black, soft and tousled with a side part; its own shape, not a bowl cut: about fifty broad soft locks
+  swept from the part toward his right, a fringe over his right brow, a few tips lifted.
 - **Outfit (keeps the story, GAME_DESIGN §3.0):**
   - The suit's thin base liner: a long-sleeved top with a soft high collar holding the neck ring, the receiver clipped
     at the chest, ORRIN's thin teal line on the right cuff.
@@ -135,13 +138,16 @@ INSIDE's official height for the boy isn't published, so we set our own.
 - **Colours:** three muted options for the owner to pick at step 5R2 (washed teal-grey and charcoal, faded olive and
   slate, dusty blue and brown-black).
 - **Mesh:** 4–8k triangles of clean topology with loops at the joints, one 1024² texture set (colour, roughness and
-  occlusion; a subtle normal map only if the phone-size look needs it), KTX2. The silhouette and clean bends matter
-  more than the count.
-- **How:**
-  - Anatomy from a MakeHuman child base (MPFB2 for Blender; its core assets are CC0).
-  - Reshaped and retopologised by script, the clothes modelled over it, the folds sculpted.
+  occlusion, and a normal map for the folds, seams and hair), KTX2 from Step 5R4 (WebP until its encoder comes). The
+  silhouette and clean bends matter more than the count.
+- **How (as built, `tools/blender/kes2/`):**
+  - The skeleton, joints and weights from a MakeHuman child base (MPFB2's data, CC0), reshaped by its targets.
+  - His body as smooth signed-distance shapes around that skeleton (head, top, trousers), meshed and retopologised by
+    script (QuadriFlow); MakeHuman's hands; the collar, cuffs, hem, boots, ring, receiver and hair modelled by script.
+  - Folds, seams, knee patches, ribbing and hair strands sculpted on dense twins and baked (Cycles) into the normal
+    and occlusion maps; the colourways painted from the bakes.
   - The credit goes in `docs/CREDITS.md`.
-- **Rig (about 45 bones):**
+- **Rig (35 bones; the list below counts 35, not "about 45"):**
   - root, pelvis, 3 spine bones, neck, head;
   - per side: clavicle, upper arm, forearm with a twist bone, hand, a 2-bone thumb, a 2-bone finger group; thigh with
     a twist bone, shin, foot, toe.

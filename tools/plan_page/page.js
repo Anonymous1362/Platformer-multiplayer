@@ -16,11 +16,10 @@
   });
   show();
 
-  const form = document.getElementById('reply');
-  if (form) {
+  for (const form of document.querySelectorAll('form.reply')) {
     const key = form.dataset.key;
-    const msg = document.getElementById('msg');
-    const notes = document.getElementById('notes');
+    const msg = form.querySelector('.msg');
+    const notes = form.querySelector('.notes');
     const qs = [...form.querySelectorAll('fieldset.q')];
     const compose = () => {
       const picks = qs.map((q, n) => n + 1 + ' ' + (q.querySelector('input:checked')?.value || '?'));
@@ -57,8 +56,8 @@
       save();
     });
     compose();
-    document.getElementById('copy').addEventListener('click', async () => {
-      const m = document.getElementById('cmsg');
+    form.querySelector('.copy').addEventListener('click', async () => {
+      const m = form.querySelector('.cmsg');
       try {
         await navigator.clipboard.writeText(msg.textContent);
         m.textContent = 'Copied. Paste it into the chat.';

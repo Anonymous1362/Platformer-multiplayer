@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "file": "char_kes_v2.glb",
+  "heightM": 1.32,
+  "unitsPerMetre": 79,
+  "triangles": 7400,
+  "vertices": 4000,
+  "texture": 1024,
+  "influences": 4,
+  "bones": ["root"],
+  "materials": ["kes2", "kes2_orrin"],
+  "colourways": [
+    { "id": "teal", "name": "Washed teal-grey and charcoal", "top": "#5d6d6a", "trousers": "#2f3234", "albedo": null }
+  ],
+  "defaultColourway": "teal",
+  "partsTriangles": { "head": 1 },
+  "scaleApplied": 1,
+  "glbBytes": 1
+}

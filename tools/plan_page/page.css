@@ -432,7 +432,7 @@ button:focus-visible {
   outline: 2px solid var(--ok);
   outline-offset: 2px;
 }
-#msg {
+.reply .msg {
   white-space: pre-wrap;
   font-size: 15px;
   margin: 0;

@@ -104,6 +104,8 @@ export interface PanelActions {
   readonly setQuality: (q: Quality3D) => void;
   readonly bench: (seconds: number) => void;
   readonly to2d: () => void;
+  /** Opens Kes v2's turnaround (step 5R2). */
+  readonly toKes: () => void;
   readonly report: () => string;
 }
 
@@ -211,6 +213,7 @@ export class PerfPanel {
         void this.copy(actions.report());
       }),
       button('2D game', 'perf3d-2d', actions.to2d),
+      button('Kes v2', 'perf3d-kes', actions.toKes),
     );
     this.panel.append(this.body, tiers, runs, this.status);
     parent.append(this.chip, this.panel);

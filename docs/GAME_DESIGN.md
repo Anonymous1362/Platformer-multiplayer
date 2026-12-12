@@ -158,10 +158,10 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 - **His face** is simple but present (eyes and brows read in close world-moment shots), never a blank mask.
 - **Not borrowed:** no single bright garment (such as a red shirt or a yellow raincoat), no hood, no glowing eyes.
 - His size is a mechanic: he fits crawlspaces, vents, lockers and the gaps under beds and machines that adults and big creatures can't; heavy things are heavy for him (strain).
-- **In the simulation nothing changes:** Kes keeps his 104 u collider and every Step 4 number. The world is drawn at a child's scale instead: 1 m = 74 u (Kes ≈ 1.4 m), so adult-made things (doors, railings, crates, machines) are drawn about 1.3× bigger than before and the world feels big around him.
+- **In the simulation nothing changes:** Kes keeps his collider (40 × 88 u) and every Step 4 number; he is drawn 104 u tall. The world is drawn at a child's scale instead: 1 m = 79 u (Kes 1.32 m; `docs/RENDER_3D_PLAN.md` §4), so adult-made things (doors, railings, crates, machines) are drawn about 1.3× bigger than before and the world feels big around him.
 - **The rig (Step 5):** one boy rig. The helmet and the outer shell are separate meshes on the same armature, shown only in the pod, so the opening needs no second rig.
 
-### 3.1 Moves (replaces spec §4.1; tile = 64 u, Kes is 104 u tall, 1 m = 74 u)
+### 3.1 Moves (replaces spec §4.1; tile = 64 u, Kes is 104 u tall, 1 m = 79 u)
 
 | Move | How | Numbers (baseline) | Notes |
 | --- | --- | --- | --- |
