@@ -1,6 +1,6 @@
-# Huskfall Art Bible (v2.3 · look B, grounded)
+# Huskfall Art Bible (v2.4 · look B, grounded)
 
-**Status: v2.1** (owner, 2026-12-05; GAME_DESIGN v3.1 §14.4): v2's grounded turn (look B made colder, rustier and more industrial, with no neon or lasers, and Kes as a boy), plus v2.1: Kes sheds the suit in the first two minutes, and the creatures follow the v3.1 menu; plus v2.2 (GAME_DESIGN v3.2): the five picked creatures and one key light per room (§3). Look B was locked by the owner on 2026-11-28 (style test). It replaces spec §9.1 (art bible) and §9.2 (palette tokens) by an ADR in docs/DECISIONS.md. Spec §9.3–§9.9 still apply, with the changes in §10 below.
+**Status: v2.1** (owner, 2026-12-05; GAME_DESIGN v3.1 §14.4): v2's grounded turn (look B made colder, rustier and more industrial, with no neon or lasers, and Kes as a boy), plus v2.1: Kes sheds the suit in the first two minutes, and the creatures follow the v3.1 menu; plus v2.2 (GAME_DESIGN v3.2): the five picked creatures and one key light per room (§3). Look B was locked by the owner on 2026-11-28 (style test). It replaces spec §9.1 (art bible) and §9.2 (palette tokens) by an ADR in docs/DECISIONS.md. Spec §9.3–§9.9 still apply, with the changes in §10 below. v2.3 put v2 into the style tokens (Step 4d); **v2.4** (2026-12-12, proposed with GAME_DESIGN v4) adds the detail standard (§10b).
 
 **Target frame:** `docs/art/look-lock/look-B-v2.png`. Every asset is checked against it. The board next to it shows the colour keys and models.
 
@@ -137,12 +137,14 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
   - Cycles play at 24–30 fps. The game moves sprites between simulation ticks at the display rate (60/90/120 Hz), so motion stays smooth.
   - Procedural layers on top: squash and stretch, lean, recoil, visor aim. PartRig (spec §9.4) comes later.
 - **Crawler:** walk 12, alert 6, telegraph 6 (at least 300 ms), charge 8, hurt 4, death 12.
-- **Star Shard:**
+- **Star Shard** (cut in GAME_DESIGN v4: the shelters replace it, §9.3 there):
   - A 24-frame 3D spin at 12 fps (one turn every 2 s), bobbing ±3 u, with a soft glow pulse.
   - On pickup: a small burst, then a light streak flies to the HUD counter (0.45 s ease-in) and the counter pops.
   - The pickup sound rises in pitch through a chain.
 
 ## 10. Technical rules (engine-faithful)
+
+These are the 2D renderer's rules until Step 5R4 removes it; the 3D rules are `docs/RENDER_3D_PLAN.md` §3 and §6 and §10b below.
 
 - **Scale:** Kes is 104 u tall; since v2 he is a boy of about 1.4 m, so sets are built at 1 m = 74 u (v1 was 1.8 m = 104 u). 1080p shows 1080 u. Sprites render at 2× density, and the play plane is supersampled ×2.
 - **Engine-faithful lookdev:** a lookdev frame may only use what the game draws:
@@ -168,6 +170,65 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 - **Scenes are real 2.5D sets** (owner, 2026-12-04, spec §0.9): each level's play plane is modelled, lit and rendered in Blender as set art (`tools/blender/kepler_slice.py`: one layout writes the collision, the dressing and the art), with crystals, occluders and the depth layers drawn by the engine. Tile rock (`kepler_b.py`) stays for test maps and as the fallback when a set chunk fails to load.
 - **CC0 props and textures** (Poly Haven, ambientCG, Kenney) may come later, a batch at a time with the owner's OK (owner, 2026-12-04; ROADMAP "Outside sites"). They are restyled to look B and logged in `LICENSES.csv` like any pack.
 
+## 10b. The detail standard (v2.4, proposed with GAME_DESIGN v4; every 3D set from Step 5R5 on)
+
+What "premium" means up close. GAME_DESIGN §15 is the room-by-room bar; this is how the art meets it.
+
+**Three layers, in this order** (Playdead: "subtract until only the essence remains"):
+
+1. **Shape**, read at phone size in grayscale: the walk line, the threat and the way on. Big forms only: the floor's
+   line, the wall, the one hero prop, the key light (§3).
+2. **Material**, seen 1–2 m away: one material from §5 on every surface, worn where hands and feet go and where
+   water runs.
+3. **Detail**, where the camera passes close: bolts, cracks, cables, drips, worn-off labels, handholds at a child's
+   scale. It goes where Kes's hands and feet are and where the story points; the rest stays quiet ("subtle texture,
+   not high contrast clutter").
+
+**Floors** (where the eye spends most of the game):
+
+- Each walkable surface is a material with its own footsteps, prints and wetness: rock, wet rock, mud, grate,
+  concrete, crystal, ice, shallow water, rubble.
+- No visible tiling: a large break-up mask (2–4 m), a fine detail normal, and decals (cracks, drains, oil, frost,
+  drag marks).
+- Edges tell the story: worn, chipped and lighter where people walked; broad, flat puddles in the low spots (§4); grit
+  gathered in corners.
+- Nothing floats and nothing gaps: props sit in the floor with a contact shadow and a little dirt banked at their feet.
+
+**Backgrounds:**
+
+- Real 3D depth in 3–5 fog bands; painted cards only past the last band and for the sky.
+- One far landmark per act, seen from most rooms (the spire's light, the *Lantern*'s torn hull, the titan's ridge),
+  so the player always knows where the journey goes.
+- One slow thing moving far off in every room (drifting fog, a turbine, a beacon, rain sheets, steam).
+- The background is lighter and lower in contrast than the play plane; the foreground darker (§6).
+
+**Small details:**
+
+- Every prop has a reason: what it was for, who left it, why it is here. One story prop per room (GAME_DESIGN §14.3).
+- Adult-made things at a child's scale: a door handle at Kes's head, steps knee-high to him. The world says he is
+  small.
+- Life at the edges (§8), never on walkable tops.
+- No kitbash soup: a room uses its kit, its hero prop and a few signature props; nothing repeats within a screen.
+
+**Kes and the creatures up close:**
+
+- Hands and feet meet what they touch (IK); folds live in the normal maps; hair and clothes darken when wet; frost on
+  the cuff in the cold; mud on the boots after mud.
+- Creatures carry their history: metal worn where it rubs, stains where they feed, old repairs.
+
+**Texel density and budgets (3D):**
+
+- About 256 px a metre on the play plane, 512 on hero props the camera comes close to (the hatch plate, the shelters'
+  drawings), 128 in the mid ground, less beyond. Kes: one 1024² set (RENDER_3D_PLAN §4).
+- Big surfaces use tiling materials and trim sheets with masks; unique bakes only for hero props. KTX2 with mipmaps,
+  within spec §18.4's memory budget (Low 160 MB).
+- Light baked per set, one key light per room (§3); every effect within the cost per pixel of RENDER_3D_PLAN §3,
+  measured on the Low reference phone (`docs/DEVICES.md`).
+
+**The check, every room, before it is called done:** a grayscale thumbnail; a still at phone size; a close still at
+Kes's height; a walk with the camera at its closest; the frame time on the Low reference phone; GAME_DESIGN §15's
+twelve points.
+
 ## 11. Never
 
 - Neon magenta or cyan palettes, or flat neon anywhere.
@@ -187,6 +248,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 ## 12. Change log
 
+- **v2.4 (2026-12-12, proposed with GAME_DESIGN v4):** the detail standard (§10b): three layers (shape, material, detail), floors, backgrounds, small details, Kes and the creatures up close, texel density and budgets for 3D, and the check for every room. The Star Shard's look is cut with the shards (§9).
 - **v2.3 (2026-12-06, Step 4d part 2):** v2 in the style tokens: a paler, dimmer Heartstar (glow, key light, rim, shafts and motes paler; glow strength 0.9), crystals paler and less saturated, a colder grade (saturation 0.74, cooler gain and lift), a colder cast on the play plane (`dark.cold`), a darker foreground; new tokens for beacons and floodlights. The Kepler slice is re-baked at the picked camera (1.3×, at 1.3 px per u): the floating island is a rock spur out of the chasm fog, the catwalk stands on a rusted steel trestle, the pylons and the catwalk's rail are at a child's scale, the rock has wet seeps and a few broad, flat puddles beside dry stone and darker grime (`mats.rock_fractured` `wet`, `grime`), and rusted amber beacons blink out of step (`BeaconField`) on lamps of dim amber glass. The backdrop's five floating islands are gone (grounded sets, §6). The gym's tile kit and the backdrop are re-baked with the same tokens.
 - **v2.2 (2026-12-05 late evening, Step 4b, owner's picks):** the working title is Huskfall; the five creatures are picked (the Stilt, Glassbloom, the Sampler, the Moored, the Winch); one key light per room, mostly cold neutral frames with small colour accents (§3).
 - **v2.1 (2026-12-05 evening, Step 4b patch, owner):** Kes sheds the helmet and outer shell in the first two minutes; for the rest of the game he is bare-headed in the suit's liner, with the neck ring, the receiver and ORRIN's line on the wrist cuff; the silhouette rule follows. Creatures follow the GAME_DESIGN v3.1 menu (the Follower, the Hands, the Nannies and the Father are cut).
