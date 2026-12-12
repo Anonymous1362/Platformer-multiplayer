@@ -162,13 +162,13 @@
     {
       "id": "kes",
       "label": "Kes v2.1",
-      "title": "Kes v2.2: checkpoint A again, his shapes",
+      "title": "Kes v2.2: checkpoint A, rebuilt as clean low-poly",
       "intro": [
-        "Remade after your notes on v2.1: slim legs that taper to the ankle and stand straight under the hips; the trousers turned up to show black socks going into small black shoes; a plain head with a flatter face and a simple jaw, no brow or cheek shapes, no ears (the hair covers that spot); a plain neck; a short, neat crop instead of the side sweep; simple mitten hands, the fingers only outlined on the back; fewer triangles (about 5,700). The soft draped top stays.",
-        "What I did not do: copy or measure the INSIDE boy model (its proportions, head, jaw or fringe). He is an original slim boy of about ten; the collar and ring, the receiver, ORRIN&rsquo;s line and the teal top keep him ours. These are flat-colour renders of the shapes; textures come at checkpoint B."
+        "Rebuilt from your brief by direct polygonal modelling: every part is clean edge loops on his own skeleton, with no voxel remeshing, no blobby sculpt and no MakeHuman. Slim youth silhouette with soft sloped shoulders just inside his hips; arms about 40 degrees down, fingertips at mid-thigh when lowered; a straight, relaxed stance; round legs (10-sided loops) tapering to slim ankles; clean trouser hems with a band of dark sock above sleek slip-on shoes that hug the heel; a smooth oval head with a gentle curve at the back and a slender neck, no ears; a faceted hair cap with triangular bangs, sideburns and a tapered nape; crisp mitten hands with an angled thumb.",
+        "About 1,360 vertices for the body, head, hair, hands and shoes (3,800 triangles with the collar, ring, cuffs, hem and receiver). These are flat-colour renders of the game mesh itself; the soft folds, seams and textures come at checkpoint B."
       ],
       "reply": {
-        "key": "huskfall-kes-v22a",
+        "key": "huskfall-kes-v22b",
         "title": "Your reply",
         "note": "Kept on this phone only until you copy it.",
         "lead": "Kes v2.2 checkpoint A:",
@@ -241,22 +241,22 @@
           "src": "kes-v22-turn.jpg",
           "w": 1520,
           "h": 516,
-          "alt": "Kes v2.2 in flat colours from the front, three-quarter, side and back: slim legs, turned-up black trousers, small black shoes, a soft teal top, short black hair",
-          "caption": "His shapes: slim straight legs, turn-ups, small shoes, the draped top, a short crop."
+          "alt": "Kes v2.2 rebuilt as clean low-poly in flat colours from four sides: slim, sloped shoulders, relaxed A-pose, straight slim trousers, dark socks, sleek shoes, faceted black hair",
+          "caption": "The clean low-poly Kes: front, three-quarter, side, back."
         },
         {
           "src": "kes-v22-head.jpg",
           "w": 1260,
           "h": 420,
           "alt": "Kes v2.2's head from the front, side and back: a plain face with a simple jaw, short black hair, no ears",
-          "caption": "His head: a plain face with a simple jaw, a short crop, no ears."
+          "caption": "His head: a smooth oval, a slender neck into the collar, a faceted cap with triangular bangs and a tapered nape."
         },
         {
           "src": "kes-v22-detail.jpg",
-          "w": 1000,
-          "h": 500,
-          "alt": "Close views of the turned-up trousers over black socks and small black shoes, and a mitten hand with a thumb",
-          "caption": "Turn-ups, socks and small shoes; a mitten hand (the fingers are outlined in the normal map)."
+          "w": 1200,
+          "h": 400,
+          "alt": "Close views: the trouser hems, dark socks and slip-on shoes from the front and back, and a mitten hand",
+          "caption": "Hems over the sock band and slip-ons (front and back), and a mitten hand with its thumb."
         }
       ],
       "md": [
