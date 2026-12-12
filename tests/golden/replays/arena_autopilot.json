@@ -7,7 +7,7 @@
     "difficulty": "normal",
     "playerCount": 1,
     "levelId": "test_arena",
-    "levelHash": "8a82adf8"
+    "levelHash": "cd7d4151"
   },
   "ticks": 3240,
   "inputs": [
@@ -49,6 +49,6 @@
       [266, 127, 0, 0, 0]
     ]
   ],
-  "checkpoints": ["160e9122", "4009cf89", "d1002502", "2d140f74", "e1b72398", "0a36e450", "85b2fc0e", "10b3f5b1", "1ca1e582", "c92ba83d", "13d98d92", "67383449", "c2698249", "c1a91eb5", "65ebd459", "cb2f39aa", "ea41d10f", "94d58125", "9aeff6b3", "98de9f15", "bbb974c0", "19e63239", "f700d3a1", "d648f2e9", "9b32c141", "ab8e8899", "0f886143", "e516db02", "16003c98", "cc7d9194", "8d4c0776", "c18fa436", "e2126022", "b027121d", "54f91537", "1ea00dc8", "2c6b6406", "d34bb95c", "0857e9f9", "25df8510", "4bb2858b", "d93916b5", "50108f9a", "8f53ce91", "7af19df2", "7e0cef03", "dcf47f89", "4add887b", "cbbd987c", "e2d43b1e", "28f0a1cb", "ef17417c", "842ee00f", "3d78cc84"],
-  "finalHash": "3d78cc84"
+  "checkpoints": ["f7872ea6", "867d59d9", "8af7a96e", "9bdc47c0", "4cd5c315", "0fe0a0b9", "cb008843", "63b95ed4", "a92009bf", "b7a4a9c2", "41691df5", "9557ac06", "cf8f2bea", "d790fcd6", "efe4deba", "e2c37b45", "a34d1824", "add7c162", "32232510", "d1f34dfa", "fca02377", "8e911d0e", "97578237", "a814e9cf", "551d5fd9", "08fb1fc5", "7c9cec20", "4c8ab3fa", "5ba205c4", "24a40d8c", "09916bc6", "2bdc6616", "be6528c4", "c9d87ccf", "9bb332a1", "abd50d92", "8263d004", "d79de2fa", "02d152eb", "339d2a9e", "c71f9465", "d9ef71cf", "ee8e69d8", "41e0f86b", "8465e0e0", "0fafb559", "a4277147", "629220f9", "00d16d7e", "ea3cf6db", "7e6db898", "0f1deae7", "9c4b448e", "393a4835"],
+  "finalHash": "393a4835"
 }

@@ -1,3 +1,5 @@
+import { computeStageSize, type StageSize } from './Viewport';
+
 /**
  * Stops browser gestures from interrupting play (N14): pinch and double-tap zoom, iOS gesture events,
  * page zoom shortcuts, context menus, and touch scrolling on the game canvas. Menus keep normal scrolling.
@@ -31,4 +33,23 @@ export function installViewportGuards(root: HTMLElement): () => void {
   return () => {
     for (const [target, type, listener] of listeners) target.removeEventListener(type, listener);
   };
+}
+
+/** The body's content box: the window minus the safe-area padding set in index.html. */
+function availableSize(): { width: number; height: number } {
+  const style = window.getComputedStyle(document.body);
+  const px = (value: string): number => Number.parseFloat(value) || 0;
+  return {
+    width: window.innerWidth - px(style.paddingLeft) - px(style.paddingRight),
+    height: window.innerHeight - px(style.paddingTop) - px(style.paddingBottom),
+  };
+}
+
+/** Sizes the stage element to the largest supported aspect that fits the window; returns its size (CSS px). */
+export function applyStageSize(element: HTMLElement): StageSize {
+  const available = availableSize();
+  const size = computeStageSize(available.width, available.height);
+  element.style.width = `${String(size.width)}px`;
+  element.style.height = `${String(size.height)}px`;
+  return size;
 }

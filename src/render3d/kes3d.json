@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "file": "char_kes.glb",
+  "unitsPerMetre": 74.0,
+  "triangles": 9932,
+  "texture": 1024,
+  "bones": [
+    "pelvis",
+    "spine_01",
+    "spine_02",
+    "spine_03",
+    "neck",
+    "head",
+    "shoulder_L",
+    "upper_arm_L",
+    "forearm_L",
+    "hand_L",
+    "fingers_01_L",
+    "fingers_02_L",
+    "thumb_01_L",
+    "thumb_02_L",
+    "shoulder_R",
+    "upper_arm_R",
+    "forearm_R",
+    "hand_R",
+    "fingers_01_R",
+    "fingers_02_R",
+    "thumb_01_R",
+    "thumb_02_R",
+    "thigh_L",
+    "shin_L",
+    "foot_L",
+    "toe_L",
+    "thigh_R",
+    "shin_R",
+    "foot_R",
+    "toe_R"
+  ],
+  "clips": {
+    "idle": {
+      "loop": true,
+      "durationS": 2.0,
+      "keys": 48
+    },
+    "run": {
+      "loop": true,
+      "durationS": 0.6666666666666666,
+      "keys": 16
+    },
+    "climb": {
+      "loop": false,
+      "durationS": 1.3333333333333333,
+      "keys": 33
+    }
+  },
+  "run": {
+    "groundSpeedU": 330.0,
+    "frames": 16,
+    "fps": 24
+  },
+  "climb": {
+    "travelU": [44, -128]
+  },
+  "feet": {
+    "ankleHeightM": 0.082,
+    "heelM": 0.062,
+    "ballM": 0.108,
+    "toeM": 0.18,
+    "hipHeightM": 0.69,
+    "heightM": 1.4054054054054055
+  }
+}

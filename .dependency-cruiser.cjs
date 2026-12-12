@@ -40,6 +40,14 @@ module.exports = {
       to: { path: '^src/(render|hud|audio|ui|cinematics|native|scenes|input)/' },
     },
     {
+      name: 'render3d-never-reaches-phaser',
+      severity: 'error',
+      comment:
+        'The 3D renderer (docs/RENDER_3D_PLAN.md §3) boots without Phaser: nothing src/render3d imports, directly or through other modules, may reach the phaser package.',
+      from: { path: '^src/render3d/' },
+      to: { path: 'node_modules/phaser/', reachable: true },
+    },
+    {
       name: 'no-orphans-in-src',
       severity: 'warn',
       from: { orphan: true, path: '^src/', pathNot: '\\.d\\.ts$' },

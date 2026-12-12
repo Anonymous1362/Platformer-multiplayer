@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "levels": {
+    "test_arena": {
+      "file": "test_arena_lightmap.png",
+      "setKey": "5df5c686",
+      "setHash": "3f2a4cdd",
+      "lightHash": "d3021e0f",
+      "scale": 0.926467,
+      "width": 1024,
+      "height": 1024,
+      "samples": 256
+    }
+  }
+}

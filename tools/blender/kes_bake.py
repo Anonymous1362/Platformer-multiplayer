@@ -4,10 +4,14 @@
     python3 -I tools/blender/kes_bake.py preview OUT_DIR [--samples N]   # turnaround, head and pod stills
     python3 -I tools/blender/kes_bake.py poses OUT_DIR                   # stress poses for the skin and IK
     python3 -I tools/blender/kes_bake.py clips OUT_DIR [--clips a,b]     # contact sheets of the clips
+    python3 -I tools/blender/kes_bake.py gltf [WORK_DIR]                 # the 3D renderer's Kes (Step 5R1)
 
 `spike` writes public/assets/global/char_kes.webp (1x) and char_kes_2x.webp (2x), the frame table
 src/render/world/kes/kesAtlas.json, and the manifest entry. Needs the `bpy` wheel and Pillow. Everything is
 built from code (tools/blender/kes/), so nothing binary but the baked pages is committed.
+
+`gltf` writes public/assets3d/char_kes.glb (mesh, skin, one albedo texture, the idle, run and climb clips) and
+its numbers in src/render3d/kes3d.json, for the real-time 3D renderer (docs/RENDER_3D_PLAN.md).
 """
 
 import argparse
@@ -217,9 +221,26 @@ def sheet(paths, out, bg=(52, 60, 62), cols=None):
     return out
 
 
+GLB = os.path.join(ROOT, 'public', 'assets3d', 'char_kes.glb')
+KES3D = os.path.join(ROOT, 'src', 'render3d', 'kes3d.json')
+
+
+def gltf(work_dir):
+    import bpy  # noqa: F401
+    from kes import gltf as kes_gltf
+
+    os.makedirs(os.path.dirname(GLB), exist_ok=True)
+    t0 = time.time()
+    with tempfile.TemporaryDirectory() as tmp:
+        meta = kes_gltf.export(GLB, KES3D, work_dir or tmp)
+    meta['seconds'] = round(time.time() - t0, 1)
+    meta['bytes'] = os.path.getsize(GLB)
+    return meta
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['spike', 'preview', 'poses', 'clips'])
+    ap.add_argument('mode', choices=['spike', 'preview', 'poses', 'clips', 'gltf'])
     ap.add_argument('--clips', default='idle,run,climb')
     ap.add_argument('out', nargs='?')
     ap.add_argument('--samples', type=int, default=None, help='Cycles samples (48 for the game files, else 32)')
@@ -234,6 +255,8 @@ def main(argv):
         print(pose_sheet(args.out, args.samples))
     elif args.mode == 'clips':
         print(clip_sheet(args.out, args.samples, args.clips.split(',')))
+    elif args.mode == 'gltf':
+        print(json.dumps(gltf(args.out), indent=1))
 
 
 if __name__ == '__main__':

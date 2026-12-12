@@ -1,6 +1,15 @@
 {
   "schemaVersion": 1,
   "level": "test_arena",
+  "track": {
+    "bends": [
+      {
+        "fromU": 1792,
+        "lengthU": 1280,
+        "turnDeg": 45
+      }
+    ]
+  },
   "crystals": [
     {
       "x": 150,

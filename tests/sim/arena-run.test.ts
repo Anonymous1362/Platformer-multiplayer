@@ -65,7 +65,9 @@ describe('the gym (test_arena)', () => {
     expect(GYM.enemies).toHaveLength(3);
     expect(GYM.checkpoints).toHaveLength(2);
     expect(GYM.exits).toHaveLength(1);
-    expect(GYM.shards.length).toBeGreaterThan(10);
+    // No rows of shards to sweep up like coins (the owner, 2026-12-11): secrets are hidden off the path
+    // (GAME_DESIGN §7), as the Kepler slice's one is; the shard rules are tested in progress.test.ts.
+    expect(GYM.shards).toHaveLength(0);
     const zones = new Set(GYM.zones.map((z) => z.type));
     for (const type of [
       'camera_bounds',
@@ -91,7 +93,6 @@ describe('the gym (test_arena)', () => {
     );
     expect(charged.size).toBe(3);
     expect(h.world.enemies).toHaveLength(3);
-    expect(h.world.run.shardsBanked).toBeGreaterThan(0);
     expect(ticks).toBeLessThan(60 * 60);
     // A clean run: no deaths, no hazard touches.
     expect(h.eventsOf('died')).toHaveLength(0);
@@ -107,7 +108,7 @@ describe('the gym (test_arena)', () => {
     expect(h.eventsOf('droppedThrough')).toHaveLength(1);
     expect(h.eventsOf('landed').some((e) => e.type === 'landed' && e.hard)).toBe(true);
     console.info(
-      `gym run: ${String(ticks)} ticks (${(ticks / 60).toFixed(1)} s), shards ${String(h.world.run.shardsBanked)}, ` +
+      `gym run: ${String(ticks)} ticks (${(ticks / 60).toFixed(1)} s), ` +
         `charges ${String(h.eventsOf('enemyWindup').length)}`,
     );
   });

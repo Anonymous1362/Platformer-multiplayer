@@ -62,11 +62,13 @@ test('keyboard: run, jump, pause and resume', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('the arena has enemies and shards; X and Shift (the old fire and roll) do nothing', async ({ page }) => {
+test('the arena has enemies and no shard rows; X and Shift (the old fire and roll) do nothing', async ({
+  page,
+}) => {
   const errors = await boot(page);
   const start = await probe(page);
   expect(start.counts.enemies).toBe(3);
-  expect(start.counts.pickups).toBeGreaterThan(10);
+  expect(start.counts.pickups).toBe(0);
   await page.keyboard.down('KeyX');
   await page.keyboard.down('ShiftLeft');
   const tick = (await probe(page)).tick;

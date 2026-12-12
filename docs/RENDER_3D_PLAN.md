@@ -1,7 +1,8 @@
 # Huskfall: the switch to real-time 3D (plan, 2026-12-11)
 
-**Status:** the owner decided the switch on 2026-12-11 ("switch to three.js"). This plan says how; it waits for the
-owner's OK before any code. It replaces Step 5b (the ~820-frame sprite set) and changes GAME_DESIGN §10.1 from option
+**Status:** the owner decided the switch on 2026-12-11 ("switch to three.js"). This plan says how; the owner
+approved it on 2026-12-11 ("go 5R1"). **5R1 is done** (2026-12-11, report in `docs/HANDOFF.md`) and waits for the
+owner's phone test. It replaces Step 5b (the ~820-frame sprite set) and changes GAME_DESIGN §10.1 from option
 A (baked sprites) to option B (real-time 3D). Sources are listed at the end.
 
 ## 1. What we take from INSIDE, and what we never take

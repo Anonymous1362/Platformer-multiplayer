@@ -7,7 +7,7 @@
     "difficulty": "hard",
     "playerCount": 4,
     "levelId": "test_arena",
-    "levelHash": "8a82adf8"
+    "levelHash": "cd7d4151"
   },
   "ticks": 1200,
   "inputs": [
@@ -362,6 +362,6 @@
       [31, 64, 0, 1, 0]
     ]
   ],
-  "checkpoints": ["85073662", "1f90462f", "68e87288", "c4358a37", "b2a61b53", "f12f857a", "0f79120a", "637e8ecd", "3539c46b", "909e20e1", "b4de6d26", "aca2bdfe", "22edcfae", "5a0fe96d", "d4349a20", "5f8aa47c", "7351bf59", "89b20ea0", "c48b21ca", "b5be1355"],
-  "finalHash": "b5be1355"
+  "checkpoints": ["e2b34619", "be3c36db", "3ca7eae0", "2da7b2bb", "72816647", "3e8e4486", "8b1445a6", "c5a271cd", "9dc0bd8b", "77c321b5", "761a0b0e", "43a2cd92", "99d2133e", "6e3f5cd1", "87c159e0", "742a430c", "9d076971", "839c1540", "225a37da", "3957c799"],
+  "finalHash": "3957c799"
 }

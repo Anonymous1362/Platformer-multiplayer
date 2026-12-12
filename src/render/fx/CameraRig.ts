@@ -1,4 +1,3 @@
-import type Phaser from 'phaser';
 import {
   CameraFollow,
   dampedStep,
@@ -13,6 +12,20 @@ import type { FramingTarget } from './CameraFraming';
 import { decayTrauma, DEFAULT_FX_PREFS, HIT_STOP_MS, SHAKE, shakeStrength, type FxPrefs } from './FxMath';
 
 /**
+ * What the rig drives: Phaser's 2D camera fits, and so does the 3D view's flat stand-in (`CameraRig3D`), which
+ * turns these numbers into a perspective camera along the track. Sizes are the render size in pixels.
+ */
+export interface RigCamera {
+  readonly width: number;
+  readonly height: number;
+  readonly zoom: number;
+  readonly scrollX: number;
+  setZoom(zoom: number): unknown;
+  centerOn(x: number, y: number): unknown;
+  setRotation(radians: number): unknown;
+}
+
+/**
  * The camera (spec 13.6–13.7, GAME_DESIGN §3.3): the view follows the framing target (`CameraFraming`) with
  * the handheld feel of `CameraFeel` (a soft spring follow that keeps Kes in frame, a slow handheld drift, a
  * jolt on heavy landings), zoomed by the target's factor over the base zoom that shows 1080 u. A trauma
@@ -21,7 +34,7 @@ import { decayTrauma, DEFAULT_FX_PREFS, HIT_STOP_MS, SHAKE, shakeStrength, type 
  * (GAME_DESIGN §3.3, v3.3). Never touches the simulation.
  */
 export class CameraRig {
-  private readonly camera: Phaser.Cameras.Scene2D.Camera;
+  private readonly camera: RigCamera;
   private readonly reducedMotion: boolean;
   private readonly follow = new CameraFollow();
   private readonly joltAxis: SpringAxis = { x: 0, v: 0 };
@@ -39,11 +52,7 @@ export class CameraRig {
 
   private readonly prefs: () => FxPrefs;
 
-  constructor(
-    camera: Phaser.Cameras.Scene2D.Camera,
-    reducedMotion: boolean,
-    prefs: () => FxPrefs = () => DEFAULT_FX_PREFS,
-  ) {
+  constructor(camera: RigCamera, reducedMotion: boolean, prefs: () => FxPrefs = () => DEFAULT_FX_PREFS) {
     this.prefs = prefs;
     this.camera = camera;
     this.reducedMotion = reducedMotion;
