@@ -22,6 +22,7 @@ import numpy as np
 from . import config as C
 
 AO_IN_ALBEDO = 0.32  # how much of the occlusion the albedo keeps (the ORM map carries all of it)
+FACE_AO = 0.06  # on his head and neck
 
 
 # -- colour --------------------------------------------------------------------------------------------------------
@@ -269,13 +270,15 @@ def compose(t, kes, colourway):
     albedo[orrin] = S['orrin']
     rough[orrin] = 0.4
 
-    # occlusion, lightly, in the albedo: warm (red-shifted) on skin, neutral elsewhere
+    # occlusion, lightly, in the albedo: warm (red-shifted) on skin, neutral elsewhere. The face keeps almost none:
+    # the fringe's occlusion would read as stains, and the game's own light shades it live.
     ao = t.ao
-    k_ao = 1.0 - AO_IN_ALBEDO * (1.0 - ao)
+    face = t.name == 'head'
+    k_ao = 1.0 - np.where(face, FACE_AO, AO_IN_ALBEDO) * (1.0 - ao)
     warm = S['skin_shadow'] / S['skin']
     skin_w = np.zeros(n)
     skin_w[body] = w[:, 2] * (1.0 - scalp)
-    tint = _mix(np.ones(3), warm, (skin_w * (1.0 - ao) * 1.6).clip(0, 1))
+    tint = _mix(np.ones(3), warm, (skin_w * (1.0 - ao) * np.where(face, 0.35, 1.6)).clip(0, 1))
     albedo = albedo * k_ao[:, None] * tint
     return np.clip(albedo, 0.0, 1.0), np.clip(rough, 0.05, 1.0), metal
 

@@ -1,8 +1,8 @@
 """Kes v2 (ROADMAP Step 5R2; docs/RENDER_3D_PLAN.md §4): builds him from MakeHuman's CC0 data and writes the game
 files.
 
-    python3 -I tools/blender/kes2_bake.py build [--work DIR] [--size 1024] [--reuse]   # the game files
-    python3 -I tools/blender/kes2_bake.py preview OUT_DIR [--work DIR] [--reuse]         # turnaround stills
+    python3 -I tools/blender/kes2_bake.py build [--work DIR] [--size 1024] [--reuse] [--previews DIR]  # game files
+    python3 -I tools/blender/kes2_bake.py preview OUT_DIR [--work DIR] [--reuse]   # turnaround stills only
 
 `build` fetches MakeHuman's CC0 data once (tools/blender/kes2/fetch.py; checksummed, into the ignored
 assets_src/third_party/), builds his body, outfit, gear and hair (tools/blender/kes2/), bakes the high detail onto
@@ -70,7 +70,7 @@ def make(work, size, reuse, t0):
     return kes, lo, images, paths
 
 
-def build(work, size, reuse):
+def build(work, size, reuse, previews=None, samples=48):
     from kes2 import export as E
     from studio import atlas
 
@@ -82,6 +82,8 @@ def build(work, size, reuse):
     meta = E.manifest(kes, lo, scale, os.path.getsize(glb), albedos, DEFAULT)
     atlas.write_json(MANIFEST, meta)
     _log(t0, f'wrote {glb} ({meta["glbBytes"]} bytes), {MANIFEST}')
+    if previews:
+        render_previews(previews, kes, lo, arm, paths, samples, t0)
     return meta
 
 
@@ -172,15 +174,13 @@ STRESS = {'thigh_L': (-38, 0, 0), 'shin_L': (55, 0, 0), 'thigh_R': (22, 0, 0), '
           'upper_arm_L': (0, 0, 0), 'forearm_L': (0, 0, 0), 'head': (0, 0, 0), 'spine_02': (0, 0, 0)}
 
 
-def preview(out, work, reuse, samples=48):
+def render_previews(out, kes, lo, arm, paths, samples, t0):
+    """Cycles stills of the game mesh as exported: a turnaround per colourway, the head, a stride."""
     import bpy
-    from kes2 import config as C, export as E
+    from kes2 import config as C
     from PIL import Image
 
-    t0 = time.time()
     os.makedirs(out, exist_ok=True)
-    kes, lo, images, paths = make(work, C.TEXTURE, reuse, t0)
-    arm, _scale = E.prepare(kes, lo, paths, DEFAULT)
     for coll in ('kes2_high', 'kes2_work', 'kes2_preview'):
         c = bpy.data.collections.get(coll)
         if c:
@@ -196,7 +196,7 @@ def preview(out, work, reuse, samples=48):
         for name, ang in (views if cw == DEFAULT else views[:2]):
             _camera('cam', ang, 4.6, 0.78, (0, 0, 0.66))
             shots.append(_render(os.path.join(out, f'{cw}_{name}.png')))
-            _log(t0, f'rendered {cw} {name}')
+        _log(t0, f'rendered {cw}')
     albedo_node.image = bpy.data.images.load(paths[f'albedo_{DEFAULT}'], check_existing=True)
     for name, ang in (('face', 0), ('face34', -35), ('faceside', -90), ('faceback', 160)):
         _camera('cam', ang, 1.25, 1.17, (0, -0.01, 1.15), lens=85, res=(640, 640))
@@ -204,7 +204,7 @@ def preview(out, work, reuse, samples=48):
     _pose(arm, STRESS)
     _camera('cam', -60, 4.6, 0.78, (0, 0, 0.62))
     shots.append(_render(os.path.join(out, 'pose_stress.png')))
-    _log(t0, 'previews done')
+    _pose(arm, {name: (0, 0, 0) for name in STRESS})
     sheet = Image.new('RGB', (640 * 5, 960 * 2), (14, 17, 19))
     for i, name in enumerate(['front', 'q34', 'side', 'back', 'q34b']):
         sheet.paste(Image.open(os.path.join(out, f'{DEFAULT}_{name}.png')).convert('RGB'), (640 * i, 0))
@@ -212,7 +212,17 @@ def preview(out, work, reuse, samples=48):
     for i, name in enumerate(row2):
         sheet.paste(Image.open(os.path.join(out, f'{name}.png')).convert('RGB'), (640 * i, 960))
     sheet.save(os.path.join(out, 'sheet.png'))
+    _log(t0, 'previews done')
     return shots
+
+
+def preview(out, work, reuse, samples=48):
+    from kes2 import config as C, export as E
+
+    t0 = time.time()
+    kes, lo, _images, paths = make(work, C.TEXTURE, reuse, t0)
+    arm, _scale = E.prepare(kes, lo, paths, DEFAULT)
+    return render_previews(out, kes, lo, arm, paths, samples, t0)
 
 
 def main(argv):
@@ -223,12 +233,13 @@ def main(argv):
     ap.add_argument('--size', type=int, default=1024)
     ap.add_argument('--reuse', action='store_true', help="reuse the work folder's bakes")
     ap.add_argument('--samples', type=int, default=48)
+    ap.add_argument('--previews', default=None, help='build: also render the turnaround stills here')
     args = ap.parse_args(argv)
     with tempfile.TemporaryDirectory() as tmp:
         work = args.work or tmp
         os.makedirs(work, exist_ok=True)
         if args.mode == 'build':
-            print(json.dumps(build(work, args.size, args.reuse), indent=1))
+            print(json.dumps(build(work, args.size, args.reuse, args.previews, args.samples), indent=1))
         else:
             if not args.out:
                 ap.error('preview needs OUT_DIR')

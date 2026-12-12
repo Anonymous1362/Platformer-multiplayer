@@ -3,51 +3,281 @@
   "search": "A production plan for a cinematic survival adventure game, read on a phone: a rail of build steps over a foggy ridge, the game's length beside its genre, and tabs for the decisions to answer, the 3D plan, the game design, the roadmap, the handoff and the art bible. Pick answers and copy a reply. Dark charcoal and fog-teal survey-binder styling.",
   "header": {
     "h1": "Huskfall: one journey, about four hours",
-    "lede": "Your phone test passed: 55 fps on Battery, cool after five minutes, memory flat. The GPU is limited by pixels, so your Redmi 9 becomes the phone every build must run well on. Your question checks out too: the genre's best-loved games take about 3.5–4 hours. <b>Game Design v4 proposes the same: one world in five acts, Act 1 free. Your call: the ten decisions in the first tab.</b> Meanwhile Step 5R2, Kes v2, is being built.",
+    "lede": "Kes v2 is built, remade after your notes: a smooth face, a slim soft build, clothes with room in them. <b>Your call: his colours, in the first tab.</b> Game Design v4&rsquo;s ten decisions still wait in the next one.",
     "bars": {
       "label": "Story length in hours: Limbo 3.5 to 3.9, INSIDE 3.5 to 4, Little Nightmares about 3.5, Little Nightmares II about 5.5, Huskfall v4 3.5 to 4, the old plan 7 to 8",
       "top": 8,
       "rows": [
-        { "name": "Limbo", "h": [3.5, 3.9], "text": "3.5–3.9 h" },
-        { "name": "INSIDE", "h": [3.5, 4], "text": "3.5–4 h" },
-        { "name": "Little Nightmares", "h": [3.5, 3.5], "text": "≈ 3.5 h" },
-        { "name": "Little Nightmares II", "h": [5.5, 5.5], "text": "≈ 5.5 h" },
-        { "name": "Huskfall v4", "h": [3.5, 4], "text": "3.5–4 h", "tone": "us" },
-        { "name": "The old plan", "h": [7, 8], "text": "7–8 h", "tone": "old" }
+        {
+          "name": "Limbo",
+          "h": [3.5, 3.9],
+          "text": "3.5–3.9 h"
+        },
+        {
+          "name": "INSIDE",
+          "h": [3.5, 4],
+          "text": "3.5–4 h"
+        },
+        {
+          "name": "Little Nightmares",
+          "h": [3.5, 3.5],
+          "text": "≈ 3.5 h"
+        },
+        {
+          "name": "Little Nightmares II",
+          "h": [5.5, 5.5],
+          "text": "≈ 5.5 h"
+        },
+        {
+          "name": "Huskfall v4",
+          "h": [3.5, 4],
+          "text": "3.5–4 h",
+          "tone": "us"
+        },
+        {
+          "name": "The old plan",
+          "h": [7, 8],
+          "text": "7–8 h",
+          "tone": "old"
+        }
       ]
     },
     "acts": {
       "label": "Huskfall v4 in five acts: First Light 30 to 35 minutes and free, Glasswood 45 to 55, Wreckfall 45 to 55, The Works 45 to 55, The Spire 30 to 40",
       "acts": [
-        { "name": "1 First Light", "text": "30–35 min · free", "min": 32.5, "tone": "free" },
-        { "name": "2 Glasswood", "text": "45–55 min", "min": 50 },
-        { "name": "3 Wreckfall", "text": "45–55 min", "min": 50 },
-        { "name": "4 The Works", "text": "45–55 min", "min": 50 },
-        { "name": "5 The Spire", "text": "30–40 min", "min": 35 }
+        {
+          "name": "1 First Light",
+          "text": "30–35 min · free",
+          "min": 32.5,
+          "tone": "free"
+        },
+        {
+          "name": "2 Glasswood",
+          "text": "45–55 min",
+          "min": 50
+        },
+        {
+          "name": "3 Wreckfall",
+          "text": "45–55 min",
+          "min": 50
+        },
+        {
+          "name": "4 The Works",
+          "text": "45–55 min",
+          "min": 50
+        },
+        {
+          "name": "5 The Spire",
+          "text": "30–40 min",
+          "min": 35
+        }
       ]
     }
   },
   "rail_label": "Route from Step 4 to v1.0",
   "rail": [
-    { "step": "4–4e", "label": "Moves, camera, controls", "state": "done" },
-    { "step": "5a", "label": "Kes's rig", "state": "done" },
-    { "step": "5R1", "label": "3D spike, phone-tested", "state": "done" },
-    { "step": "5R2", "label": "Kes v2 · Max", "state": "next" },
-    { "step": "5R3", "label": "Movement · Extra + ultracode", "state": "plan" },
-    { "step": "5R4", "label": "Renderer port · Max", "state": "plan" },
-    { "step": "5R5", "label": "3D level sets · Extra + ultracode", "state": "plan" },
-    { "step": "6", "label": "Hands on the world · Extra", "state": "plan" },
-    { "step": "7", "label": "Creatures · Max", "state": "plan" },
-    { "step": "8", "label": "Traps, death, saves · Extra", "state": "plan" },
-    { "step": "9", "label": "UI · Extra + ultracode", "state": "plan" },
-    { "step": "10", "label": "Sound and VFX · Extra + ultracode", "state": "plan" },
-    { "step": "11", "label": "Level pipeline · Max, then Extra", "state": "plan" },
-    { "step": "12", "label": "Vertical slice · Max", "state": "plan" },
-    { "step": "13", "label": "Act 1, the free part · Max", "state": "plan" },
-    { "step": "14–19", "label": "Acts 2–5, v1.0 · Max", "state": "plan" }
+    {
+      "step": "4–4e",
+      "label": "Moves, camera, controls",
+      "state": "done"
+    },
+    {
+      "step": "5a",
+      "label": "Kes's rig",
+      "state": "done"
+    },
+    {
+      "step": "5R1",
+      "label": "3D spike, phone-tested",
+      "state": "done"
+    },
+    {
+      "step": "5R2",
+      "label": "Kes v2 · your pick",
+      "state": "done"
+    },
+    {
+      "step": "5R3",
+      "label": "Movement · Extra + ultracode",
+      "state": "next"
+    },
+    {
+      "step": "5R4",
+      "label": "Renderer port · Max",
+      "state": "plan"
+    },
+    {
+      "step": "5R5",
+      "label": "3D level sets · Extra + ultracode",
+      "state": "plan"
+    },
+    {
+      "step": "6",
+      "label": "Hands on the world · Extra",
+      "state": "plan"
+    },
+    {
+      "step": "7",
+      "label": "Creatures · Max",
+      "state": "plan"
+    },
+    {
+      "step": "8",
+      "label": "Traps, death, saves · Extra",
+      "state": "plan"
+    },
+    {
+      "step": "9",
+      "label": "UI · Extra + ultracode",
+      "state": "plan"
+    },
+    {
+      "step": "10",
+      "label": "Sound and VFX · Extra + ultracode",
+      "state": "plan"
+    },
+    {
+      "step": "11",
+      "label": "Level pipeline · Max, then Extra",
+      "state": "plan"
+    },
+    {
+      "step": "12",
+      "label": "Vertical slice · Max",
+      "state": "plan"
+    },
+    {
+      "step": "13",
+      "label": "Act 1, the free part · Max",
+      "state": "plan"
+    },
+    {
+      "step": "14–19",
+      "label": "Acts 2–5, v1.0 · Max",
+      "state": "plan"
+    }
   ],
   "ridge": "<svg class=\"ridge\" viewBox=\"0 0 1200 120\" preserveAspectRatio=\"xMidYMax slice\" aria-hidden=\"true\"><path d=\"M0 70 L90 52 L170 64 L260 38 L340 58 L430 46 L520 66 L610 40 L700 60 L790 44 L880 62 L970 36 L1060 58 L1200 48 V120 H0Z\" fill=\"#1f3a40\" opacity=\".55\"/><path d=\"M1010 58 L1014 4 L1018 58Z\" fill=\"#16292e\"/><circle cx=\"1014\" cy=\"6\" r=\"2.2\" fill=\"#d07a46\" opacity=\".8\"/><path d=\"M0 92 L120 74 L210 86 L300 70 L380 88 L470 78 L560 94 L650 72 L760 90 L850 80 L940 96 L1040 76 L1130 90 L1200 84 V120 H0Z\" fill=\"#16292e\"/><path d=\"M0 120 V104 L140 100 L180 92 L230 101 L420 99 L470 90 L505 102 L760 100 L800 93 L850 101 L1200 99 V120Z\" fill=\"#0b1114\"/><g transform=\"translate(290 72)\"><circle cx=\"0\" cy=\"5\" r=\"5.2\" fill=\"#0b1114\"/><path d=\"M-3 2 Q0 -1.5 3.5 1.5 L3 4 L-3 4Z\" fill=\"#0b1114\"/><rect x=\"-3.4\" y=\"9.6\" width=\"6.8\" height=\"1.2\" rx=\".6\" fill=\"#8b9a98\" opacity=\".8\"/><rect x=\"-4.5\" y=\"10.5\" width=\"9\" height=\"10\" rx=\"2.5\" fill=\"#0b1114\"/><rect x=\"-4\" y=\"19.5\" width=\"3.4\" height=\"7\" fill=\"#0b1114\"/><rect x=\"0.8\" y=\"19.5\" width=\"3.4\" height=\"7\" fill=\"#0b1114\"/></g></svg>",
   "tabs": [
+    {
+      "id": "kes",
+      "label": "Kes v2",
+      "title": "Kes v2: pick his colours",
+      "intro": [
+        "Step 5R2 is built, redone after your notes (no details on the face, no toned build, a face that looks like a boy&rsquo;s). His body is now sculpted as smooth shapes around MakeHuman&rsquo;s skeleton, so no anatomy shows: a smooth oval head with no features, a slim soft build, clothes with room in them, broad soft locks of hair with a side part. If you meant the head should be rounder, say so in the form. The model you sent is INSIDE&rsquo;s boy, Playdead&rsquo;s character, so it is not used: your own rule from 2026-12-11 says no fan model of him, and a copy could get the game pulled from the store or disqualified from awards. What keeps Kes his own: the high collar and steel ring, the receiver, ORRIN&rsquo;s teal line on his right cuff, knee patches, pod boots, side-parted hair, no red.",
+        "The pictures are Blender renders of the game file itself (7,290 triangles, one 1024 px texture set, 35 bones). The same file turns in the game&rsquo;s light at <code>?view=kes</code> on the web build, or from the <b>Kes v2</b> button in the 3D spike&rsquo;s panel on the debug APK. Pick a colourway below; anything else you want changed goes in the notes."
+      ],
+      "reply": {
+        "key": "huskfall-kes-v2",
+        "title": "Your reply",
+        "note": "Kept on this phone only until you copy it.",
+        "lead": "Kes v2:",
+        "notes": "Anything to change (face, hair, build, clothes, colours)",
+        "questions": [
+          {
+            "q": "His colours",
+            "options": [
+              {
+                "label": "Washed teal-grey and charcoal (recommended)",
+                "say": "teal"
+              },
+              {
+                "label": "Faded olive and slate",
+                "say": "olive"
+              },
+              {
+                "label": "Dusty blue and brown-black",
+                "say": "blue"
+              }
+            ]
+          },
+          {
+            "q": "The head: a smooth oval, no features",
+            "options": [
+              {
+                "label": "Keep it",
+                "say": "head ok"
+              },
+              {
+                "label": "Rounder",
+                "say": "rounder head"
+              },
+              {
+                "label": "Add soft brow and cheek shapes (still no eyes or mouth)",
+                "say": "add soft shapes"
+              }
+            ]
+          },
+          {
+            "q": "The hair",
+            "options": [
+              {
+                "label": "Keep it",
+                "say": "hair ok"
+              },
+              {
+                "label": "More tousled",
+                "say": "more tousled"
+              },
+              {
+                "label": "Shorter and neater",
+                "say": "shorter"
+              }
+            ]
+          },
+          {
+            "q": "Go on to Step 5R3 (movement: his clips, Extra + ultracode)?",
+            "options": [
+              {
+                "label": "Yes, go 5R3",
+                "say": "go 5R3"
+              },
+              {
+                "label": "Not yet: fix my notes first",
+                "say": "fix first"
+              }
+            ]
+          }
+        ]
+      },
+      "figures": [
+        {
+          "src": "kes-v2-turn.jpg",
+          "w": 1800,
+          "h": 540,
+          "alt": "Kes v2 from the front, three-quarter, side, back and back three-quarter, in teal-grey and charcoal",
+          "caption": "The turnaround, washed teal-grey and charcoal (the recommended colourway)."
+        },
+        {
+          "src": "kes-v2-colours.jpg",
+          "w": 1800,
+          "h": 540,
+          "alt": "Kes v2 in the three colourways: teal-grey, olive, dusty blue",
+          "caption": "The three colourways: teal-grey and charcoal, faded olive and slate, dusty blue and brown-black."
+        },
+        {
+          "src": "kes-v2-head.jpg",
+          "w": 1600,
+          "h": 400,
+          "alt": "Kes v2's head from the front, three-quarter, side and back: a smooth face, side-parted black hair",
+          "caption": "His head: no features, hair swept from a part on his left toward his right brow."
+        },
+        {
+          "src": "kes-v2-stride.jpg",
+          "w": 360,
+          "h": 540,
+          "alt": "Kes v2 posed mid-stride to show the skin bending at the hips and knees",
+          "caption": "A test pose on the skeleton: the skin bending at the hips and knees (clips come in 5R3)."
+        }
+      ],
+      "md": [
+        {
+          "file": "docs/RENDER_3D_PLAN.md",
+          "from": "## 4. Kes v2",
+          "to": "## 5."
+        }
+      ]
+    },
     {
       "id": "decide",
       "label": "Your decisions",
@@ -65,78 +295,146 @@
           {
             "q": "Length: about 3.5–4 hours for the story, about 5 to see everything",
             "options": [
-              { "label": "Yes (recommended)", "say": "yes" },
-              { "label": "No, keep 7–8 hours", "say": "no, keep 7–8 hours" }
+              {
+                "label": "Yes (recommended)",
+                "say": "yes"
+              },
+              {
+                "label": "No, keep 7–8 hours",
+                "say": "no, keep 7–8 hours"
+              }
             ]
           },
           {
             "q": "One world in five acts; the four other planets and their gadgets go to the bank",
             "options": [
-              { "label": "Yes (recommended)", "say": "yes" },
-              { "label": "No, keep the planets", "say": "no, keep the planets" }
+              {
+                "label": "Yes (recommended)",
+                "say": "yes"
+              },
+              {
+                "label": "No, keep the planets",
+                "say": "no, keep the planets"
+              }
             ]
           },
           {
             "q": "The story: keep the approved core (the pod, the voice, the Lure with Kes's tag) and tell it whole",
             "options": [
-              { "label": "Keep it (recommended)", "say": "keep the story" },
-              { "label": "Write three new loglines", "say": "write three new loglines" }
+              {
+                "label": "Keep it (recommended)",
+                "say": "keep the story"
+              },
+              {
+                "label": "Write three new loglines",
+                "say": "write three new loglines"
+              }
             ]
           },
           {
             "q": "Twelve shelters and a second ending replace the Star Shards and the Echoes",
             "options": [
-              { "label": "Yes (recommended)", "say": "yes" },
-              { "label": "No, keep the shards", "say": "no, keep the shards" }
+              {
+                "label": "Yes (recommended)",
+                "say": "yes"
+              },
+              {
+                "label": "No, keep the shards",
+                "say": "no, keep the shards"
+              }
             ]
           },
           {
             "q": "Act 1 (30–35 min) is the free part; one purchase continues the same save",
             "options": [
-              { "label": "Yes (recommended)", "say": "yes" },
-              { "label": "No, a longer free part", "say": "no, a longer free part" }
+              {
+                "label": "Yes (recommended)",
+                "say": "yes"
+              },
+              {
+                "label": "No, a longer free part",
+                "say": "no, a longer free part"
+              }
             ]
           },
           {
             "q": "Chapters after the first ending, with a scratched line for each shelter found",
             "options": [
-              { "label": "Yes (recommended)", "say": "yes" },
-              { "label": "No", "say": "no" }
+              {
+                "label": "Yes (recommended)",
+                "say": "yes"
+              },
+              {
+                "label": "No",
+                "say": "no"
+              }
             ]
           },
           {
             "q": "Keep the five creatures, each with an arc and an end; no new ones",
             "options": [
-              { "label": "Yes (recommended)", "say": "yes" },
-              { "label": "Add a new one", "say": "add a new creature" }
+              {
+                "label": "Yes (recommended)",
+                "say": "yes"
+              },
+              {
+                "label": "Add a new one",
+                "say": "add a new creature"
+              }
             ]
           },
           {
             "q": "The game's name once in play, over the spire's light at the end of Act 1",
             "options": [
-              { "label": "Yes (my taste)", "say": "yes" },
-              { "label": "No title in play", "say": "no title in play" }
+              {
+                "label": "Yes (my taste)",
+                "say": "yes"
+              },
+              {
+                "label": "No title in play",
+                "say": "no title in play"
+              }
             ]
           },
           {
             "q": "The Friends Edition (2-player co-op)",
             "options": [
-              { "label": "After v1.0 (recommended)", "say": "after v1.0" },
-              { "label": "Right after Act 1", "say": "right after Act 1" }
+              {
+                "label": "After v1.0 (recommended)",
+                "say": "after v1.0"
+              },
+              {
+                "label": "Right after Act 1",
+                "say": "right after Act 1"
+              }
             ]
           },
           {
             "q": "Kes about ten (1.32 m, the approved 3D plan)",
             "options": [
-              { "label": "Yes (recommended)", "say": "yes" },
-              { "label": "Keep about eleven", "say": "keep about eleven" }
+              {
+                "label": "Yes (recommended)",
+                "say": "yes"
+              },
+              {
+                "label": "Keep about eleven",
+                "say": "keep about eleven"
+              }
             ]
           }
         ]
       },
       "md": [
-        { "file": "docs/GAME_DESIGN.md", "from": "### 14.6", "to": "## 15." },
-        { "file": "docs/GAME_DESIGN.md", "from": "## 15.", "to": "---" }
+        {
+          "file": "docs/GAME_DESIGN.md",
+          "from": "### 14.6",
+          "to": "## 15."
+        },
+        {
+          "file": "docs/GAME_DESIGN.md",
+          "from": "## 15.",
+          "to": "---"
+        }
       ]
     },
     {
@@ -156,8 +454,14 @@
         }
       ],
       "md": [
-        { "file": "docs/DEVICES.md", "from": "### Step 5R1 results", "to": "## Memory observations" },
-        { "file": "docs/RENDER_3D_PLAN.md" }
+        {
+          "file": "docs/DEVICES.md",
+          "from": "### Step 5R1 results",
+          "to": "## Memory observations"
+        },
+        {
+          "file": "docs/RENDER_3D_PLAN.md"
+        }
       ]
     },
     {
@@ -167,7 +471,11 @@
       "intro": [
         "<code>docs/GAME_DESIGN.md</code>, whole. v4 waits for your OK; v3.5, the approved version, is in the git history."
       ],
-      "md": [{ "file": "docs/GAME_DESIGN.md" }]
+      "md": [
+        {
+          "file": "docs/GAME_DESIGN.md"
+        }
+      ]
     },
     {
       "id": "roadmap",
@@ -176,7 +484,11 @@
       "intro": [
         "<code>docs/ROADMAP.md</code>: the steps, the effort for each, and the production pipeline every act goes through."
       ],
-      "md": [{ "file": "docs/ROADMAP.md" }]
+      "md": [
+        {
+          "file": "docs/ROADMAP.md"
+        }
+      ]
     },
     {
       "id": "handoff",
@@ -205,7 +517,11 @@
       "intro": [
         "<code>docs/ART_BIBLE.md</code>. New in v2.4: the detail standard (§10b) for floors, backgrounds and small details."
       ],
-      "md": [{ "file": "docs/ART_BIBLE.md" }]
+      "md": [
+        {
+          "file": "docs/ART_BIBLE.md"
+        }
+      ]
     }
   ]
 }

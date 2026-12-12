@@ -7,7 +7,8 @@ to the rest skeleton (rig.armature), given its two materials and written with Bl
 - `kes2_orrin`: ORRIN's thin line on his right cuff, plain teal and emissive (the game can pulse it).
 
 Textures are WebP inside the GLB (KTX2 waits for Step 5R4's encoder); the other colourways' albedos sit beside it
-as WebP files the game swaps in. No animations: Step 5R3 brings them.
+as WebP files the game swaps in. No tangents: Three.js derives the normal map's frame in the shader. No animations:
+Step 5R3 brings them.
 """
 
 import os
@@ -124,7 +125,7 @@ def write_glb(arm, lo, path):
             export_skins=True, export_influence_nb=rig.INFLUENCES, export_def_bones=False,
             export_animations=False, export_rest_position_armature=True,
             export_materials='EXPORT', export_image_format='WEBP', export_image_quality=90,
-            export_texcoords=True, export_normals=True, export_tangents=True, export_vertex_color='NONE',
+            export_texcoords=True, export_normals=True, export_vertex_color='NONE',
             export_morph=False, export_cameras=False, export_lights=False, export_extras=False,
             export_leaf_bone=False)
     return path

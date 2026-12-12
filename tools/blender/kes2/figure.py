@@ -31,12 +31,12 @@ LO_FACES = {'head': 300, 'top': 640, 'trousers': 540}  # QuadriFlow's targets (q
 VOXEL = {'head': 0.0015, 'top': 0.0025, 'trousers': 0.0025}  # the manifold clean-up's grid before QuadriFlow
 
 # the top's torso: (z, centre y, half width, half depth), a superellipse at each height
-TOP_KEYS = [(0.660, -0.014, 0.107, 0.080), (0.700, -0.016, 0.104, 0.078), (0.790, -0.020, 0.100, 0.074),
+TOP_KEYS = [(0.660, -0.008, 0.108, 0.084), (0.700, -0.012, 0.104, 0.080), (0.790, -0.020, 0.100, 0.074),
             (0.880, -0.024, 0.106, 0.077), (0.950, -0.022, 0.110, 0.076), (1.000, -0.016, 0.100, 0.067),
             (1.040, -0.012, 0.062, 0.052)]
 HEM_Z = 0.665  # the hem band's middle (gear.build): the top's own edge ends inside it
-HIP_KEYS = [(0.585, 0.004, 0.090, 0.068), (0.625, 0.004, 0.099, 0.074), (0.670, -0.002, 0.096, 0.071),
-            (0.712, -0.006, 0.092, 0.068)]
+HIP_KEYS = [(0.585, 0.004, 0.090, 0.068), (0.625, 0.003, 0.098, 0.072), (0.670, -0.004, 0.095, 0.068),
+            (0.712, -0.008, 0.090, 0.064)]
 COLLAR = {'base': np.array([0.0, -0.012, 1.000]), 'axis': np.array([0.0, -0.30, 1.0]), 'r_mid': 0.0362,
           'half_wall': 0.0045, 'front': 0.068, 'back': 0.090}
 HEAD = {'centre': np.array([0.0, -0.030, 1.186]), 'tilt_deg': 10.0, 'rx': 0.0770, 'ry_front': 0.084,

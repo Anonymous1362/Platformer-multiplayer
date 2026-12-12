@@ -36,9 +36,13 @@ const FOV_DEG = 28;
 const VIEWS: Readonly<Record<ViewName, { fill: number; lookY: number; spanM: number }>> = {
   game: { fill: 0.26, lookY: 0.62, spanM: KES2.heightM },
   close: { fill: 0.86, lookY: 0.66, spanM: KES2.heightM },
-  face: { fill: 0.7, lookY: 1.17, spanM: 0.3 },
+  face: { fill: 0.62, lookY: 1.19, spanM: 0.3 },
 };
 const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+/** Button labels short enough for a phone held sideways (the full names are the buttons' titles). */
+const SHORT: Readonly<Record<string, string>> = { teal: 'Teal-grey', olive: 'Olive', blue: 'Dusty blue' };
+/** The buttons' panel: at the right when the screen is wider than tall, along the bottom otherwise. */
+const PANEL_W = 300;
 
 function quality(search: URLSearchParams): Quality3D {
   const q = search.get('q');
@@ -55,6 +59,10 @@ function hasWebGL2(): boolean {
 
 function isBone(o: THREE.Object3D | undefined): o is THREE.Bone {
   return o instanceof THREE.Bone;
+}
+
+function isSkinned(o: THREE.Object3D): o is THREE.SkinnedMesh {
+  return o instanceof THREE.SkinnedMesh;
 }
 
 function message(text: string, role: string): void {
@@ -80,7 +88,12 @@ function message(text: string, role: string): void {
 function buttonRow<T extends string>(
   parent: HTMLElement,
   label: string,
-  items: readonly { readonly id: T; readonly text: string; readonly swatch?: readonly string[] }[],
+  items: readonly {
+    readonly id: T;
+    readonly text: string;
+    readonly title?: string;
+    readonly swatch?: readonly string[];
+  }[],
   start: T,
   pick: (id: T) => void,
 ): void {
@@ -94,17 +107,18 @@ function buttonRow<T extends string>(
     b.type = 'button';
     b.dataset['kesOption'] = item.id;
     b.textContent = item.text;
+    if (item.title) b.title = item.title;
     Object.assign(b.style, {
-      minHeight: '44px',
-      padding: '8px 14px',
-      borderRadius: '22px',
+      minHeight: '40px',
+      padding: '6px 12px',
+      borderRadius: '20px',
       border: '1px solid rgba(230,238,242,0.35)',
       background: 'rgba(10,14,18,0.72)',
       color: '#e6eef2',
-      font: '600 14px system-ui, sans-serif',
+      font: '600 13px system-ui, sans-serif',
       display: 'flex',
       alignItems: 'center',
-      gap: '8px',
+      gap: '6px',
     });
     for (const hex of item.swatch ?? []) {
       const dot = document.createElement('span');
@@ -200,6 +214,7 @@ export async function startKesViewer(): Promise<void> {
     camera.position.set(0, v.lookY + distance * 0.08, distance);
     camera.lookAt(0, v.lookY, 0);
   };
+  const bar = document.createElement('div');
   const resize = (): void => {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -208,11 +223,20 @@ export async function startKesViewer(): Promise<void> {
     renderer.domElement.style.width = `${String(w)}px`;
     renderer.domElement.style.height = `${String(h)}px`;
     camera.aspect = w / Math.max(1, h);
+    const side = w > h;
+    const panel = Math.min(PANEL_W, w * 0.44);
+    Object.assign(
+      bar.style,
+      side
+        ? { left: 'auto', right: '10px', top: 'max(10px, env(safe-area-inset-top))', bottom: 'auto' }
+        : { left: '10px', right: '10px', top: 'auto', bottom: 'max(10px, env(safe-area-inset-bottom))' },
+      { width: side ? `${String(panel)}px` : 'auto' },
+    );
+    // He stands in the middle of the space the buttons leave free.
+    camera.setViewOffset(w, h, side ? (panel + 10) / 2 : 0, side ? 0 : 70, w, h);
     camera.updateProjectionMatrix();
     place();
   };
-  resize();
-  window.addEventListener('resize', resize);
 
   let gltfScene: THREE.Group;
   try {
@@ -226,13 +250,14 @@ export async function startKesViewer(): Promise<void> {
   const turntable = new THREE.Group();
   turntable.add(gltfScene);
   scene.add(turntable);
-  // Found while walking the scene: the textured material (its map swaps per colourway) and the skinned mesh.
-  const found: { body: THREE.MeshStandardMaterial | null; skinned: THREE.SkinnedMesh | null } = {
+  // Found while walking the scene: the textured material (its map swaps per colourway) and the skinned meshes
+  // (one per material: his body and ORRIN's line).
+  const found: { body: THREE.MeshStandardMaterial | null; skinned: THREE.SkinnedMesh[] } = {
     body: null,
-    skinned: null,
+    skinned: [],
   };
   gltfScene.traverse((o) => {
-    if (o instanceof THREE.SkinnedMesh) found.skinned = o;
+    if (isSkinned(o)) found.skinned.push(o);
     if (o instanceof THREE.Mesh) {
       o.castShadow = true;
       o.receiveShadow = true;
@@ -293,19 +318,16 @@ export async function startKesViewer(): Promise<void> {
   strike(pose);
 
   // The buttons.
-  const bar = document.createElement('div');
   Object.assign(bar.style, {
     position: 'fixed',
-    left: '0',
-    right: '0',
-    bottom: '0',
-    padding: '10px 10px max(10px, env(safe-area-inset-bottom))',
     display: 'flex',
     flexDirection: 'column',
     gap: '8px',
     zIndex: '20',
   });
   document.body.append(bar);
+  resize();
+  window.addEventListener('resize', resize);
   // Back to the 3D spike (the debug APK has no address bar).
   const back = document.createElement('a');
   back.href = '?render=3d';
@@ -327,7 +349,12 @@ export async function startKesViewer(): Promise<void> {
   buttonRow(
     bar,
     'Colourway',
-    KES2.colourways.map((c) => ({ id: c.id, text: c.name, swatch: [c.trousers, c.top] })),
+    KES2.colourways.map((c) => ({
+      id: c.id,
+      text: SHORT[c.id] ?? c.name,
+      title: c.name,
+      swatch: [c.trousers, c.top],
+    })),
     KES2.defaultColourway,
     (id) => {
       const c = KES2.colourways.find((x) => x.id === id);
@@ -338,24 +365,22 @@ export async function startKesViewer(): Promise<void> {
     },
   );
   let turning = true;
-  buttonRow<PoseName | 'turn'>(
+  buttonRow<PoseName>(
     bar,
     'Pose',
     [
       { id: 'relaxed', text: 'Relaxed' },
       { id: 'stride', text: 'Stride' },
-      { id: 'rest', text: 'Rest (A-pose)' },
+      { id: 'rest', text: 'A-pose', title: 'The rest pose he is modelled in' },
     ],
     pose,
-    (id) => {
-      if (id !== 'turn') strike(id);
-    },
+    strike,
   );
   buttonRow<ViewName>(
     bar,
     'Distance',
     [
-      { id: 'game', text: 'Game distance' },
+      { id: 'game', text: 'Game view', title: 'About as near as the game camera' },
       { id: 'close', text: 'Close' },
       { id: 'face', text: 'Head' },
     ],
@@ -384,17 +409,19 @@ export async function startKesViewer(): Promise<void> {
   let frames = 0;
   let last = performance.now();
   if (testMode) {
-    const mesh = found.skinned;
     window.__CD_KES__ = {
       frames: () => frames,
       colourway: () => colourway,
       pose: () => pose,
       bones: () => bones.size,
       heightM: () => {
-        if (!mesh) return 0;
-        mesh.geometry.computeBoundingBox();
-        const box = mesh.geometry.boundingBox;
-        return box ? box.max.y - box.min.y : 0;
+        // His rest height: the bind-pose bounds of every skinned mesh together.
+        const box = new THREE.Box3();
+        for (const m of found.skinned) {
+          m.geometry.computeBoundingBox();
+          if (m.geometry.boundingBox) box.union(m.geometry.boundingBox);
+        }
+        return box.isEmpty() ? 0 : box.max.y - box.min.y;
       },
       triangles: () => renderer.info.render.triangles,
     };

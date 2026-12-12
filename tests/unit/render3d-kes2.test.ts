@@ -62,7 +62,7 @@ describe('Kes v2 (char_kes_v2.glb and src/render3d/kes2.json)', () => {
     expect(triangles).toBe(KES2.triangles);
   });
 
-  it('is skinned to the 35 bones the manifest lists, four weights a vertex, with tangents for its normal map', () => {
+  it('is skinned to the 35 bones the manifest lists, four weights a vertex', () => {
     expect(gltf.skins).toHaveLength(1);
     const joints = gltf.skins[0]?.joints ?? [];
     expect(joints).toHaveLength(35);
@@ -73,7 +73,7 @@ describe('Kes v2 (char_kes_v2.glb and src/render3d/kes2.json)', () => {
     expect(KES2.influences).toBe(4);
     for (const mesh of gltf.meshes)
       for (const p of mesh.primitives)
-        for (const attr of ['POSITION', 'NORMAL', 'TANGENT', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']) {
+        for (const attr of ['POSITION', 'NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']) {
           expect(p.attributes[attr], attr).toBeDefined();
         }
     expect(gltf.animations ?? []).toHaveLength(0); // the clips come in step 5R3
