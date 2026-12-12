@@ -226,11 +226,17 @@ def compose(t, kes, colourway):
     albedo[bands] = b
     rough[bands] = C.ROUGH['top'] + 0.04
 
+    # the trousers' gathered ankle cuffs: knit, the trousers' colour, a little muddy
+    ank = t.where('ankle_cuff')
+    ac = trousers * 0.92 * (1.0 + 0.05 * dye[ank] + 0.03 * pill[ank])[:, None]
+    ac = ac * (1.0 + 0.10 * np.clip(curv[ank], 0, 1) - 0.14 * np.clip(-curv[ank], 0, 1))[:, None]
+    albedo[ank] = _mix(ac, S['mud'], np.clip(0.18 + 0.15 * grit[ank], 0, 1))
+    rough[ank] = C.ROUGH['trousers'] + 0.03
+
     # boots and soles: soft leather-like pods, muddy at the welt, scuffed toes
-    boot = t.where('boot', 'boot_rim')
+    boot = t.where('boot')
     bz = pos[boot, 2]
     bc = S['boot'] * (1.0 + 0.06 * dye[boot] + 0.04 * pill[boot])[:, None]
-    bc = np.where((t.region[boot] == 'boot_rim')[:, None], bc * 1.12, bc)
     bc = bc * (1.0 + 0.30 * np.clip(curv[boot], 0, 1) - 0.18 * np.clip(-curv[boot], 0, 1))[:, None]
     bmud = smoothstep(0.055, 0.008, bz) * (0.45 + 0.35 * grit[boot])
     bc = _mix(bc, S['mud'], np.clip(bmud, 0.0, 0.75))

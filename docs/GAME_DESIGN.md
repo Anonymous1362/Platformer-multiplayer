@@ -1,8 +1,8 @@
-# Huskfall: Game Design v4 (the 4-hour cut, proposed 2026-12-12; v3.5 approved before it)
+# Huskfall: Game Design v4 (the 4-hour cut, approved 2026-12-12; v3.5 before it)
 
 *Huskfall is the working title (§14.5); the repository and code keep the name Cosmic Drift.*
 
-**v4 (2026-12-12, proposed; it waits for the owner's OK, §14.6):** the owner asked whether a game of about four hours, like INSIDE, Limbo and Little Nightmares, would be better than 7–8 hours, sent 14 screenshots of a Gemini answer (checked in §14.6) and asked for a story like theirs, without filler. v4 says yes: **one world and one journey in five acts, about 3.5–4 hours** (§2, §11). The four later planets, their gadgets, the rest of the spec's cast and the Echoes are cut (§12). The Star Shards become **shelters**, the hiding places of the children who came before Kes; finding all twelve opens a second ending (§7, §14.3). The free part is the first act, about 30 minutes, and the purchase continues it (§2). The five creatures stay, each with an arc across the acts and an end (§5.1). A quality bar for every room (§15). If the owner turns a part down, that part goes back to v3.5 (git history).
+**v4 (2026-12-12, approved by the owner 2026-12-12: all ten §14.6 decisions as recommended):** the owner asked whether a game of about four hours, like INSIDE, Limbo and Little Nightmares, would be better than 7–8 hours, sent 14 screenshots of a Gemini answer (checked in §14.6) and asked for a story like theirs, without filler. v4 says yes: **one world and one journey in five acts, about 3.5–4 hours** (§2, §11). The four later planets, their gadgets, the rest of the spec's cast and the Echoes are cut (§12). The Star Shards become **shelters**, the hiding places of the children who came before Kes; finding all twelve opens a second ending (§7, §14.3). The free part is the first act, about 30 minutes, and the purchase continues it (§2). The five creatures stay, each with an arc across the acts and an end (§5.1). A quality bar for every room (§15). If the owner turns a part down, that part goes back to v3.5 (git history).
 
 **Status before v4:** v3.1 answered the owner's review of v3 (the evening of 2026-12-05: the owner's notes and 20 screenshots of a Gemini review; §14.4). **v3.2 writes in the owner's picks** (late evening, through Gemini's prompt, 5 more screenshots): the five creatures (§5.1), the Lure with Kes's pod tag (§14.3) and the title Huskfall (§14.5). Step 4b is approved. **v3.3** (that night, the owner's follow-ups): checkpoints like Inside (§2), fair timing windows (§4.6), the camera's feel (§3.3), and left and right only (§0). **v3.4** (Step 4e part 2, 2026-12-10): Inside's controls and automatic moves (§3.1, §3.2, from the approved `docs/CONTROLS_PLAN.md`) and Inside's camera movement (§3.3, from the owner's 5 screenshots of a Gemini answer); the Extended style and the Buttons mode are gone. **v3.5** (2026-12-11, the owner after the 3D spike): Star Shards never come in rows or along the main path and are never pulled in by a magnet; each sits in the world where it was hidden, like INSIDE's hidden orbs and Limbo's eggs (§7, §9.3). This is the game design: it overrides `docs/MASTER_SPEC.md` Parts I–III wherever they disagree (spec §0.9). Part IV (engine, saves, input, release) stays unless a section here names a change. Numbers are baselines; each build step tunes them by playtest and pins them in tests.
 
@@ -42,7 +42,7 @@ Kes survives by reading the world and turning it on them. Then it goes quiet, an
 
 **Minute to minute:** read the room (a threat, a trap, a puzzle) → work out the steps → act (move, carry, push, hide, lure) with good timing → survive, or die and redo the room → see something new. A silent checkpoint waits at the start of each room. Every few minutes there's a set piece: a chase, a collapse, a world moment.
 
-**What changes in v4 (proposed, 2026-12-12):**
+**What changes in v4 (approved, 2026-12-12):**
 
 - **Gone:** the four later planets and their story gadgets; the rest of the spec's cast, the Aurai and their Echoes; the Star Shards and their counts; chapter cards; a 75–100-minute free chapter.
 - **Added:** five acts on Kepler (§11); twelve shelters left by the children before Kes, and a second ending (§7, §14.3); a free first act of about 30 minutes that the purchase continues (§2); each creature's arc and end (§5.1); the quality bar (§15).
@@ -942,4 +942,4 @@ quality that wins them.
 
 ---
 
-*v2 (2026-12-04, Step 3b), v3, v3.1 and v3.2 (2026-12-05, Step 4b, its patch and the owner's picks), v3.3–v3.5 (2026-12-06 to 2026-12-10), v4 (2026-12-12, the 4-hour cut, proposed). History in git.*
+*v2 (2026-12-04, Step 3b), v3, v3.1 and v3.2 (2026-12-05, Step 4b, its patch and the owner's picks), v3.3–v3.5 (2026-12-06 to 2026-12-10), v4 (2026-12-12, the 4-hour cut, approved the same day). History in git.*

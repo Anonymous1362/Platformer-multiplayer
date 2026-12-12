@@ -55,13 +55,14 @@ def part_high(part, verts, faces):
         t = (v - centre) @ axis
         groove = ridge(np.abs(t) - 0.0045, 0.0006)
         return v - n * (groove * 0.00045)[:, None]
-    if part.region in ('collar', 'cuff', 'hem') and hasattr(part, 'band'):
+    if part.region in ('collar', 'cuff', 'hem', 'ankle_cuff') and hasattr(part, 'band'):
         centre, axis = part.band
         n = geom.vertex_normals(v, faces)
-        u, w = geom.frame(axis, np.array([0.0, 1.0, 0.0]) if part.region == 'collar' else np.array([0.0, 0.0, 1.0]))
+        ref = np.array([0.0, 1.0, 0.0]) if abs(float(np.dot(geom.unit(axis), [0.0, 1.0, 0.0]))) < 0.9 else np.array([1.0, 0.0, 0.0])
+        u, w = geom.frame(axis, ref)  # any frame across the band's axis (its ribs run all round)
         rel = v - centre
         ang = np.arctan2(rel @ w, rel @ u)
-        ribs = {'collar': 56, 'cuff': 40, 'hem': 110}[part.region]
+        ribs = {'collar': 56, 'cuff': 40, 'hem': 110, 'ankle_cuff': 48}[part.region]
         g = (0.5 + 0.5 * np.cos(ribs * ang)) * 0.00028
         if part.region == 'collar':  # it bunches softly as it rises
             g -= (0.5 + 0.5 * np.sin(7 * ang + 0.8 * np.sin(3 * ang))) ** 2 * 0.0009 * geom.smoothstep(0.0, 0.05, rel @ axis)

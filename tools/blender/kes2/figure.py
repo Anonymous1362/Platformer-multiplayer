@@ -26,22 +26,24 @@ from .boots import smax, smin
 
 BEND_DEG = 12.0  # the elbows' rest bend once the forearms are straightened (forward)
 CUT_BACK = 0.022  # the hands' meshes reach this far up the forearm, under the cuffs
+HAND_PUFF = 0.0008  # the softened hands stand this far out (fuller, simpler fingers)
 STEP = {'head': 0.002, 'top': 0.003, 'trousers': 0.003}
-LO_FACES = {'head': 300, 'top': 640, 'trousers': 540}  # QuadriFlow's targets (quads)
+LO_FACES = {'head': 420, 'top': 640, 'trousers': 540}  # QuadriFlow's targets (quads)
 VOXEL = {'head': 0.0015, 'top': 0.0025, 'trousers': 0.0025}  # the manifold clean-up's grid before QuadriFlow
 
 # the top's torso: (z, centre y, half width, half depth), a superellipse at each height
 TOP_KEYS = [(0.660, -0.008, 0.108, 0.084), (0.700, -0.012, 0.104, 0.080), (0.790, -0.020, 0.100, 0.074),
             (0.880, -0.024, 0.106, 0.077), (0.950, -0.022, 0.110, 0.076), (1.000, -0.016, 0.100, 0.067),
             (1.040, -0.012, 0.062, 0.052)]
+ANKLE_CUT = C.BOOT_TOP_M - 0.004  # the trousers end here, inside their gathered ankle cuffs (over the boots)
 HEM_Z = 0.665  # the hem band's middle (gear.build): the top's own edge ends inside it
 HIP_KEYS = [(0.585, 0.004, 0.090, 0.068), (0.625, 0.003, 0.098, 0.072), (0.670, -0.004, 0.095, 0.068),
             (0.712, -0.008, 0.090, 0.064)]
-COLLAR = {'base': np.array([0.0, -0.012, 1.000]), 'axis': np.array([0.0, -0.30, 1.0]), 'r_mid': 0.0362,
-          'half_wall': 0.0045, 'front': 0.068, 'back': 0.090}
+COLLAR = {'base': np.array([0.0, -0.012, 1.000]), 'axis': np.array([0.0, -0.30, 1.0]), 'r_mid': 0.0375,
+          'half_wall': 0.0045, 'front': 0.062, 'back': 0.070}
 HEAD = {'centre': np.array([0.0, -0.030, 1.186]), 'tilt_deg': 10.0, 'rx': 0.0770, 'ry_front': 0.084,
         'ry_back': 0.088, 'rz': 0.117}
-NECK = (np.array([0.0, -0.004, 1.005]), np.array([0.0, -0.028, 1.125]), 0.0272)
+NECK = (np.array([0.0, -0.010, 1.005]), np.array([0.0, -0.036, 1.125]), 0.0265)
 
 
 # -- fields ---------------------------------------------------------------------------------------------------------
@@ -106,9 +108,46 @@ def egg(p):
     return (e - 1.0) * np.minimum(np.minimum(sx, sy), rz)
 
 
+# Soft shapes on the face (the owner, 2026-12-12: "add soft shapes", still no eyes or mouth): world centres, sizes
+# (x, y, z spreads) and heights (+ out, - in), in metres.
+FACE = [
+    ((0.0, -0.112, 1.201), (0.034, 0.012, 0.008), 0.0026),  # the brow
+    ((0.030, -0.110, 1.183), (0.014, 0.012, 0.010), -0.0030),  # the eyes' soft hollows
+    ((-0.030, -0.110, 1.183), (0.014, 0.012, 0.010), -0.0030),
+    ((0.036, -0.098, 1.150), (0.018, 0.015, 0.016), 0.0024),  # the cheeks
+    ((-0.036, -0.098, 1.150), (0.018, 0.015, 0.016), 0.0024),
+]
+EAR = {'centre': (0.0815, -0.020, 1.176), 'half': (0.0062, 0.016, 0.026), 'tilt_deg': 15.0, 'splay_deg': 18.0}
+
+
+def _ellipsoid(q, half):
+    h = np.asarray(half)
+    return (np.linalg.norm(q / h, axis=1) - 1.0) * h.min()
+
+
+def ears(p):
+    """Small simple ears: a flattened oval on each side, tipped back, with a shallow bowl in its outer face."""
+    out = np.full(len(p), np.inf)
+    t = math.radians(EAR['tilt_deg'])
+    tilt = np.array([[1.0, 0.0, 0.0], [0.0, math.cos(t), -math.sin(t)], [0.0, math.sin(t), math.cos(t)]])
+    for sx in (1.0, -1.0):
+        c = np.array(EAR['centre']) * np.array([sx, 1.0, 1.0])
+        a = math.radians(EAR['splay_deg']) * sx  # the ear's front edge stands out from the head
+        splay = np.array([[math.cos(a), -math.sin(a), 0.0], [math.sin(a), math.cos(a), 0.0], [0.0, 0.0, 1.0]])
+        q = (p - c) @ splay @ tilt
+        ear = _ellipsoid(q, EAR['half'])
+        bowl = _ellipsoid(q - np.array([sx * 0.0042, 0.001, -0.002]), (0.0035, 0.009, 0.015))
+        out = np.minimum(out, smax(ear, -bowl, 0.0015))
+    return out
+
+
 def head_field(p):
     a, b, r = NECK
-    return smin(egg(p), capsule(p, a, b, r, r), 0.028)
+    d = egg(p)
+    for c, spread, height in FACE:
+        g = np.exp(-np.sum(((p - np.array(c)) / np.array(spread)) ** 2, axis=1))
+        d = d - height * g
+    return smin(smin(d, capsule(p, a, b, r, r), 0.014), ears(p), 0.004)
 
 
 def _collar_axis():
@@ -152,13 +191,14 @@ def trousers_field(p, f):
     for s, sx in (('L', 1.0), ('R', -1.0)):
         K = f.J[f'knee_{s}']
         top = np.array([sx * 0.071, 0.002, 0.650])
-        bottom = np.array([sx * 0.142, -0.013, 0.080])
-        leg = smin(capsule(p, top, K, 0.056, 0.0445), capsule(p, K, bottom, 0.0445, 0.0405), 0.012)
+        bottom = np.array([sx * 0.142, -0.013, 0.060])
+        leg = smin(capsule(p, top, K, 0.058, 0.047), capsule(p, K, bottom, 0.047, 0.044), 0.012)
+        # gathered into the ankle cuff: the last few centimetres narrow to the cuff's middle
         z = p[:, 2]
-        blouse = 0.0062 * np.exp(-((z - 0.119) / 0.012) ** 2) + 0.0025 * np.exp(-((z - 0.145) / 0.02) ** 2)
-        leg = leg - blouse * (np.abs(p[:, 0] - sx * 0.14) < 0.08)
+        gather = (0.044 - f.cuff_r[s]) * geom.smoothstep(ANKLE_CUT + 0.035, ANKLE_CUT + 0.004, z)
+        leg = leg + gather * (np.abs(p[:, 0] - sx * 0.14) < 0.09)
         legs = leg if legs is None else np.minimum(legs, leg)
-    return smax(smin(out, legs, 0.035), 0.072 - p[:, 2], 0.004)  # cut flat inside the boots
+    return smax(smin(out, legs, 0.035), ANKLE_CUT - p[:, 2], 0.003)  # ends inside the ankle cuffs
 
 
 # -- the figure -----------------------------------------------------------------------------------------------------
@@ -211,12 +251,22 @@ class Figure:
         self.k = k
         straighten_forearms(k)
         self.J = k.J
+        # the boots' shafts fit the leg; the trousers' ankle cuffs (gear) sit on them, the legs gather into those
+        self.leg_r, self.cuff_r = {}, {}
+        for s in 'LR':
+            ankle, knee = self.J[f'ankle_{s}'], self.J[f'knee_{s}']
+            pt = ankle + (C.BOOT_TOP_M - ankle[2]) / (knee[2] - ankle[2]) * (knee - ankle)
+            keep = (k.hi.verts[:, 0] > 0) if s == 'L' else (k.hi.verts[:, 0] < 0)
+            sec = geom.section(k.hi.verts, k.hi.faces, pt, knee - ankle, np.array([0.0, -1.0, 0.0]), n=32, reach=0.08,
+                               keep=keep)
+            self.leg_r[s] = float(sec.radii.max())
+            self.cuff_r[s] = self.leg_r[s] + 0.0045 + 0.0009 + 0.0017  # shaft, clearance, half the cuff
         self.dense = {}
         self.dense['head'] = _dense(head_field, (-0.09, -0.14, 0.97), (0.09, 0.09, 1.32), STEP['head'])
         reach = max(abs(self.J['hand_L'][0]), abs(self.J['hand_R'][0])) + 0.06
         self.dense['top'] = _dense(lambda p: top_field(p, self), (-reach, -0.16, 0.62), (reach, 0.11, 1.11),
                                    STEP['top'])
-        self.dense['trousers'] = _dense(lambda p: trousers_field(p, self), (-0.22, -0.12, 0.055), (0.22, 0.11, 0.73),
+        self.dense['trousers'] = _dense(lambda p: trousers_field(p, self), (-0.23, -0.12, 0.085), (0.23, 0.11, 0.73),
                                         STEP['trousers'])
         self.hands = {s: self._hand(s) for s in 'LR'}
 
@@ -232,6 +282,9 @@ class Figure:
             keep = side & (((V - p0) @ d) > 0) & (np.linalg.norm(V - Hh, axis=1) < 0.16)
             faces = [f for f in mesh.faces if all(keep[v] for v in f)]
             v, f, _ = B.compact(V, faces)
+            sm = geom.Smoother(len(v), f)
+            v = sm.run(v, np.ones(len(v)), 4 if mesh is self.k.lo else 12)
+            v = v + geom.vertex_normals(v, f) * HAND_PUFF
             out += [v, f]
         return tuple(out)
 
@@ -298,20 +351,7 @@ def high(fig, name, subdivide):
     if name == 'top':
         for s in 'LR':
             side = (V[:, 0] > 0) if s == 'L' else (V[:, 0] < 0)
-            S, E, Hh = J[f'shoulder_{s}'], J[f'elbow_{s}'], J[f'hand_{s}']
-            fa = geom.unit(Hh - E)
-            # inner elbow: crescent folds on the side the arm bends toward
-            ang, rad, t = _around(V, E, fa, np.array([0.0, -1.0, 0.0]))
-            near = side & (np.abs(t) < 0.06) & (rad < 0.06)
-            inner = geom.smoothstep(1.8, 0.5, np.abs(ang))
-            folds = sum(ridge(t - ti - 0.008 * (1 - np.cos(ang)), 0.0032) for ti in (-0.022, -0.008, 0.007, 0.02))
-            h += near * inner * folds * 0.0013 * geom.smoothstep(0.06, 0.035, np.abs(t))
-            # the sleeve bunching softly above the cuff, and the cuff's ribbing
-            c, a = fig.cuff(s)
-            ang2, rad2, t2 = _around(V, c, a, np.array([0.0, 0.0, 1.0]))
-            band = side & (t2 > -0.06) & (t2 < -0.01) & (rad2 < 0.05)
-            wave = 0.5 + 0.5 * np.sin(2 * math.pi * (t2 / 0.019) + 1.4 * np.sin(2 * ang2 + 0.6) + 0.8 * np.sin(3 * ang2 + 1))
-            h += band * wave ** 3 * 0.0007 * geom.smoothstep(-0.06, -0.035, t2)
+            S, E = J[f'shoulder_{s}'], J[f'elbow_{s}']
             # the shoulder seam: from the collar's side over the shoulder's top
             a0 = np.array([0.036 if s == 'L' else -0.036, -0.012, 1.035])
             a1 = S + np.array([0.012 if s == 'L' else -0.012, -0.004, 0.038])
@@ -321,33 +361,13 @@ def high(fig, name, subdivide):
                                       np.array([1.0 if s == 'L' else -1.0, 0.0, 0.0]))
             torso = side & (V[:, 2] < 0.93) & (V[:, 2] > 0.65) & (np.abs(V[:, 0]) < 0.125)
             h -= torso * ridge(np.abs(ang6) * rad6, 0.001) * 0.0004
-            # drag folds from the armpit across the chest and back
-            for dy in (-0.045, 0.04):
-                pit = np.array([0.09 if s == 'L' else -0.09, -0.02 + dy, 0.93])
-                for end in (np.array([0.03 if s == 'L' else -0.03, -0.02 + dy * 1.5, 0.985]),
-                            np.array([0.035 if s == 'L' else -0.035, -0.02 + dy * 1.7, 0.86])):
-                    h += side * ridge(_segment_distance(V, pit, pit + 0.6 * (end - pit)), 0.004) * 0.0006
             wear = np.maximum(wear, side * np.exp(-np.sum((V - (E + np.array([0, 0.025, 0.0]))) ** 2, 1) / 0.03 ** 2))
-        # gathering above the hem, and the hem's ribbing
-        ang7, _r7, _t7 = _around(V, np.array([0.0, -0.015, 0.0]), np.array([0.0, 0.0, 1.0]),
-                                 np.array([0.0, -1.0, 0.0]))
-        z = V[:, 2] - TOP_KEYS[0][0]
-        torso = np.abs(V[:, 0]) < 0.13
-        band = torso & (z > 0.016) & (z < 0.07)
-        wave = 0.5 + 0.5 * np.sin(2 * math.pi * z / 0.016 + 0.7 * np.sin(3 * ang7) + 0.45 * np.sin(5 * ang7 + 1.3))
-        h += band * wave ** 2 * 0.0009 * geom.smoothstep(0.07, 0.045, z)
         m1 = np.tile([1.0, 0.0, 0.0], (len(V), 1))
     else:
         for s in 'LR':
             side = (V[:, 0] > 0) if s == 'L' else (V[:, 0] < 0)
             K, A_ = J[f'knee_{s}'], J[f'ankle_{s}']
             sh = geom.unit(A_ - K)
-            # behind the knee
-            ang3, rad3, t3 = _around(V, K, sh, np.array([0.0, 1.0, 0.0]))
-            nearK = side & (np.abs(t3) < 0.06) & (rad3 < 0.075)
-            back = geom.smoothstep(1.7, 0.5, np.abs(ang3))
-            folds = sum(ridge(t3 - ti + 0.007 * (1 - np.cos(ang3)), 0.0034) for ti in (-0.022, -0.009, 0.004, 0.017))
-            h += nearK * back * folds * 0.0013 * geom.smoothstep(0.06, 0.035, np.abs(t3))
             # the worn knee patch: a raised panel with a stitched edge
             front = geom.unit(np.array([0.0, -1.0, 0.0]) - sh * np.dot(np.array([0.0, -1.0, 0.0]), sh))
             across = np.cross(sh, front)
@@ -360,12 +380,6 @@ def high(fig, name, subdivide):
             stitch = np.exp(-((e - 0.80) / 0.05) ** 2) * patch
             h += 0.0005 * inside - 0.00035 * stitch
             knee_patch = np.maximum(knee_patch, inside)
-            # blousing over the boot: soft rings
-            z = V[:, 2] - C.BOOT_TOP_M
-            ang4, _r4, _t4 = _around(V, K, sh, np.array([0.0, -1.0, 0.0]))
-            bunch = side & (z > 0.002) & (z < 0.065)
-            wave = 0.5 + 0.5 * np.sin(2 * math.pi * z / 0.013 + 1.1 * np.sin(2 * ang4 + 0.4) + 0.6 * np.sin(5 * ang4))
-            h += bunch * wave ** 2 * 0.0012 * geom.smoothstep(0.065, 0.04, z)
             # seams down the outside and inside of each leg
             hip = np.array([0.071 if s == 'L' else -0.071, 0.002, 0.650])
             for p0, p1 in ((hip, K), (K, A_)):

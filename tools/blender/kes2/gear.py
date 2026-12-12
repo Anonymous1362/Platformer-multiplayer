@@ -116,6 +116,7 @@ def _tube(points, radii, sides=5):
 
 
 CUFF_R = 0.0286  # the sleeve's radius where the cuff band sits
+ANKLE_CUFF_W, ANKLE_CUFF_T, ANKLE_GAP = 0.022, 0.0035, 0.0009  # the trousers' ankle cuffs: width, thickness, clearance
 CUFF_OPEN = 0.0215  # the cuff's opening, the hand comes out of
 
 
@@ -168,7 +169,7 @@ def _cuff(fig, s, n, steps):
 
 def build(fig, boot_parts, top):
     """The small parts over figure `fig`: the top's collar, cuffs and hem (crisp swept bands), ORRIN's line on the
-    right cuff, the boots' rims, the steel ring on the collar, the receiver. `top` is the top's game part (the
+    right cuff, the trousers' ankle cuffs over the boots, the steel ring on the collar, the receiver. `top` is the top's game part (the
     receiver sits on it)."""
     parts = []
     v, f, uv = _collar(fig, 24, 3)
@@ -210,12 +211,15 @@ def build(fig, boot_parts, top):
     hem = Part('hem', v, f, 'hem', uv=uv, hi=(hv, hf))
     hem.band = (hem_c, axis)
     parts.append(hem)
-    # Boot rims: a soft rolled collar on each boot's top.
+    # The trousers' gathered ankle cuffs: ribbed bands over the boots' tops (the trousers end inside them).
     for s, boot in boot_parts.items():
-        prof = geom.round_profile(0.0042, 5, centre=(0.0008, 0.0))
-        bv, bf, buv = geom.band(boot.top_section(16).smoothed(1), prof)
-        hv, hf, _ = geom.band(boot.top_section(72).smoothed(2), geom.round_profile(0.0042, 16, centre=(0.0008, 0.0)))
-        parts.append(Part(f'boot_rim_{s}', bv, bf, 'boot_rim', uv=buv, hi=(hv, hf)))
+        prof = lambda steps: geom.rounded_profile(ANKLE_CUFF_W, ANKLE_CUFF_T, steps, inset=-ANKLE_GAP)  # noqa: E731
+        sec = boot.top_section(16).smoothed(1)
+        bv, bf, buv = geom.band(sec, prof(0))
+        hv, hf, _ = geom.band(boot.top_section(72).smoothed(2), prof(4))
+        cuff = Part(f'ankle_cuff_{s}', bv, bf, 'ankle_cuff', uv=buv, hi=(hv, hf))
+        cuff.band = (sec.centre, sec.axis)
+        parts.append(cuff)
     # The steel ring the collar holds: rigid, round, gripping the collar a third of the way up.
     c0, axis, r_out = fig.collar()
     centre = c0 + 0.030 * axis
@@ -270,8 +274,8 @@ def receiver(fig, top):
 
 
 def boot_parts(k, Boot, leg):
-    """Builds both boots and their soles around the (lifted) bare feet, their shafts around `leg` (the trousers'
-    dense mesh: verts, faces); returns {side: boot}, and the parts."""
+    """Builds both boots and their soles around the (lifted) bare feet, their shafts around `leg` (verts, faces:
+    MakeHuman's body, since the trousers now go over the boots); returns {side: boot}, and the parts."""
     from . import boots
     out, parts = {}, []
     V = k.raw

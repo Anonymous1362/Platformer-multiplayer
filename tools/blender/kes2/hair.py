@@ -20,10 +20,10 @@ from .boots import smax, smin
 
 FRONT_SAMPLES = (
     # phi (deg), hairline height above the eyes (m): the part is at +30 (his left), the fringe sweeps toward his
-    # right brow, the sides sit at the ears' tops, the nape tapers.
-    (-180, -0.072), (-155, -0.062), (-130, -0.042), (-110, -0.014), (-95, 0.004), (-75, 0.012), (-55, 0.014),
-    (-35, 0.018), (-15, 0.026), (5, 0.034), (20, 0.046), (30, 0.058), (42, 0.047), (60, 0.033), (80, 0.018),
-    (100, 0.004), (120, -0.024), (145, -0.054),
+    # right brow, the sides clear the ears' tops (short, the owner's pick), the nape is short.
+    (-180, -0.056), (-155, -0.048), (-130, -0.020), (-110, 0.024), (-95, 0.032), (-75, 0.026), (-55, 0.018),
+    (-35, 0.019), (-15, 0.026), (5, 0.034), (20, 0.046), (30, 0.058), (42, 0.047), (60, 0.036), (80, 0.034),
+    (100, 0.032), (120, 0.012), (145, -0.034),
 )
 # (polar fraction, locks, from phi, to phi in degrees): five rings round the head, and a fringe row across the front
 RINGS = ((0.10, 4, -180, 180), (0.30, 8, -180, 180), (0.50, 11, -180, 180), (0.70, 13, -180, 180),
@@ -137,8 +137,8 @@ class Hair:
                 root = self.scalp(self.O + self.direction(t_n * rim, phi))
                 front = max(0.0, math.cos(phi))
                 fringe = geom.smoothstep(0.3, 0.85, front) * geom.smoothstep(0.55, 0.75, t_n)
-                length = (0.040 + 0.030 * geom.smoothstep(0.25, 0.9, front) + 0.012 * (1.0 - t_n)) * \
-                    (1.0 + 0.45 * fringe) * rng.uniform(0.85, 1.15)
+                length = (0.028 + 0.018 * geom.smoothstep(0.25, 0.9, front) + 0.008 * (1.0 - t_n)) * \
+                    (1.0 + 0.3 * fringe) * rng.uniform(0.85, 1.15)
                 w0 = 0.0095 * rng.uniform(0.85, 1.15)
                 th0 = 0.0042 * rng.uniform(0.85, 1.15)
                 crown = 1.0 - t_n  # locks rooted high stand up more at their tips (tousled)

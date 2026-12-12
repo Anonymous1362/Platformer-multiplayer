@@ -3,7 +3,7 @@
   "search": "A production plan for a cinematic survival adventure game, read on a phone: a rail of build steps over a foggy ridge, the game's length beside its genre, and tabs for the decisions to answer, the 3D plan, the game design, the roadmap, the handoff and the art bible. Pick answers and copy a reply. Dark charcoal and fog-teal survey-binder styling.",
   "header": {
     "h1": "Huskfall: one journey, about four hours",
-    "lede": "Kes v2 is built, remade after your notes: a smooth face, a slim soft build, clothes with room in them. <b>Your call: his colours, in the first tab.</b> Game Design v4&rsquo;s ten decisions still wait in the next one.",
+    "lede": "Game Design v4 is approved: one journey of about four hours, in five acts. <b>Kes v2.1, checkpoint A: his new soft clothes, face shapes, ears and hair, in the first tab. Your call before texturing.</b>",
     "bars": {
       "label": "Story length in hours: Limbo 3.5 to 3.9, INSIDE 3.5 to 4, Little Nightmares about 3.5, Little Nightmares II about 5.5, Huskfall v4 3.5 to 4, the old plan 7 to 8",
       "top": 8,
@@ -93,13 +93,13 @@
     },
     {
       "step": "5R2",
-      "label": "Kes v2 · your pick",
-      "state": "done"
+      "label": "Kes v2.1 · your look",
+      "state": "next"
     },
     {
       "step": "5R3",
       "label": "Movement · Extra + ultracode",
-      "state": "next"
+      "state": "plan"
     },
     {
       "step": "5R4",
@@ -161,50 +161,50 @@
   "tabs": [
     {
       "id": "kes",
-      "label": "Kes v2",
-      "title": "Kes v2: pick his colours",
+      "label": "Kes v2.1",
+      "title": "Kes v2.1: checkpoint A, his shapes",
       "intro": [
-        "Step 5R2 is built, redone after your notes (no details on the face, no toned build, a face that looks like a boy&rsquo;s). His body is now sculpted as smooth shapes around MakeHuman&rsquo;s skeleton, so no anatomy shows: a smooth oval head with no features, a slim soft build, clothes with room in them, broad soft locks of hair with a side part. If you meant the head should be rounder, say so in the form. The model you sent is INSIDE&rsquo;s boy, Playdead&rsquo;s character, so it is not used: your own rule from 2026-12-11 says no fan model of him, and a copy could get the game pulled from the store or disqualified from awards. What keeps Kes his own: the high collar and steel ring, the receiver, ORRIN&rsquo;s teal line on his right cuff, knee patches, pod boots, side-parted hair, no red.",
-        "The pictures are Blender renders of the game file itself (7,290 triangles, one 1024 px texture set, 35 bones). The same file turns in the game&rsquo;s light at <code>?view=kes</code> on the web build, or from the <b>Kes v2</b> button in the 3D spike&rsquo;s panel on the debug APK. Pick a colourway below; anything else you want changed goes in the notes."
+        "Your picks are in: teal, soft brow and cheek shapes, shorter hair, trousers over the boots, and the soft, wrinkled clothing of your reference picture, made for Kes. The top and trousers are now draped by Blender&rsquo;s cloth simulation: each garment starts a little longer where real clothes bunch (the lower sleeves, the waist, the lower legs), its edges are pinned where they belong, and the extra length folds over a soft body inside. He also has small simple ears; the trousers end in gathered cuffs over his boots.",
+        "These are flat-colour renders of the detailed shapes, before texturing. In the game the mesh carries the big folds and the normal map the rest. Say yes or what to change; then checkpoint B: the teal textures, the GLB and the turnaround."
       ],
       "reply": {
-        "key": "huskfall-kes-v2",
+        "key": "huskfall-kes-v21a",
         "title": "Your reply",
         "note": "Kept on this phone only until you copy it.",
-        "lead": "Kes v2:",
-        "notes": "Anything to change (face, hair, build, clothes, colours)",
+        "lead": "Kes v2.1 checkpoint A:",
+        "notes": "Anything to change (clothes, folds, face, ears, hair, boots)",
         "questions": [
           {
-            "q": "His colours",
+            "q": "The clothes and their folds",
             "options": [
               {
-                "label": "Washed teal-grey and charcoal (recommended)",
-                "say": "teal"
+                "label": "Good",
+                "say": "clothes ok"
               },
               {
-                "label": "Faded olive and slate",
-                "say": "olive"
+                "label": "More folds, looser",
+                "say": "more folds"
               },
               {
-                "label": "Dusty blue and brown-black",
-                "say": "blue"
+                "label": "Fewer folds, neater",
+                "say": "fewer folds"
               }
             ]
           },
           {
-            "q": "The head: a smooth oval, no features",
+            "q": "The face shapes and ears",
             "options": [
               {
-                "label": "Keep it",
-                "say": "head ok"
+                "label": "Good",
+                "say": "face ok"
               },
               {
-                "label": "Rounder",
-                "say": "rounder head"
+                "label": "Bigger ears",
+                "say": "bigger ears"
               },
               {
-                "label": "Add soft brow and cheek shapes (still no eyes or mouth)",
-                "say": "add soft shapes"
+                "label": "Smaller ears",
+                "say": "smaller ears"
               }
             ]
           },
@@ -212,28 +212,28 @@
             "q": "The hair",
             "options": [
               {
-                "label": "Keep it",
+                "label": "Good",
                 "say": "hair ok"
               },
               {
-                "label": "More tousled",
-                "say": "more tousled"
+                "label": "Even shorter",
+                "say": "shorter"
               },
               {
-                "label": "Shorter and neater",
-                "say": "shorter"
+                "label": "A bit longer again",
+                "say": "longer"
               }
             ]
           },
           {
-            "q": "Go on to Step 5R3 (movement: his clips, Extra + ultracode)?",
+            "q": "Go on to checkpoint B (teal textures, game file, turnaround)?",
             "options": [
               {
-                "label": "Yes, go 5R3",
-                "say": "go 5R3"
+                "label": "Yes",
+                "say": "go B"
               },
               {
-                "label": "Not yet: fix my notes first",
+                "label": "Fix my notes first",
                 "say": "fix first"
               }
             ]
@@ -242,32 +242,25 @@
       },
       "figures": [
         {
-          "src": "kes-v2-turn.jpg",
-          "w": 1800,
-          "h": 540,
-          "alt": "Kes v2 from the front, three-quarter, side, back and back three-quarter, in teal-grey and charcoal",
-          "caption": "The turnaround, washed teal-grey and charcoal (the recommended colourway)."
+          "src": "kes-v21-turn.jpg",
+          "w": 1520,
+          "h": 516,
+          "alt": "Kes v2.1 in flat colours from the front, three-quarter, side and back: a soft draped top with folds, loose trousers gathered into cuffs over his boots",
+          "caption": "His shapes: the draped top and trousers, the short hair."
         },
         {
-          "src": "kes-v2-colours.jpg",
-          "w": 1800,
-          "h": 540,
-          "alt": "Kes v2 in the three colourways: teal-grey, olive, dusty blue",
-          "caption": "The three colourways: teal-grey and charcoal, faded olive and slate, dusty blue and brown-black."
+          "src": "kes-v21-head.jpg",
+          "w": 1260,
+          "h": 420,
+          "alt": "Kes v2.1's head from the front, side and back: soft brow and cheek shapes, small ears, short tousled hair",
+          "caption": "His head: soft brow and cheek shapes, small ears, shorter hair."
         },
         {
-          "src": "kes-v2-head.jpg",
-          "w": 1600,
-          "h": 400,
-          "alt": "Kes v2's head from the front, three-quarter, side and back: a smooth face, side-parted black hair",
-          "caption": "His head: no features, hair swept from a part on his left toward his right brow."
-        },
-        {
-          "src": "kes-v2-stride.jpg",
-          "w": 360,
-          "h": 540,
-          "alt": "Kes v2 posed mid-stride to show the skin bending at the hips and knees",
-          "caption": "A test pose on the skeleton: the skin bending at the hips and knees (clips come in 5R3)."
+          "src": "kes-v21-cloth.jpg",
+          "w": 1000,
+          "h": 500,
+          "alt": "Close views of a sleeve bunching above its cuff and the trouser legs gathering into cuffs over the boots",
+          "caption": "The cloth up close: the sleeve bunching above the cuff, the legs gathering over the boots."
         }
       ],
       "md": [
@@ -281,149 +274,10 @@
     {
       "id": "decide",
       "label": "Your decisions",
-      "title": "Ten decisions for Game Design v4",
+      "title": "Game Design v4: approved",
       "intro": [
-        "Game Design v4 is a proposal: nothing in it is built yet, and Step 5R2 (Kes v2) does not wait for it. Each answer below starts on my recommendation; change any you disagree with, then copy the reply into the chat. Why each one, and the screenshots' claims checked one by one, are under the form."
+        "Approved on 2026-12-12 with your ten answers, all as recommended: about 3.5&ndash;4 hours, one world in five acts, the story kept and told whole, shelters and a second ending, Act 1 free, chapters, the five creatures, the title once in play, the Friends Edition after v1.0, Kes about ten. ROADMAP v7 and Art Bible v2.4 are approved with it. Below: §14.6 and the quality bar."
       ],
-      "reply": {
-        "key": "huskfall-plan-v4",
-        "title": "Your reply",
-        "note": "Kept on this phone only until you copy it.",
-        "lead": "Game Design v4 decisions:",
-        "notes": "Anything else (a new story idea, a creature, a detail you want)",
-        "questions": [
-          {
-            "q": "Length: about 3.5–4 hours for the story, about 5 to see everything",
-            "options": [
-              {
-                "label": "Yes (recommended)",
-                "say": "yes"
-              },
-              {
-                "label": "No, keep 7–8 hours",
-                "say": "no, keep 7–8 hours"
-              }
-            ]
-          },
-          {
-            "q": "One world in five acts; the four other planets and their gadgets go to the bank",
-            "options": [
-              {
-                "label": "Yes (recommended)",
-                "say": "yes"
-              },
-              {
-                "label": "No, keep the planets",
-                "say": "no, keep the planets"
-              }
-            ]
-          },
-          {
-            "q": "The story: keep the approved core (the pod, the voice, the Lure with Kes's tag) and tell it whole",
-            "options": [
-              {
-                "label": "Keep it (recommended)",
-                "say": "keep the story"
-              },
-              {
-                "label": "Write three new loglines",
-                "say": "write three new loglines"
-              }
-            ]
-          },
-          {
-            "q": "Twelve shelters and a second ending replace the Star Shards and the Echoes",
-            "options": [
-              {
-                "label": "Yes (recommended)",
-                "say": "yes"
-              },
-              {
-                "label": "No, keep the shards",
-                "say": "no, keep the shards"
-              }
-            ]
-          },
-          {
-            "q": "Act 1 (30–35 min) is the free part; one purchase continues the same save",
-            "options": [
-              {
-                "label": "Yes (recommended)",
-                "say": "yes"
-              },
-              {
-                "label": "No, a longer free part",
-                "say": "no, a longer free part"
-              }
-            ]
-          },
-          {
-            "q": "Chapters after the first ending, with a scratched line for each shelter found",
-            "options": [
-              {
-                "label": "Yes (recommended)",
-                "say": "yes"
-              },
-              {
-                "label": "No",
-                "say": "no"
-              }
-            ]
-          },
-          {
-            "q": "Keep the five creatures, each with an arc and an end; no new ones",
-            "options": [
-              {
-                "label": "Yes (recommended)",
-                "say": "yes"
-              },
-              {
-                "label": "Add a new one",
-                "say": "add a new creature"
-              }
-            ]
-          },
-          {
-            "q": "The game's name once in play, over the spire's light at the end of Act 1",
-            "options": [
-              {
-                "label": "Yes (my taste)",
-                "say": "yes"
-              },
-              {
-                "label": "No title in play",
-                "say": "no title in play"
-              }
-            ]
-          },
-          {
-            "q": "The Friends Edition (2-player co-op)",
-            "options": [
-              {
-                "label": "After v1.0 (recommended)",
-                "say": "after v1.0"
-              },
-              {
-                "label": "Right after Act 1",
-                "say": "right after Act 1"
-              }
-            ]
-          },
-          {
-            "q": "Kes about ten (1.32 m, the approved 3D plan)",
-            "options": [
-              {
-                "label": "Yes (recommended)",
-                "say": "yes"
-              },
-              {
-                "label": "Keep about eleven",
-                "say": "keep about eleven"
-              }
-            ]
-          }
-        ]
-      },
       "md": [
         {
           "file": "docs/GAME_DESIGN.md",

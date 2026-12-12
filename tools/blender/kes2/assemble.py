@@ -8,13 +8,13 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-from . import body as B, boots, figure as F, gear, geom, hair as H
+from . import body as B, boots, cloth, figure as F, gear, geom, hair as H
 
 PIECE_COLOURS = {'head': (0.80, 0.62, 0.52), 'hand_L': (0.80, 0.62, 0.52), 'hand_R': (0.80, 0.62, 0.52),
                  'top': (0.22, 0.30, 0.29), 'trousers': (0.07, 0.075, 0.08)}
 REGION_COLOURS = {  # flat preview colours (sRGB-ish linear), not the game's: those are composed after the bakes
     'body': (0.5, 0.5, 0.5), 'collar': (0.20, 0.28, 0.27), 'boot': (0.10, 0.085, 0.075), 'sole': (0.04, 0.04, 0.04), 'cuff': (0.22, 0.30, 0.29),
-    'boot_rim': (0.12, 0.10, 0.09), 'hem': (0.22, 0.30, 0.29),
+    'ankle_cuff': (0.07, 0.075, 0.08), 'hem': (0.22, 0.30, 0.29),
     'metal': (0.45, 0.46, 0.47), 'receiver': (0.06, 0.065, 0.07), 'antenna': (0.02, 0.02, 0.02),
     'hair': (0.012, 0.010, 0.009), 'orrin': (0.2, 1.0, 0.85),
 }
@@ -55,6 +55,8 @@ def raycaster(mesh):
 def build(seed=7):
     k = B.Body()
     fig = F.Figure(k)
+    for kind in ('top', 'trousers'):  # soft clothes: draped by the cloth simulation (cloth.py)
+        fig.dense[kind] = cloth.drape(kind, fig, quadriflow)
     parts = []
     for name in ('head', 'top', 'trousers'):
         dv, df = fig.dense[name]
@@ -68,7 +70,7 @@ def build(seed=7):
         part = gear.Part(f'hand_{s}', lv, lf, 'body')
         part.piece = f'hand_{s}'
         parts.append(part)
-    boots_by_side, boot_parts = gear.boot_parts(k, boots.Boot, fig.dense['trousers'])
+    boots_by_side, boot_parts = gear.boot_parts(k, boots.Boot, (k.hi.verts, k.hi.faces))
     for part in boot_parts:
         if getattr(part, 'remesh', 0):
             part.verts, part.faces = quadriflow(part.name, part.verts, part.faces, part.remesh)

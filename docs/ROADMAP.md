@@ -1,4 +1,4 @@
-# Huskfall: Roadmap (v7, 2026-12-12; proposed with GAME_DESIGN v4)
+# Huskfall: Roadmap (v7, 2026-12-12; approved with GAME_DESIGN v4)
 
 *Huskfall is the working title (GAME_DESIGN §14.5); the repository and code keep the name Cosmic Drift.*
 
@@ -7,10 +7,10 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 **Model:** Opus 5.5 all the way. Only the effort level changes per step.
 **Rhythm (manual mode):** each step ends green in CI and pushed. Then I stop, report, and tell you which effort to set for the next step.
 
-**v7 waits for your OK with GAME_DESIGN v4** (§14.6 there). If you turn v4 down, the v6.4 steps (git history) stand.
+**v7 is approved with GAME_DESIGN v4** (2026-12-12: your ten answers in §14.6 there, all as recommended; the Friends Edition after v1.0).
 
 ## Owner direction (2026-12-12: the 4-hour cut and a studio-level production)
-**One world, one journey, about 3.5–4 hours**, like INSIDE, Limbo and Little Nightmares, with no filler (GAME_DESIGN v4, proposed): five acts on Kepler-186f, the approved story core told whole, twelve shelters and a second ending instead of the Star Shards and the Echoes, the first act free. The time the cut saves goes into quality: **a studio's production pipeline** (below), a vertical slice that sets the bar, and the quality bar in GAME_DESIGN §15 for every room, aimed at the level that wins awards. Since 2026-12-11 the world is real-time 3D (`docs/RENDER_3D_PLAN.md`).
+**One world, one journey, about 3.5–4 hours**, like INSIDE, Limbo and Little Nightmares, with no filler (GAME_DESIGN v4, approved 2026-12-12): five acts on Kepler-186f, the approved story core told whole, twelve shelters and a second ending instead of the Star Shards and the Echoes, the first act free. The time the cut saves goes into quality: **a studio's production pipeline** (below), a vertical slice that sets the bar, and the quality bar in GAME_DESIGN §15 for every room, aimed at the level that wins awards. Since 2026-12-11 the world is real-time 3D (`docs/RENDER_3D_PLAN.md`).
 
 ## Owner direction (2026-12-05: the grounded turn)
 **The game is a cinematic 2.5D survival adventure** in the spirit of Inside, Limbo and Little Nightmares: a boy alone on a cold world, no weapon, one-hit deaths, creatures beaten only by the world, real 2.5D sets, silence. The design is **`docs/GAME_DESIGN.md` v3.3**; its §14.2 lists the 13 decisions of 2026-12-05 (no fighting, one-hit deaths, no pre-rendered movies, silent shards, Standard/Extended and gesture controls, Art Bible v2, Kes is a boy, and the rest), and §14.4 the v3.1 changes from the owner's review (room checkpoints, real difficulty, the family-like creatures cut, Kes sheds the suit in the first two minutes). The owner's picks (late evening, v3.2): the Stilt, Glassbloom, the Sampler, the Moored and the Winch (§5.1); the Lure with Kes's own pod tag (§14.3); the title Huskfall (§14.5); checkpoints about 20–45 s apart. The feel of those games, never their content.
@@ -26,7 +26,7 @@ The owner's order of work after Pass 2B. The spec's owner amendments are in `doc
 - **Checkpoints** are invisible, with a small save icon, hand-placed right before each danger and at the start of each puzzle room, like Inside: most deaths cost 5–15 s (v3.3).
 - **Touch:** Inside's gestures only, with no buttons on screen but pause (v3.4, 2026-12-10; the Buttons mode is gone).
 - **World moments are wordless;** ORRIN gives only the stuck hint (a setting).
-- **Look:** Art Bible v2, the grounded look B (2026-12-05); v2.4 adds the detail standard (proposed with v4). Skills installed (`.claude/skills/README.md`).
+- **Look:** Art Bible v2, the grounded look B (2026-12-05); v2.4 adds the detail standard (approved with v4). Skills installed (`.claude/skills/README.md`).
 
 ## Effort levels: when to use which
 
