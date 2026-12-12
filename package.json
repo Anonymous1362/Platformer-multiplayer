@@ -72,6 +72,7 @@
     "art:kit": "python3 -I tools/blender/kepler_b.py",
     "art:slice": "python3 -I tools/blender/kepler_slice.py",
     "art:kes": "python3 -I tools/blender/kes_bake.py",
+    "art:kes2": "python3 -I tools/blender/kes2_bake.py build",
     "art:set3d": "tsx tools/set3d/main.ts test_arena && python3 -I tools/blender/set3d_bake.py test_arena",
     "art:proof": "node tools/look-proof/capture.mjs",
     "audio:build": "python3 -I tools/audio-build/build.py"

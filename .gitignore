@@ -17,3 +17,6 @@ __pycache__/
 
 # Lookdev video previews: *.mp4 goes to Git LFS, which the cloud agent cannot push to; sent to the owner directly.
 docs/art/**/*.mp4
+
+# The plan page built from the docs (python3 -I tools/plan_page/build.py); published as an artifact, not committed.
+dist-plan/

@@ -75,7 +75,7 @@ export function skyAt(y: number, out: THREE.Color): THREE.Color {
 }
 
 /** The sky as a prefiltered environment map: ambient for everything the lightmap does not light. */
-function skyEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+export function skyEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const geometry = new THREE.SphereGeometry(10, 64, 32);
   const pos = geometry.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);

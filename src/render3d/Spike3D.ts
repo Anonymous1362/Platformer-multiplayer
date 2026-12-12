@@ -468,6 +468,9 @@ export async function startSpike3D(): Promise<void> {
       to2d: () => {
         window.location.search = link2d();
       },
+      toKes: () => {
+        window.location.search = '?view=kes';
+      },
       report,
     },
     tier,
