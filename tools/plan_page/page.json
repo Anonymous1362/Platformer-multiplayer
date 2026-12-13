@@ -162,13 +162,13 @@
     {
       "id": "kes",
       "label": "Kes v2.2",
-      "title": "Kes v2.2: two looks, slim (new) and soft (saved)",
+      "title": "Kes v2.2: the slim look, reworked (soft kept for comparison)",
       "intro": [
-        "The new slim look makes your seven changes. He is about 15&ndash;20% narrower through the ribcage, waist, hips and thighs. His shoulders are narrower and softer, and his arms and hands are slimmer. His clothes hug lightly, with only a few broad creases at the elbows, the waist and behind the knees. The trousers end in a clean, slim hem just above the ankle, with no rolled cuffs. His slip-on shoes have thin soles and hug the heel. The collar is slimmer, with no crease under the chin and no bump at the back, and the steel ring sits flush at its base. The hair is matte, in broad soft planes with no deep grooves, with angled triangular tufts across the forehead, sharper sideburns and a nape that sits flush.",
-        "Take 3 is kept as the soft look. One setting switches between them (KES_LOOK=soft or slim; the default is slim), so nothing is lost. Both looks are rendered below in the same matte studio light, in the game's teal colours, as flat colour with no textures yet. The slim look comes to about 5,650 game triangles. Checkpoint B (textures, rig, game file) waits for your pick."
+        "The slim look now has a child's proportions and posture. His torso is about 13% shorter and his legs a little shorter, so he reads compact rather than long. His head is 3% larger, which makes him about 5.1 heads tall; the 8% asked for came to 4.9 and looked top-heavy. His shoulders are narrower than his hips and slope softly. He stands with a slight forward slouch, his arms lower at about 34 degrees with a softer bend at the elbow. His legs stand straight: MakeHuman's knees were bent about 14 degrees, which dented the trousers, and the trousers now taper evenly from roomy thighs to slim ankles. The pullover is looser and a little boxy, hanging over the trousers, and the knee creases are gone.",
+        "Both sleeves stay full length. The approved 3D plan rules out a pushed-up sleeve as the INSIDE boy's, so rolling the right one is your call (asked below). The soft look (take 3) is kept for comparison; one setting switches between them. These are flat-colour renders in matte studio light. The slim look comes to about 5,650 game triangles."
       ],
       "reply": {
-        "key": "huskfall-kes-v22d",
+        "key": "huskfall-kes-v22e",
         "title": "Your reply",
         "note": "Kept on this phone only until you copy it.",
         "lead": "Kes v2.2 looks:",
@@ -178,12 +178,25 @@
             "q": "Which look?",
             "options": [
               {
-                "label": "Slim (new)",
+                "label": "Slim (reworked)",
                 "say": "slim"
               },
               {
-                "label": "Soft (take 3, switch back)",
+                "label": "Soft (take 3)",
                 "say": "soft"
+              }
+            ]
+          },
+          {
+            "q": "Roll up the right sleeve to mid-forearm (the plan rules it out as the INSIDE boy's)?",
+            "options": [
+              {
+                "label": "No, keep both sleeves full",
+                "say": "sleeves full"
+              },
+              {
+                "label": "Yes, roll it anyway",
+                "say": "roll right sleeve"
               }
             ]
           },
@@ -207,15 +220,15 @@
           "src": "kes-v22-turn.jpg",
           "w": 1520,
           "h": 516,
-          "alt": "Kes v2.2's slim look from four sides: a slender build, narrow shoulders, a teal pullover that hugs lightly, slim black trousers with a clean hem above the ankle, black socks, thin-soled black slip-ons, matte black hair",
-          "caption": "The slim look (new): front, three-quarter, side and back."
+          "alt": "Kes v2.2's reworked slim look from four sides: compact child proportions, a shorter torso, narrow sloping shoulders, a slight forward slouch, arms lower, a looser teal pullover over straight, evenly tapered black trousers, black socks and thin-soled slip-ons",
+          "caption": "The slim look, reworked: front, three-quarter, side and back."
         },
         {
           "src": "kes-v22-head.jpg",
           "w": 1260,
           "h": 420,
           "alt": "The slim look's head from the front, side and back: a smooth plain oval face, matte black hair with angled triangular tufts, sharp sideburns and a flush nape, a slim collar with the steel ring at its base",
-          "caption": "Slim: matte hair in broad planes with angled tufts; a slim collar, the ring flush at its base."
+          "caption": "Slim: the head 3% larger, matte hair with angled tufts, the slim collar with its ring at the base."
         },
         {
           "src": "kes-v22-detail.jpg",

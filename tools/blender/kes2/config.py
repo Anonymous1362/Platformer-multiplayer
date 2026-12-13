@@ -44,7 +44,7 @@ SHAPE = {
     'head/head-scale-vert-incr': 1.0,
     'head/head-scale-horiz-incr': 1.0,
     'head/head-scale-depth-incr': 1.0,
-    'torso/measure-shoulder-dist-decr': pick(soft=0.7, slim=1.0),  # narrow, sloped child's shoulders
+    'torso/measure-shoulder-dist-decr': pick(soft=0.7, slim=1.6),  # narrow, sloped child's shoulders
     'neck/neck-scale-horiz-decr': 0.15,
     'neck/neck-scale-depth-decr': 0.1,
 }
@@ -59,6 +59,10 @@ SHAPE.update(pick(soft={}, slim={
     'buttocks/buttocks-volume-decr': 0.5,
     'stomach/stomach-pregnant-decr': 0.5,
     'neck/neck-back-scale-depth-decr': 0.6,
+    # compact, a child's not a small adult's: the torso about 13% shorter, the legs a little shorter with it
+    'torso/torso-scale-vert-decr': 1.7,
+    'legs/upperlegs-height-decr': 0.3,
+    'legs/lowerlegs-height-decr': 0.15,
 }))
 for _s in 'lr':
     SHAPE.update({
@@ -93,7 +97,7 @@ HEIGHT_M = 1.32
 # patches), low soft pod boots (their shapes: figure.py, gear.py, boots.py).
 BOOT_TOP_M = 0.105  # above the ground (Kes v2's pod boots; v2.2 wears slip-ons)
 TROUSER_HEM_Z = pick(soft=0.100, slim=0.084)  # the trousers end here; dark socks below, into the shoes
-WAIST_UP = 0.25  # MakeHuman's waist landmark, from the pelvis joint up to spine-3
+WAIST_UP = pick(soft=0.25, slim=0.0)  # the top's hem: from the pelvis joint up to spine-3 (slim: over the hips)
 
 # Three muted colourways for the owner to pick (§4), in sRGB. Skin, hair, boots and gear are shared.
 COLOURWAYS = {

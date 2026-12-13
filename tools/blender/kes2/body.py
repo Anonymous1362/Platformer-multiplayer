@@ -16,7 +16,7 @@ import os
 
 import numpy as np
 
-from . import config as C, geom, mh, shoes
+from . import config as C, geom, head as HD, mh, shoes
 from .looks import pick
 
 ARM = ('shoulder', 'upper_arm', 'forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
@@ -27,7 +27,17 @@ SOLE_TOP = pick(soft=0.016, slim=0.008)  # the sole's height; the shoe's flat bo
 CUFF_PAST_WRIST = 0.006  # the sleeve ends just past the wrist joint
 COLLAR_BACK = pick(soft=0.62, slim=0.12)  # the collar's top at the back, from the neck joint toward the head
 COLLAR_UNDER_CHIN = pick(soft=0.016, slim=0.024)  # ...and at the front, this far below the chin
-BEND_DEG = 12.0  # the elbows' rest bend once the forearms are straightened (forward)
+BEND_DEG = pick(soft=12.0, slim=16.0)  # the elbows' rest bend once the forearms are straightened (forward)
+# the slim look's posture (the owner, 2026-12-13): a slight, relaxed forward slouch of the upper body (degrees, about
+# the middle of the back), shoulders sloping softly down (about the collarbones' inner ends) and the arms lowered
+# into a softer A-pose, about 34 degrees from the body
+SLOUCH_DEG = pick(soft=0.0, slim=5.0)
+SHOULDER_DROP_DEG = pick(soft=0.0, slim=7.0)
+ARM_DROP_DEG = pick(soft=0.0, slim=9.0)
+UPPER = ('spine_03', 'neck', 'head')
+# the slim look's legs: MakeHuman stands with its knees bent about 14 degrees (the trousers dented there); the thigh
+# is brought to LEAN degrees forward and the shin to SHIN_LEAN back, the foot kept flat (None: as MakeHuman has them)
+LEG_STRAIGHT = pick(soft=None, slim=(2.0, -1.0))
 STANCE_X = pick(soft=0.098, slim=0.084)  # the ankles' distance from the middle once the legs are brought in
 FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 # A relaxed hand: each finger's three joints curl a little (degrees, index to little finger, more toward the little
@@ -35,6 +45,7 @@ FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_
 CURL = {'index': (9, 13, 9), 'middle': (12, 16, 10), 'ring': (15, 19, 12), 'pinky': (18, 22, 14)}
 CLOSE = 0.65
 THUMB_IN, THUMB_CURL = 10.0, (4, 8, 8)
+DRESS_SMOOTH = pick(soft=30, slim=80)  # Taubin passes under the cloth (slim: thin cloth, so more: no anatomy)
 CLOTH = pick(soft={'top': 0.009, 'trousers': 0.008, 'collar': 0.0, 'sock': 0.0012},  # cloth off the skin
              slim={'top': 0.0045, 'trousers': 0.004, 'collar': 0.0, 'sock': 0.0010})
 
@@ -230,7 +241,57 @@ class Body:
             R = _rotation_between(geom.unit(A_ - Hp), geom.unit(np.array([sx * STANCE_X, A_[1], A_[2]]) - Hp))
             w = W[:, [names.index(f'{n}_{s}') for n in ('thigh', 'shin', 'foot', 'toe')]].sum(axis=1)
             V = self._turn(V, w, Hp, R, [f'{n}_{s}' for n in ('knee', 'ankle', 'foot-1', 'toe-2-4')])
+        if LEG_STRAIGHT:
+            V = self._straighten_knees(V, W, *LEG_STRAIGHT)
+        self._eye_src = V.copy()  # the head before the slouch: the plain head moves with it, without turning
+        head0 = self.J['head'].copy()
+        if SLOUCH_DEG:
+            idx = [names.index(n) for n in UPPER]
+            arms = [names.index(f'{n}_{s}') for s in 'LR' for n in ARM]
+            w = W[:, idx + arms].sum(axis=1) + 0.5 * W[:, names.index('spine_02')]
+            R = _rotation(np.array([1.0, 0.0, 0.0]), math.radians(SLOUCH_DEG))
+            moving = ['spine-1', 'neck', 'head', 'head-2'] + [key for key in self.J if key.endswith(('_L', '_R')) and
+                                                            key.startswith(('clavicle', 'shoulder', 'elbow', 'hand',
+                                                                            'finger'))]
+            V = self._turn(V, w, self.J['spine-2'], R, moving)
+        for s, sx in (('L', 1.0), ('R', -1.0)):
+            arm_keys = [key for key in self.J if key.endswith(f'_{s}') and
+                        key.startswith(('shoulder', 'elbow', 'hand', 'finger'))]
+            if SHOULDER_DROP_DEG:
+                w = W[:, side_bones(ARM, s)].sum(axis=1)
+                R = _rotation(np.array([0.0, 1.0, 0.0]), sx * math.radians(SHOULDER_DROP_DEG))
+                V = self._turn(V, w, self.J[f'clavicle_{s}'], R, arm_keys)
+            if ARM_DROP_DEG:
+                w = W[:, side_bones(ARM[1:], s)].sum(axis=1)
+                R = _rotation(np.array([0.0, 1.0, 0.0]), sx * math.radians(ARM_DROP_DEG))
+                V = self._turn(V, w, self.J[f'shoulder_{s}'], R, [key for key in arm_keys
+                                                                   if not key.startswith('shoulder')])
+        self.head_shift = self.J['head'] - head0
+        HD.place(self.J['head'])  # the plain head goes where his head now is
         return self._relax_hands(V, w_src, src_names)
+
+    def _straighten_knees(self, V, W, thigh_lean, shin_lean):
+        """Each leg nearly straight in profile: the thigh, then the shin turned about the lateral axis, the foot
+        turned back so its sole stays flat."""
+        names = self.names
+        x = np.array([1.0, 0.0, 0.0])
+
+        def lean(d):  # degrees forward from straight down, in profile
+            return math.degrees(math.atan2(-d[1], -d[2]))
+
+        for s in 'LR':
+            Hp, K = self.J[f'upper-leg_{s}'], self.J[f'knee_{s}']
+            leg = W[:, [names.index(f'{n}_{s}') for n in LEG]].sum(axis=1)
+            shin = W[:, [names.index(f'{n}_{s}') for n in ('shin', 'foot', 'toe')]].sum(axis=1)
+            foot = W[:, [names.index(f'{n}_{s}') for n in ('foot', 'toe')]].sum(axis=1)
+            a1 = math.radians(lean(K - Hp) - thigh_lean)
+            V = self._turn(V, leg, Hp, _rotation(x, a1), [f'{n}_{s}' for n in ('knee', 'ankle', 'foot-1', 'toe-2-4')])
+            K, A_ = self.J[f'knee_{s}'], self.J[f'ankle_{s}']
+            a2 = math.radians(lean(A_ - K) - shin_lean)
+            V = self._turn(V, shin, K, _rotation(x, a2), [f'{n}_{s}' for n in ('ankle', 'foot-1', 'toe-2-4')])
+            V = self._turn(V, foot, self.J[f'ankle_{s}'], _rotation(x, -(a1 + a2)), [f'{n}_{s}' for n in ('foot-1',
+                                                                                                         'toe-2-4')])
+        return V
 
     def _relax_hands(self, V, w_src, src_names):
         """Each finger's bones turned down its chain (linear blend skinning with MakeHuman's own finger weights)."""
@@ -330,7 +391,8 @@ class Body:
         body = np.zeros(len(V), bool)
         body[self.body_idx] = True
         front = body & (head_w > 0.5) & (np.abs(V[:, 0]) < 0.012) & (V[:, 1] < J['head'][1] - 0.02)
-        self.chin_z = float(V[front, 2].min())
+        self.chin_z = HD.chin_z()  # the plain head's chin (its own, placed): the collar sits under it
+        assert front.any()
         neck_axis = geom.unit(J['head'] - J['neck'])
 
         def surface(z, toward_front):
@@ -411,7 +473,7 @@ class Body:
         crotch = 0.5 * (J['upper-leg_L'] + J['upper-leg_R']) + np.array([0.0, -0.02, -0.045])
         cr = np.exp(-np.sum((V - crotch) ** 2, axis=1) / 0.06 ** 2)
         cloth = np.clip(m['top'] + m['trousers'], 0.0, 1.0)
-        V = sm.run(V, body * 0.7 * cloth, 30)
+        V = sm.run(V, body * 0.7 * cloth, DRESS_SMOOTH)
         V = sm.run(V, body * m['trousers'] * cr, 80)
         V = sm.run(V, body * 0.5 * m['sock'], 4)
         n = geom.vertex_normals(V, self.hi.faces)
@@ -471,7 +533,7 @@ class Body:
         out = {}
         for s, g in (('L', 'helper-l-eye'), ('R', 'helper-r-eye')):
             idx = sorted(self.base.groups[g])
-            p = self.raw[idx]
+            p = self._eye_src[idx] + self.head_shift
             c = p.mean(axis=0)
             r = float(np.linalg.norm(p - c, axis=1).mean())
             out[s] = (c, r)

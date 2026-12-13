@@ -153,7 +153,7 @@ def build_v3(seed=7):
     from . import boots as BT, hair2 as H2, head as HD, shoes as SH, tailor
     k = B.Body()
     hv, hf = HD.dense()
-    bv, bf, bm = cut_head(k, k.hi.verts, k.hi.faces, k.hi.masks, HD.NECK)
+    bv, bf, bm = cut_head(k, k.hi.verts, k.hi.faces, k.hi.masks, HD.neck())
     bv, bf, bm = subdivide(bv, bf, bm)
     bv = tailor.folds(bv, bf, bm, k.J, k.waist_z, B.C.TROUSER_HEM_Z)
     shells, parts = {}, []
@@ -164,7 +164,7 @@ def build_v3(seed=7):
         lv, lf = BT.sole(fp, 24)
         hsv, hsf = BT.sole(fp, 96)
         parts.append(gear.Part(f'sole_{s}', lv, lf, 'sole', hi=(hsv, hsf)))
-    parts += gear.build_on_body(k, HD.NECK)
+    parts += gear.build_on_body(k, HD.neck())
     hair = H2.Hair(k, raycaster((hv, hf)), seed)
     dv, df = hair.dense()
     parts.append(gear.Part('hair', dv, df, 'hair', rigid='head'))

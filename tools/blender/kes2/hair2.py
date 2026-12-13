@@ -64,13 +64,16 @@ class Hair:
         """`raycast(origin, direction)` returns the distance to the head's surface (from inside)."""
         J = k.J
         self.k = k
-        self.eye_z = float(np.mean([c[2] for c, _r in k.eyes.values()]))
-        self.O = np.array([0.0, J['head'][1] + 0.004, self.eye_z + 0.012])
+        # in the head's own (fitted) frame, then where the placed, scaled head has them
+        eye = np.mean([c for c, _r in k.eyes.values()], axis=0) - HD._shift
+        self.eye_z = float(HD.to_head(eye)[2])
+        self.O = HD.to_head(np.array([0.0, HD.ANCHOR[1] + 0.004, eye[2] + 0.012]))
+        self.scale = HD.SCALE
         self.cast = raycast
         rng = np.random.default_rng(seed)
         phi = np.radians(np.arange(-180.0, 181.0, 0.5))
         self._phi = phi
-        self._line = self.eye_z + _periodic(HAIRLINE, phi)
+        self._line = self.eye_z + self.scale * _periodic(HAIRLINE, phi)
         n, span = FRINGE
         centres = np.linspace(-span, span, n) + rng.uniform(-3.5, 3.5, n)
         lengths = FRINGE_LEN[0] + FRINGE_LEN[1] * rng.uniform(-1.0, 1.0, n)
@@ -280,8 +283,8 @@ class Hair:
 
     def dense(self, step=STEP, smooth=3):
         """The hair's dense closed mesh: the field only near the head, outside elsewhere."""
-        lo = np.array([-0.105, -0.165, 1.08])
-        hi = np.array([0.105, 0.11, 1.33])
+        lo = np.array([-0.115, -0.18, 1.06]) + HD._shift
+        hi = np.array([0.115, 0.12, 1.355]) + HD._shift
 
         def banded(p):
             out = np.ones(len(p))

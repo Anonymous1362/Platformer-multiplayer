@@ -41,6 +41,35 @@ NECK = pick(soft=(np.array([0.0, -0.022, 0.985]), np.array([0.0, -0.036, 1.140])
             # slim: a little further back, over the top's own neck, so the collar sits flush behind (no hump)
             slim=(np.array([0.0, -0.015, 0.985]), np.array([0.0, -0.033, 1.140]), 0.0370, 0.0390))
 NECK_SQUASH = 0.92  # its width over its depth
+# Where the head goes: it was fitted to MakeHuman's head joint at ANCHOR (take 3); `place` moves it with the body's
+# posture (the slim look's slouch and shorter torso). The slim look's skull is SCALE larger (a child's larger head,
+# the owner, 2026-12-13), about PIVOT under the jaw, so the neck and the jaw line stay where they meet.
+ANCHOR = np.array([0.0, -0.032, 1.134])
+SCALE = pick(soft=1.0, slim=1.03)  # slim: +3% (with the shorter torso he is about 5.1 heads tall)
+PIVOT = np.array([0.0, -0.060, 1.090])
+CHIN_Z = 1.063  # the fitted head's chin
+_shift = np.zeros(3)
+
+
+def place(head_joint):
+    """Moves the head onto MakeHuman's (posed) head joint."""
+    global _shift
+    _shift = np.asarray(head_joint, dtype=np.float64) - ANCHOR
+
+
+def to_head(p):
+    """A point of the fitted head's frame (take 3's) where the placed, scaled head has it."""
+    return (np.asarray(p, dtype=np.float64) - PIVOT) * SCALE + PIVOT + _shift
+
+
+def neck():
+    """The neck column as placed (NECK moved with the head; not scaled)."""
+    a, b, ra, rb = NECK
+    return a + _shift, b + _shift, ra, rb
+
+
+def chin_z():
+    return float(to_head(np.array([0.0, 0.0, CHIN_Z]))[2])
 STEP = 0.0018  # the dense mesh's grid
 
 
@@ -94,17 +123,21 @@ def _cranium(p):
 
 
 def field(p):
-    """Signed distance (close to it) from points p (n, 3) to the head: negative inside."""
+    """Signed distance (close to it) from points p (n, 3) to the head as placed: negative inside."""
     a, b, ra, rb = NECK
+    p = p - _shift
+    s = (p - PIVOT) / SCALE + PIVOT  # the skull's own (fitted) frame
+    w = geom.smoothstep(CRANIUM_FROM[0], CRANIUM_FROM[1], s[:, 2])
+    skull = (_skull(s) * (1.0 - w) + _cranium(s) * w) * SCALE
     q = p * np.array([1.0 / NECK_SQUASH, 1.0, 1.0])
-    w = geom.smoothstep(CRANIUM_FROM[0], CRANIUM_FROM[1], p[:, 2])
-    skull = _skull(p) * (1.0 - w) + _cranium(p) * w
     return smin(skull, _capsule(q, a, b, ra, rb), BLEND['neck'])
 
 
 def dense():
     """The head as a dense closed mesh (surface nets, smoothed): the bakes' high mesh and the hair's surface."""
-    verts, faces = geom.surface_nets(field, (-0.10, -0.17, 0.975), (0.10, 0.08, 1.315), STEP)
+    lo = np.array([-0.11, -0.18, 0.975]) + _shift
+    hi = np.array([0.11, 0.09, 1.34]) + _shift
+    verts, faces = geom.surface_nets(field, lo, hi, STEP)
     return geom.Smoother(len(verts), faces).run(verts, np.ones(len(verts)), 4), faces
 
 

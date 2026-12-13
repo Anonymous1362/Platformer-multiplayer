@@ -342,8 +342,9 @@ def boot_parts(k, Shoe, fig):
 COLLAR_WALL = pick(soft=0.0045, slim=0.0032)  # the collar's half wall
 COLLAR_CLEAR = pick(soft=0.0025, slim=0.0015)  # its inside clears the neck by this much
 COLLAR_BELOW = 0.012  # it starts this far below the neckline, inside the top
-# the top's neckline (where the collar rises from): its height at the front and the back (slim: nearly level)
-NECKLINE = pick(soft=(1.015, 1.045), slim=(1.022, 1.038))
+# the top's neckline (where the collar rises from): its height at the front and the back, from MakeHuman's neck joint
+# (slim: nearly level)
+NECKLINE = pick(soft=(-0.057, -0.027), slim=(-0.048, -0.032))
 # soft: the collar follows the top's own neck, the ring 13 mm under its rim; slim: a slim band round the neck (the
 # top's neck tucked inside it, assemble.cut_head), the ring flush at its base
 COLLAR_FIT = pick(soft='body', slim='neck')
@@ -352,7 +353,10 @@ RING_AT = pick(soft=('rim', 0.013), slim=('base', 0.007))
 TURNUPS = pick(soft=True, slim=False)  # slim: a clean, slim hem above the ankle instead of turned-up cuffs
 TURNUP2 = (0.022, 0.0034)  # the turn-ups: width, thickness
 LEG_HEM = (0.009, 0.0015)  # the slim look's trouser hem: width, thickness
-HEM2 = pick(soft=(0.016, 0.0028), slim=(0.012, 0.0020))  # the top's hem band: width, thickness
+HEM_MEASURE_UP = pick(soft=0.0, slim=0.010)
+HEM_FIT = pick(soft='section', slim='room')  # where the top's hem band takes its outline
+HEM2 = pick(soft=(0.016, 0.0028), slim=(0.020, 0.0020))  # the top's hem band: width, thickness
+HEM_UP = pick(soft=0.004, slim=0.0)  # its middle above the top's edge (slim: on it, covering where the top ends)
 CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.013, 0.0018))  # the cuff band: width, thickness
 
 
@@ -382,7 +386,7 @@ def neckline_plane(k):
     body = np.zeros(len(V), bool)
     body[k.body_idx] = True
     mid = body & (np.abs(V[:, 0]) < 0.012) & (np.abs(V[:, 1] + 0.02) < 0.10)
-    zf, zb = NECKLINE
+    zf, zb = (k.J['neck'][2] + d for d in NECKLINE)
     front = mid & (np.abs(V[:, 2] - zf) < 0.004)
     back = mid & (np.abs(V[:, 2] - zb) < 0.004)
     pf = np.array([0.0, V[front, 1].min(), zf])
@@ -547,10 +551,19 @@ def build_on_body(k, neck):
             parts.append(Part('orrin_line', sv, sf, 'orrin', material='orrin', hi=None))
     # the hem: a firm band round the top's lower edge, over the trousers' waist
     top = body & (k.hi.masks['top'] > 0.5) & (np.abs(hi[:, 0]) < 0.16)
-    zc = k.waist_z + 0.004
+    zc = k.waist_z + HEM_UP
     for n_around, steps, key in ((24, 0, 'lo'), (96, 4, 'hi')):
-        sec = _ring_section(hi, faces, top, np.array([0.0, -0.02, zc]), np.array([0.0, 0.0, 1.0]),
+        # measured a little above the edge, where the top is whole (the slim top's edge is its widest)
+        sec = _ring_section(hi, faces, top, np.array([0.0, -0.02, zc + HEM_MEASURE_UP]), np.array([0.0, 0.0, 1.0]),
                             np.array([0.0, -1.0, 0.0]), n_around, 0.0006)
+        sec = geom.Section(np.array([0.0, -0.02, zc]), sec.axis, sec.u, sec.v, sec.angles, sec.radii)
+        if HEM_FIT == 'room':  # the slim top hangs on its cut (tailor's torso room): the hem follows that outline
+            from . import tailor
+            w, fy, by = (float(x[0]) for x in tailor._interp_keys(tailor.TORSO_ROOM, np.array([zc])))
+            cy, d, n = 0.5 * (fy + by), 0.5 * (by - fy), tailor.TORSO_N
+            a = sec.angles
+            r = (np.abs(np.sin(a) / w) ** n + np.abs(np.cos(a) / d) ** n) ** (-1.0 / n) + 0.0015
+            sec = geom.Section(np.array([0.0, cy, zc]), sec.axis, sec.u, sec.v, a, r)
         out = geom.band(sec, geom.rounded_profile(HEM2[0], HEM2[1], steps, inset=0.006))
         if key == 'lo':
             hem_sec, (v, f, uv) = sec, out

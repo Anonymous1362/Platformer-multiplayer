@@ -20,19 +20,22 @@ from .boots import smin
 
 # the trouser legs: radius by height (z, m) around each leg's line, hip to ankle
 LEG_ROOM = pick(soft=[(0.62, 0.070), (0.52, 0.061), (0.42, 0.053), (0.34, 0.050), (0.22, 0.046), (0.10, 0.043)],
-                slim=[(0.62, 0.058), (0.52, 0.050), (0.42, 0.044), (0.34, 0.041), (0.22, 0.037), (0.10, 0.033)])
+                # slim: roomy and relaxed through the thighs, tapering evenly to a slim ankle
+                slim=[(0.68, 0.064), (0.56, 0.058), (0.44, 0.052), (0.34, 0.047), (0.22, 0.041), (0.10, 0.034)])
 # the seat and hips: half width, front y, back y by height, a rounded box (superellipse, SEAT_N)
 SEAT_ROOM = pick(soft=[(0.56, 0.110, -0.078, 0.058), (0.62, 0.115, -0.090, 0.068), (0.68, 0.112, -0.096, 0.064),
                       (0.74, 0.104, -0.100, 0.056)],
-                 slim=[(0.56, 0.092, -0.068, 0.048), (0.62, 0.097, -0.078, 0.056), (0.68, 0.094, -0.083, 0.053),
-                       (0.74, 0.087, -0.087, 0.046)])
+                 slim=[(0.60, 0.086, -0.070, 0.046), (0.66, 0.088, -0.078, 0.048), (0.72, 0.086, -0.082, 0.044),
+                       (0.78, 0.080, -0.084, 0.040)])
+SEAT_BLEND = pick(soft=0.02, slim=0.035)  # how softly the seat runs into the legs (slim: no bulge at the hips)
 SEAT_N = 2.5
 # the top's torso: half width, front y, back y by height; it hangs straight below the chest
 TORSO_ROOM = pick(soft=[(0.66, 0.122, -0.124, 0.074), (0.74, 0.122, -0.124, 0.072), (0.84, 0.122, -0.127, 0.070),
                        (0.92, 0.122, -0.128, 0.072), (0.99, 0.104, -0.112, 0.070)],
-                  slim=[(0.66, 0.100, -0.108, 0.060), (0.74, 0.100, -0.108, 0.058), (0.84, 0.100, -0.110, 0.057),
-                        (0.92, 0.100, -0.111, 0.058), (0.99, 0.085, -0.098, 0.056)])
-TORSO_N = 2.8
+                  # slim: looser and a little boxy, hanging straight from the chest over the trousers' top
+                  slim=[(0.66, 0.106, -0.110, 0.047), (0.72, 0.105, -0.111, 0.048), (0.80, 0.104, -0.113, 0.051),
+                        (0.88, 0.102, -0.117, 0.051), (0.93, 0.088, -0.106, 0.048)])
+TORSO_N = pick(soft=2.8, slim=3.0)
 # the sleeves: radius at the armpit, the elbow and the cuff
 SLEEVE_ROOM = pick(soft=(0.042, 0.037, 0.033), slim=(0.033, 0.029, 0.025))
 STEPS = 8
@@ -70,7 +73,7 @@ def trouser_room(p, J):
         d, _t = _line(p, hip + np.array([0.0, 0.0, 0.05]), ankle)
         r = np.interp(p[:, 2], k[::-1, 0], k[::-1, 1])
         leg = np.where(p[:, 2] < k[0, 0], d - r, 1.0)
-        out = smin(out, leg, 0.02)
+        out = smin(out, leg, SEAT_BLEND)
     return out
 
 
@@ -101,6 +104,11 @@ def give_room(k):
         need += trousers * np.clip(-trouser_room(V, k.J), 0.0, None)
         V = V + n * (need / STEPS * 1.6)[:, None]
         V = sm.run(V, 0.5 * np.clip(top + trousers, 0.0, 1.0), 1)
+    if TROUSER_SMOOTH:
+        V = sm.run(V, 0.7 * trousers, TROUSER_SMOOTH)
+        # where the top hangs over the trousers: one clean step under the hem, no folded faces
+        edge = sm.blur(np.clip(4.0 * top * trousers, 0.0, 1.0), 3)
+        V = sm.run(V, 0.8 * np.clip(edge * 2.0, 0.0, 1.0), 15)
     k.hi.verts = V
     return V
 
@@ -113,7 +121,8 @@ __all__ = ['give_room', 'trouser_room', 'top_room', 'folds']
 FOLDS = pick(  # (amplitude, wavelength) in metres; the slim look keeps a few broad, subtle creases only
     soft={'wrist': (0.0022, 0.017), 'elbow': (0.0017, 0.016), 'waist': (0.0016, 0.020), 'knee': (0.0016, 0.018),
           'ankle': (0.0024, 0.019)},
-    slim={'elbow': (0.0011, 0.028), 'waist': (0.0009, 0.032), 'knee': (0.0011, 0.028)})
+    slim={'elbow': (0.0010, 0.030), 'waist': (0.0009, 0.034)})  # no creases at the knees (clean, unbroken legs)
+TROUSER_SMOOTH = pick(soft=0, slim=12)  # extra smoothing of the trousers once they have room (slim: clean legs)
 
 
 def _wave(u, wavelength):
@@ -169,12 +178,12 @@ def folds(V, faces, masks, J, waist_z, hem_z):
         K, Aj = J[f'knee_{s}'], J[f'ankle_{s}']
         axis = geom.unit(K - Aj)
         t, th, _r = _around(V, Aj, axis, np.array([0.0, -1.0, 0.0]))
-        # behind the knee
-        back = np.clip(-np.cos(th), 0.0, 1.0) ** 1.5
-        env = np.exp(-((V[:, 2] - K[2] + 0.01) / 0.03) ** 2) * back * side * trousers
-        uu = V[:, 2] + 0.003 * np.sin(2 * th)
-        A, lam = FOLDS['knee']
-        disp += A * env * _wave(uu, lam)
+        if 'knee' in FOLDS:  # behind the knee
+            back = np.clip(-np.cos(th), 0.0, 1.0) ** 1.5
+            env = np.exp(-((V[:, 2] - K[2] + 0.01) / 0.03) ** 2) * back * side * trousers
+            uu = V[:, 2] + 0.003 * np.sin(2 * th)
+            A, lam = FOLDS['knee']
+            disp += A * env * _wave(uu, lam)
         if 'ankle' in FOLDS:  # above the turn-up
             env = geom.smoothstep(hem_z + 0.012, hem_z + 0.020, V[:, 2]) * \
                 geom.smoothstep(hem_z + 0.085, hem_z + 0.045, V[:, 2]) * side * trousers
