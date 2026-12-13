@@ -151,7 +151,8 @@ def give_room(k):
 
 TORSO_HULL = pick(soft=False, slim=True)
 TORSO_BIN = 0.006
-CHEST_PASSES = 40  # smoothing round each slice's hull (about 25 degrees either way)
+CHEST_PASSES = 110  # smoothing round each slice's hull (about 40 degrees either way: one calm front, no lobes)
+TORSO_EASE = (0.0015, 0.0060)  # the pullover off its hung outline under the arms and at the hem (a bit baggy)
 
 
 def _ray_to_hull(c, hull, ang):
@@ -172,55 +173,68 @@ def _ray_to_hull(c, hull, ang):
 
 
 def torso_hull(V, top, k, sm):
-    """The pullover's body stretched round each horizontal slice's convex hull (as a loose knit hangs: across the
-    chest, never into the dip between its points or under them), arms left out."""
+    """The pullover's body as a loose knit hangs: each horizontal slice stretched round its convex hull (across the
+    chest, never into the dip between its points), the outline smoothed round, and then let fall: below the widest
+    point above it, every side hangs straight down (from the chest in front, the shoulder blades behind, under the
+    arms at the sides), a little looser toward the hem. No chest stands out and no waist pinches in; arms left out."""
     from .shoes import _hull
     J = k.J
     names = k.names
     arm = np.zeros(len(V))
     for s_ in 'LR':
         arm += k.hi.weights[:, [names.index(f'{n}_{s_}') for n in ('upper_arm', 'forearm', 'hand')]].sum(axis=1)
-    zlo, zhi = k.waist_z + 0.01, J['shoulder_L'][2] - 0.035
-    on = (top > 0.5) & (arm < 0.2) & (V[:, 2] > zlo) & (V[:, 2] < zhi) & (np.abs(V[:, 0]) < 0.14)
-    out = V.copy()
+    zlo, zhi = k.waist_z - 0.006, J['shoulder_L'][2] + 0.005
+    on = (top > 0.5) & (arm < 0.15) & (V[:, 2] > zlo) & (V[:, 2] < zhi) & (np.abs(V[:, 0]) < 0.16)
+    c = np.array([0.0, float(np.mean(V[on, 1]))])  # one upright axis through his middle
     zs = np.arange(zlo, zhi, TORSO_BIN)
-    slices = []
-    for z0 in zs:
-        sl = on & (V[:, 2] >= z0) & (V[:, 2] < z0 + TORSO_BIN)
+    probe = np.linspace(-np.pi, np.pi, 180, endpoint=False)
+    R = np.zeros((len(zs), len(probe)))
+    lack = np.zeros(len(zs))
+    front_p = np.clip((np.cos(probe + np.pi / 2) - 0.5) / 0.3, 0.0, 1.0)  # within about 45 degrees of ahead
+    for i, z0 in enumerate(zs):
+        sl = on & (V[:, 2] >= z0 - 0.5 * TORSO_BIN) & (V[:, 2] < z0 + 1.5 * TORSO_BIN)
         if sl.sum() < 12:
-            slices.append(None)
+            R[i] = R[i - 1] if i else 0.0
             continue
         P = V[sl][:, :2]
-        hull = _hull(P)
-        c = P.mean(axis=0)
-        rel = P - c
-        ang = np.arctan2(rel[:, 1], rel[:, 0])
-        r = np.linalg.norm(rel, axis=1)
-        # the hull's outline round the slice, smoothed round (no corner where it touches a point of the chest),
-        # then out just far enough to clear everything in front
-        probe = np.linspace(-np.pi, np.pi, 180, endpoint=False)
-        rp = _ray_to_hull(c, hull, probe)
+        rp = _ray_to_hull(c, _hull(P), probe)
         rp = np.where(np.isfinite(rp), rp, np.nanmax(np.where(np.isfinite(rp), rp, np.nan)))
         for _ in range(CHEST_PASSES):
             rp = 0.25 * np.roll(rp, 1) + 0.5 * rp + 0.25 * np.roll(rp, -1)
+        rel = P - c
+        ang = np.arctan2(rel[:, 1], rel[:, 0])
         rs = np.interp(ang, probe, rp, period=2 * np.pi)
-        front = np.clip(np.cos(ang + np.pi / 2) / 0.5, 0.0, 1.0)  # 1 straight ahead (-y), 0 from 60 deg round
-        lack = float(np.max(np.where(front > 0.5, r - rs, -1.0)))
-        slices.append((np.nonzero(sl)[0], c, rel, r, rs, front, max(lack, 0.0)))
-    lacks = np.array([x[6] if x is not None else 0.0 for x in slices])
-    # no ridge between slices: the push eases in and out over about 10 cm (a triangle filter, twice)
+        fr = np.clip((np.cos(ang + np.pi / 2) - 0.5) / 0.3, 0.0, 1.0)
+        lack[i] = max(float(np.max(np.where(fr > 0.5, np.linalg.norm(rel, axis=1) - rs, 0.0))), 0.0)
+        R[i] = rp
     kern = np.bartlett(17)[1:-1]
-    for _ in range(2):
-        lacks = np.convolve(np.pad(lacks, 7, mode='edge'), kern / kern.sum(), mode='valid')
-    for x, lack in zip(slices, lacks):
-        if x is None:
-            continue
-        idx, c, rel, r, rs, front, _ = x
-        new_r = np.maximum(r, front * (rs + lack + 0.0008) + (1 - front) * r)
-        out[idx, :2] = c + rel / np.maximum(r, 1e-9)[:, None] * new_r[:, None]
-    fade = geom.smoothstep(zhi + 0.01, zhi - 0.02, V[:, 2]) * geom.smoothstep(zlo - 0.005, zlo + 0.01, V[:, 2])
-    V = V + (out - V) * fade[:, None]
-    return sm.run(V, 0.5 * on, 6)
+    for _ in range(2):  # the lift over the chest's points eases in and out over about 10 cm
+        lack = np.convolve(np.pad(lack, 7, mode='edge'), kern / kern.sum(), mode='valid')
+    R = R + np.outer(lack, front_p)
+    for _ in range(4):  # and smoothed up and down, so no slice's outline stands out from the next
+        R[1:-1] = 0.25 * R[:-2] + 0.5 * R[1:-1] + 0.25 * R[2:]
+    # let it fall: each direction no narrower than anywhere above it
+    for i in range(len(zs) - 2, -1, -1):
+        R[i] = np.maximum(R[i], R[i + 1])
+    down = np.clip((zhi - zs) / max(zhi - zlo, 1e-6), 0.0, 1.0)
+    R = R + (TORSO_EASE[0] + (TORSO_EASE[1] - TORSO_EASE[0]) * down)[:, None]
+    rel = V[:, :2] - c
+    r = np.linalg.norm(rel, axis=1)
+    ang = np.arctan2(rel[:, 1], rel[:, 0])
+    g = np.clip((V[:, 2] - zlo) / TORSO_BIN, 0, len(zs) - 1)
+    i0 = np.floor(g).astype(int)
+    i1 = np.minimum(i0 + 1, len(zs) - 1)
+    wg = g - i0
+    f = (ang + np.pi) / (2 * np.pi) * len(probe)
+    j0 = np.floor(f).astype(int) % len(probe)
+    j1 = (j0 + 1) % len(probe)
+    wf = f - np.floor(f)
+    want = ((R[i0, j0] * (1 - wf) + R[i0, j1] * wf) * (1 - wg) + (R[i1, j0] * (1 - wf) + R[i1, j1] * wf) * wg)
+    fade = geom.smoothstep(zhi, zhi - 0.045, V[:, 2]) * on
+    new_r = r + fade * np.clip(want - r, 0.0, None)
+    out = V.copy()
+    out[:, :2] = c + rel / np.maximum(r, 1e-9)[:, None] * new_r[:, None]
+    return sm.run(out, 0.5 * on, 6)
 
 
 # -- the slim look's trousers hang: cloth spans the hollows and never wraps a calf ------------------------------
@@ -228,6 +242,7 @@ def torso_hull(V, top, k, sm):
 HANG = pick(soft=False, slim=True)
 HANG_EASE = (0.0030, 0.0045)  # the cloth's distance off the body's hull at the top of the leg and at the hem
 HANG_TAPER = 0.005  # below the knee the cloth comes this much closer to the hull by the hem (never onto the body)
+HANG_GAP = (0.004, 0.011)  # the least half gap between the trouser legs: at the crotch, and from mid-thigh down
 HANG_SECTORS = 36
 HANG_BIN = 0.008
 
@@ -292,7 +307,9 @@ def hang(V, trousers, J, sm):
         blend = on * geom.smoothstep(Hp[2] - 0.02, Hp[2] - 0.09, V[:, 2])
         new_r = r + blend * np.clip(want - r, 0.0, None)
         P = top + np.outer(t, ax) + acr / np.maximum(r, 1e-9)[:, None] * new_r[:, None]
-        P[:, 0] = np.where(on, sx * np.maximum(P[:, 0] * sx, 0.004), P[:, 0])
+        # the legs never meet: between the thighs a small gap opens below the crotch (the owner, 2026-12-13)
+        gap = HANG_GAP[0] + (HANG_GAP[1] - HANG_GAP[0]) * geom.smoothstep(Hp[2] - 0.06, Hp[2] - 0.17, V[:, 2])
+        P[:, 0] = np.where(on, sx * np.maximum(P[:, 0] * sx, np.minimum(V[:, 0] * sx, gap)), P[:, 0])
         V = np.where(on[:, None], P, V)
     leg = (trousers > 0.5) & (V[:, 2] < max(J['upper-leg_L'][2], J['upper-leg_R'][2]) - 0.02)
     return sm.run(V, 0.6 * leg, 6)

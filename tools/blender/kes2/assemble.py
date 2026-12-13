@@ -171,6 +171,8 @@ def subdivide(verts, faces, masks, weights=None):
 def build_v3(seed=7):
     from . import boots as BT, hair2 as H2, head as HD, shoes as SH, tailor
     k = B.Body()
+    if HD.NECK_CUT:  # the slim look's neck ends inside the collar, so it never shows through the top's front
+        HD.set_cut(*gear.neckline_plane(k))
     hv, hf = HD.dense()
     bv, bf, bm = cut_head(k, k.hi.verts, k.hi.faces, k.hi.masks, HD.neck())
     bw = k.hi.weights[_kept_index(k, bv)]

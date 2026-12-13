@@ -50,6 +50,8 @@ NECK_DROP = pick(soft=0.0, slim=0.016)  # slim: the head this much lower on his 
 PIVOT = np.array([0.0, -0.060, 1.090])
 CHIN_Z = 1.063  # the fitted head's chin
 _shift = np.zeros(3)
+_cut = None  # set_cut's plane (slim), or None: the neck runs on down inside the top
+NECK_CUT = pick(soft=False, slim=True)
 
 
 def place(head_joint):
@@ -123,15 +125,27 @@ def _cranium(p):
     return np.linalg.norm(q, axis=1) * (1.0 - 1.0 / np.maximum(r, 1e-6))
 
 
+def set_cut(point, normal, drop=0.004):
+    """The neck ends at this plane (lowered by `drop` along its normal), inside the collar: below it nothing of the
+    neck can show through the top's front (the slim look's flatter chest)."""
+    global _cut
+    n = geom.unit(np.asarray(normal, dtype=np.float64))
+    _cut = (np.asarray(point, dtype=np.float64) - drop * n, n)
+
+
 def field(p):
     """Signed distance (close to it) from points p (n, 3) to the head as placed: negative inside."""
     a, b, ra, rb = NECK
+    world = p
     p = p - _shift
     s = (p - PIVOT) / SCALE + PIVOT  # the skull's own (fitted) frame
     w = geom.smoothstep(CRANIUM_FROM[0], CRANIUM_FROM[1], s[:, 2])
     skull = (_skull(s) * (1.0 - w) + _cranium(s) * w) * SCALE
     q = p * np.array([1.0 / NECK_SQUASH, 1.0, 1.0])
-    return smin(skull, _capsule(q, a, b, ra, rb), BLEND['neck'])
+    out = smin(skull, _capsule(q, a, b, ra, rb), BLEND['neck'])
+    if _cut is not None:
+        out = smax(out, (_cut[0] - world) @ _cut[1], 0.002)
+    return out
 
 
 def dense():

@@ -24,23 +24,23 @@ HAND = ('hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 LEG = ('thigh', 'thigh_twist', 'shin', 'foot', 'toe')
 
 SOLE_TOP = pick(soft=0.016, slim=0.006)  # the sole's height; the shoe's flat bottom sits on it
-CUFF_PAST_WRIST = 0.006  # the sleeve ends just past the wrist joint
+CUFF_PAST_WRIST = pick(soft=0.006, slim=-0.046)  # the sleeve ends past the wrist (slim: rolled up above it)
 COLLAR_BACK = pick(soft=0.62, slim=0.22)  # the collar's top at the back, from the neck joint toward the head
 COLLAR_UNDER_CHIN = pick(soft=0.016, slim=0.024)  # ...and at the front, this far below the chin
-BEND_DEG = pick(soft=12.0, slim=16.0)  # the elbows' rest bend once the forearms are straightened (forward)
+BEND_DEG = pick(soft=12.0, slim=18.0)  # the elbows' rest bend once the forearms are straightened (forward)
 # the slim look's posture (the owner, 2026-12-13): a slight, relaxed forward slouch of the upper body (degrees, about
 # the middle of the back), shoulders sloping softly down (about the collarbones' inner ends) and the arms lowered
 # into a softer A-pose, about 34 degrees from the body
-SLOUCH_DEG = pick(soft=0.0, slim=8.0)
+SLOUCH_DEG = pick(soft=0.0, slim=10.0)
 SHOULDER_DROP_DEG = pick(soft=0.0, slim=7.0)
 SHOULDER_ROUND_DEG = pick(soft=0.0, slim=7.0)  # slim: the shoulders rounded a little forward, relaxed
-ARM_DROP_DEG = pick(soft=0.0, slim=-9.5)  # slim: (negative) raised to about 45 degrees
+ARM_DROP_DEG = pick(soft=0.0, slim=18.5)  # slim: down to about 18 degrees off his sides, relaxed (2026-12-13)
 UPPER = ('spine_03', 'neck', 'head')
 FEET_FLAT = pick(soft=False, slim=True)  # slim: the feet kept flat when the legs are brought in
 # the slim look's legs: MakeHuman stands with its knees bent about 14 degrees (the trousers dented there); the thigh
 # is brought to LEAN degrees forward and the shin to SHIN_LEAN back, the foot kept flat (None: as MakeHuman has them)
 LEG_STRAIGHT = pick(soft=None, slim=(1.0, 0.0))  # slim: straight legs, the shins upright (no bent ankles)
-STANCE_X = pick(soft=0.098, slim=0.072)  # the ankles' distance from the middle once the legs are brought in
+STANCE_X = pick(soft=0.098, slim=0.078)  # the ankles' distance from the middle once the legs are brought in
 FEET_ON_GROUND = pick(soft=False, slim=True)  # slim: the whole body lifted so his soles rest on the shoes'
 FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 # A relaxed hand: each finger's three joints curl a little (degrees, index to little finger, more toward the little
@@ -49,6 +49,8 @@ CURL = {'index': (9, 13, 9), 'middle': (12, 16, 10), 'ring': (15, 19, 12), 'pink
 CLOSE = 0.65
 THUMB_IN, THUMB_CURL = 10.0, (4, 8, 8)
 CHEST_SMOOTH = pick(soft=0, slim=60)  # plain smoothing passes round each nipple
+SKIN_NECK_ONLY = pick(soft=False, slim=True)
+CROTCH = pick(soft=(0.06, 80), slim=(0.035, 30))  # the crotch's smoothing: radius, passes (slim: no web between thighs)
 DRESS_SMOOTH = pick(soft=30, slim=80)  # Taubin passes under the cloth (slim: thin cloth, so more: no anatomy)
 CLOTH = pick(soft={'top': 0.009, 'trousers': 0.008, 'collar': 0.0, 'sock': 0.0012},  # cloth off the skin
              slim={'top': 0.0045, 'trousers': 0.004, 'collar': 0.0, 'sock': 0.0010})
@@ -461,6 +463,8 @@ class Body:
         cp, cn = self.collar
         above_collar = geom.smoothstep(-0.0025, 0.0025, (V - cp) @ cn) * (V[:, 2] > J['neck'][2] - 0.06)
         head = above_collar * (arm < 0.5)
+        if SKIN_NECK_ONLY:  # only the neck and head are skin above the collar's line, never a patch of chest
+            head = head * np.clip((W[:, idx['neck']] + W[:, idx['head']] - 0.15) / 0.2, 0.0, 1.0)
         lower = geom.smoothstep(0.003, -0.003, V[:, 2] - self.waist_z) * (arm < 0.5)
         clothes = (1 - hand) * (1 - head)
         trousers = clothes * (1 - boot) * lower
@@ -488,10 +492,10 @@ class Body:
         # Soft cloth hides the anatomy: smoothed hard under the clothes (no muscle, no ribs, no shoulder blades),
         # harder still over the crotch (a natural drape, not a shape).
         crotch = 0.5 * (J['upper-leg_L'] + J['upper-leg_R']) + np.array([0.0, -0.02, -0.045])
-        cr = np.exp(-np.sum((V - crotch) ** 2, axis=1) / 0.06 ** 2)
+        cr = np.exp(-np.sum((V - crotch) ** 2, axis=1) / CROTCH[0] ** 2)
         cloth = np.clip(m['top'] + m['trousers'], 0.0, 1.0)
         V = sm.run(V, body * 0.7 * cloth, DRESS_SMOOTH)
-        V = sm.run(V, body * m['trousers'] * cr, 80)
+        V = sm.run(V, body * m['trousers'] * cr, CROTCH[1])
         if CHEST_SMOOTH:  # the slim look's thin top: the two small chest points (MakeHuman's nipples) smoothed away
             for sx in (1.0, -1.0):
                 near = (body > 0) & (V[:, 0] * sx > 0.02) & (V[:, 0] * sx < 0.08) & \

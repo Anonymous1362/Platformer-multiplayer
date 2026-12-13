@@ -339,7 +339,7 @@ def boot_parts(k, Shoe, fig):
 
 # -- Kes v2.2: the same small parts on MakeHuman's dressed body ------------------------------------------------------
 
-COLLAR_WALL = pick(soft=0.0045, slim=0.0032)  # the collar's half wall
+COLLAR_WALL = pick(soft=0.0045, slim=0.0036)  # the collar's half wall
 COLLAR_CLEAR = pick(soft=0.0025, slim=0.0015)  # its inside clears the neck by this much
 COLLAR_BELOW = 0.012  # it starts this far below the neckline, inside the top
 # the top's neckline (where the collar rises from): its height at the front and the back, from MakeHuman's neck joint
@@ -348,7 +348,7 @@ NECKLINE = pick(soft=(-0.057, -0.027), slim=(-0.048, -0.032))
 # soft: the collar follows the top's own neck, the ring 13 mm under its rim; slim: a slim band round the neck (the
 # top's neck tucked inside it, assemble.cut_head), the ring flush at its base
 COLLAR_FIT = pick(soft='body', slim='neck')
-COLLAR_BACK_ROOM = pick(soft=0.0, slim=0.002)
+COLLAR_BACK_ROOM = pick(soft=0.0, slim=0.0)
 # a plain crew neck this tall above the neckline, or None: the collar up to the collar line (body.Body.collar: a soft
 # mock neck in the slim look, no ring: the owner, 2026-12-13)
 COLLAR_TOP = pick(soft=None, slim=None)
@@ -357,8 +357,10 @@ COLLAR_MIN = pick(soft=None, slim=0.013)  # the collar's least height above the 
 CARGO = pick(soft=False, slim=True)  # slim: cargo trousers, a flapped pocket on each thigh  # the slim collar's back sits this much further out, on the top's neck
 RING_AT = pick(soft=('rim', 0.013), slim=('rim', 0.0045))  # slim: a thin steel edge just under the collar's top
 RING_PROFILE = pick(soft=(0.0090, 0.0042), slim=(0.0045, 0.0020))  # the steel ring: height, thickness (slim: thin)
-CUFF_BAND = pick(soft=True, slim='lip')  # a band at the sleeve's end (slim: an open lip, the wrist inside it)
-COLLAR_RIM = pick(soft='rolled', slim='flat')  # slim: a plain fabric edge, not a rolled tube
+CUFF_BAND = pick(soft=True, slim='roll')  # a band at the sleeve's end (slim: the sleeve rolled back once)
+COLLAR_RIM = pick(soft='rolled', slim='rolled')  # the collar's top: a soft rolled edge
+# the slim look's collar knit in fine ribs (count round the neck, depth) on its bake mesh, or None
+COLLAR_RIB = pick(soft=None, slim=(64, 0.00035))
 TURNUPS = pick(soft=True, slim=False)  # slim: a clean, slim hem above the ankle instead of turned-up cuffs
 TURNUP2 = (0.022, 0.0034)  # the turn-ups: width, thickness
 # the slim look's hems: a clean edge with the cloth's thickness and a shadow under it (an open lip, the owner,
@@ -367,7 +369,7 @@ LEG_HEM = pick(soft=None, slim='lip')
 LIP = {'trousers': (0.013, 0.0022, 0.0004, 0.008), 'sleeve': (0.013, 0.0018, 0.0004, 0.004),
        'top': (0.015, 0.0024, 0.0006, 0.005)}  # height, thickness, flare, how far below the cloth's end
 HEM_MEASURE_UP = pick(soft=0.0, slim=0.010)
-HEM_FIT = pick(soft='section', slim='room')  # where the top's hem band takes its outline
+HEM_FIT = pick(soft='section', slim='section')  # where the top's hem band takes its outline (its own cloth)
 HEM2 = pick(soft=(0.016, 0.0028), slim=(0.020, 0.0020))  # the top's hem band: width, thickness
 HEM_UP = pick(soft=0.004, slim=0.0)  # its middle above the top's edge (slim: on it, covering where the top ends)
 CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.007, 0.0004))  # the cuff band: width, thickness (slim: a thin hem)
@@ -391,6 +393,27 @@ def lip_profile(height, thick, flare, steps=4, stitch=None):
         a = -math.pi * j / steps
         pts.append((flare - r + r * math.cos(a), r + r * math.sin(a)))
     pts += [(flare - thick, 0.004), (flare - thick - 0.0006, 0.008)]
+    return pts
+
+
+# the slim look's rolled sleeves (the owner, 2026-12-13: "a rolled folded sleeve with orrin on it"): both sleeves
+# turned back once above the wrist, the forearm bare below; (radial, along the arm toward the hand) from the sleeve's
+# measured outline; ORRIN's line on the right roll's upper layer (lift, position along the arm)
+ROLL = {'orrin': (0.0054, -0.0065)}
+
+
+def roll_profile(fine=True):
+    """A rolled cuff (closed, radial and axial from the sleeve's end, toward the hand positive): a thin turned-back
+    edge toward the elbow, a fuller fold toward the hand with a crease between the two layers, its inside close to
+    the forearm."""
+    if not fine:
+        return [(0.0010, -0.0140), (0.0048, -0.0080), (0.0052, 0.0040), (0.0020, 0.0105), (-0.0040, 0.0080),
+                (-0.0040, -0.0120)]
+    pts = [(0.0006, -0.0146), (0.0024, -0.0142), (0.0036, -0.0128), (0.0044, -0.0105), (0.0049, -0.0075),
+           (0.0050, -0.0045), (0.0046, -0.0012), (0.0043, 0.0006)]  # the turned-back edge and the upper layer
+    pts += [(0.0049, 0.0026), (0.0057, 0.0050), (0.0057, 0.0074), (0.0048, 0.0094), (0.0030, 0.0107),
+            (0.0008, 0.0110), (-0.0016, 0.0104), (-0.0034, 0.0090)]  # the crease, the fold over toward the hand
+    pts += [(-0.0040, 0.0060), (-0.0040, -0.0060), (-0.0030, -0.0125), (-0.0012, -0.0145)]  # inside, hidden
     return pts
 
 
@@ -528,8 +551,9 @@ def _collar_on(k, neck, n, arc):
     lookup = {}
     for i, ang in enumerate(spec['angles']):
         r, t0, top = spec['r'][i], spec['tb'][i] - COLLAR_BELOW, spec['t_top'][i]
+        rib = COLLAR_RIB[1] * math.cos(COLLAR_RIB[0] * ang) if (COLLAR_RIB and arc > 3) else 0.0
         if COLLAR_RIM == 'rolled':
-            pts = [(r + hw, t0), (r + hw, top - hw)]
+            pts = [(r + hw + rib, t0), (r + hw + rib, top - hw)]
             pts += [(r + hw * math.cos(math.pi * j / arc), top - hw + hw * math.sin(math.pi * j / arc))
                     for j in range(1, arc)]
             pts += [(r - hw, top - hw), (r - hw, t0)]
@@ -555,7 +579,7 @@ def build_on_body(k, neck):
     body = np.zeros(len(hi), bool)
     body[k.body_idx] = True
     v, f, uv, spec = _collar_on(k, neck, 24, 3)
-    hv, hf, _uv, _ = _collar_on(k, neck, 96, 10)
+    hv, hf, _uv, _ = _collar_on(k, neck, 256 if COLLAR_RIB else 96, 10)
     cbase, caxis, u, vv = spec['frame']
     collar = Part('collar', v, f, 'collar', uv=uv, hi=(hv, hf))
     collar.band = (cbase, caxis)
@@ -591,6 +615,16 @@ def build_on_body(k, neck):
         sleeve = side & (k.hi.masks['top'] > 0.5)
         out = {}
         for n_around, steps, key in ((16, 0, 'lo'), (72, 4, 'hi')):
+            if CUFF_BAND == 'roll':  # the sleeve turned back on itself above the wrist: a soft, uneven roll
+                msec = _ring_section(hi, faces, sleeve, c - 0.012 * a, a, np.array([0.0, 0.0, 1.0]), n_around,
+                                     0.0).smoothed(3)
+                ang = msec.angles
+                lumps = 0.0007 * np.sin(3 * ang + 0.5) + 0.0004 * np.sin(5 * ang + 1.3)
+                sec = geom.Section(c, a, msec.u, msec.v, ang, msec.radii + lumps)
+                prof = roll_profile(steps > 0)
+                v, f, uv = geom.band(sec, prof)
+                out[key] = (sec, (v, f, uv))
+                continue
             if CUFF_BAND == 'lip':  # the sleeve's own outline a little above its end, carried down to an open lip
                 msec = _ring_section(hi, faces, sleeve, c - 0.020 * a, a, np.array([0.0, 0.0, 1.0]), n_around,
                                      0.0006).smoothed(2)
@@ -618,6 +652,8 @@ def build_on_body(k, neck):
             at_c = sec.centre
             if CUFF_BAND == 'lip':  # on the lip's outer face, a little above its edge
                 lift, at_c = LIP['sleeve'][2] * 0.4 + 0.0004, sec.centre + 0.0085 * sec.axis
+            if CUFF_BAND == 'roll':  # on the roll's upper layer, facing out
+                lift, at_c = ROLL['orrin'][0], sec.centre + ROLL['orrin'][1] * sec.axis
             band_r = geom.Section(at_c, sec.axis, sec.u, sec.v, sec.angles, sec.radii + lift)
             sv, sf = _arc_strip(band_r, centre_ang - 0.62, centre_ang + 0.62, geom.rounded_profile(0.0026, 0.0009, 0), 6)
             parts.append(Part('orrin_line', sv, sf, 'orrin', material='orrin', hi=None))

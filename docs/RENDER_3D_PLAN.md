@@ -135,7 +135,8 @@ INSIDE's official height for the boy isn't published, so we set our own.
     right cuff.
   - Slim, straight liner trousers with turned-up cuffs over black socks, into small black shoes (v2.2; the knee
     patches stay in the texture).
-  - No pushed-up sleeve and no red: those are the INSIDE boy's.
+  - No single pushed-up sleeve and no red: those are the INSIDE boy's. (The slim look rolls both sleeves back once
+    above the wrist, the owner 2026-12-13.)
   - Folds sculpted at the elbows, the backs of the knees, the waist and the shoulders, baked into normal maps; the real
     light makes their shadows.
 - **Colours:** three muted options for the owner to pick at step 5R2 (washed teal-grey and charcoal, faded olive and
@@ -144,11 +145,13 @@ INSIDE's official height for the boy isn't published, so we set our own.
   occlusion, and a normal map for the folds, seams and hair), KTX2 from Step 5R4 (WebP until its encoder comes). The
   silhouette and clean bends matter more than the count.
 - **Looks (the owner, 2026-12-13):** two looks are kept side by side in `tools/blender/kes2/looks.py`, picked by
-  KES_LOOK. 'slim' (the default) is a slender boy with a child's proportions (thigh and shin about equal, knees at
-  0.27 of his height): a loose pullover with a soft mock collar and no ring, open hems with the cloth's thickness,
-  black cargo trousers that hang straight from the seat and taper to a hem above the ankle (a flapped pocket on each
-  thigh), grey socks, charcoal sneakers on a warm grey cupsole (laces, a tongue, a padded collar, a heel tab), and a
-  kid's haircut. 'soft' is take 3, with a softer build, roomier clothes, turn-ups, a high collar holding the ring and
+  KES_LOOK. 'slim' (the default) is a slender boy with a child's proportions and torso (thigh and shin about equal,
+  knees at 0.27 of his height, no V-shape or chest), standing relaxed with his arms down: a loose pullover that hangs
+  straight from the chest, a fine-ribbed mock collar with a rolled top and no ring, both sleeves rolled back once
+  above the wrist (ORRIN's line on the right roll), open hems with the cloth's thickness, black cargo trousers that
+  hang straight from the seat with a gap between the legs and taper to a hem above the ankle (a flapped pocket on
+  each thigh), grey socks, charcoal sneakers on a warm grey cupsole (laces, a tongue, a padded collar, a heel tab),
+  and a kid's haircut. 'soft' is take 3, with a softer build, roomier clothes, turn-ups, a high collar holding the ring and
   a fringe of soft locks. The owner picks one before checkpoint B.
 - **How (as built, `tools/blender/kes2/`; v2.2, takes 3 and 4):**
   - His body is MakeHuman's child base (MPFB2's data, CC0): reshaped by its targets, posed (forearms eased straight,

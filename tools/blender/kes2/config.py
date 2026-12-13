@@ -44,7 +44,7 @@ SHAPE = {
     'head/head-scale-vert-incr': 1.0,
     'head/head-scale-horiz-incr': 1.0,
     'head/head-scale-depth-incr': 1.0,
-    'torso/measure-shoulder-dist-decr': pick(soft=0.7, slim=0.9),  # narrow, sloped child's shoulders
+    'torso/measure-shoulder-dist-decr': pick(soft=0.7, slim=0.5),  # narrow, sloped child's shoulders
     'neck/neck-scale-horiz-decr': 0.15,
     'neck/neck-scale-depth-decr': 0.1,
 }
@@ -53,14 +53,19 @@ SHAPE = {
 SHAPE.update(pick(soft={}, slim={
     'torso/torso-scale-horiz-decr': 0.6,
     'torso/torso-scale-depth-decr': 0.6,
-    'torso/measure-waist-circ-decr': 0.4,
+    # a child's torso, not a man's (the owner, 2026-12-13: "why body torso masculine"): no V from the shoulders to
+    # the waist, no chest or back muscle, no waist pinch, a little soft belly
+    'torso/torso-vshape-decr': 0.9,
+    'torso/torso-muscle-pectoral-decr': 0.9,
+    'torso/torso-muscle-dorsi-decr': 0.7,
+    'stomach/stomach-pregnant-incr': 0.2,
     'hip/hip-scale-horiz-decr': 1.2,  # a boy's narrow hips, under his shoulders' width
     'hip/hip-scale-depth-decr': 0.5,
     'buttocks/buttocks-volume-decr': 0.5,
-    'stomach/stomach-pregnant-decr': 0.5,
     'neck/neck-back-scale-depth-decr': 0.6,
-    # compact, a child's not a small adult's: the torso about 13% shorter, the legs a little shorter with it
-    'torso/torso-scale-vert-decr': 1.7,
+    # a child's: the torso a little shorter than MakeHuman's (take 4 had it 13% shorter, which left the arms long
+    # for it, the owner 2026-12-13)
+    'torso/torso-scale-vert-decr': 0.9,
     # ...and the legs shorter, so his hips sit at half his height, the shin no longer than the thigh (the knee at a
     # child's height, about 0.27 of his height) and the upper arm longer than the forearm, as a real child's
     'legs/upperlegs-height-decr': 0.5,
