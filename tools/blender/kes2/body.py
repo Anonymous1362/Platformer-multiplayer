@@ -17,24 +17,26 @@ import os
 import numpy as np
 
 from . import config as C, geom, mh, shoes
+from .looks import pick
 
 ARM = ('shoulder', 'upper_arm', 'forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 HAND = ('hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 LEG = ('thigh', 'thigh_twist', 'shin', 'foot', 'toe')
 
-SOLE_TOP = 0.016  # the boot sole's height; the boot's flattened bottom sits on it
+SOLE_TOP = pick(soft=0.016, slim=0.008)  # the sole's height; the shoe's flat bottom sits on it
 CUFF_PAST_WRIST = 0.006  # the sleeve ends just past the wrist joint
-COLLAR_BACK = 0.62  # the collar's top at the back, from the neck joint up toward the head joint
-COLLAR_UNDER_CHIN = 0.016  # ...and at the front, this far below the chin
+COLLAR_BACK = pick(soft=0.62, slim=0.12)  # the collar's top at the back, from the neck joint toward the head
+COLLAR_UNDER_CHIN = pick(soft=0.016, slim=0.024)  # ...and at the front, this far below the chin
 BEND_DEG = 12.0  # the elbows' rest bend once the forearms are straightened (forward)
-STANCE_X = 0.098  # the ankles' distance from the middle once the legs are brought in
+STANCE_X = pick(soft=0.098, slim=0.084)  # the ankles' distance from the middle once the legs are brought in
 FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 # A relaxed hand: each finger's three joints curl a little (degrees, index to little finger, more toward the little
 # finger) and the fingers close most of their spread toward the middle one; the thumb rests against the index.
 CURL = {'index': (9, 13, 9), 'middle': (12, 16, 10), 'ring': (15, 19, 12), 'pinky': (18, 22, 14)}
 CLOSE = 0.65
 THUMB_IN, THUMB_CURL = 10.0, (4, 8, 8)
-CLOTH = {'top': 0.009, 'trousers': 0.008, 'collar': 0.0, 'sock': 0.0012}  # soft cloth thickness off the skin
+CLOTH = pick(soft={'top': 0.009, 'trousers': 0.008, 'collar': 0.0, 'sock': 0.0012},  # cloth off the skin
+             slim={'top': 0.0045, 'trousers': 0.004, 'collar': 0.0, 'sock': 0.0010})
 
 
 def bone_names():

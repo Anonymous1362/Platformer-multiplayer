@@ -11,6 +11,7 @@ import numpy as np
 
 from . import geom
 from .boots import smax, smin
+from .looks import pick
 
 # The head, measured off MakeHuman's child skull and face with the features left out: sections from the chin to the
 # crown (z, centre y, half width, depth in front of the centre, depth behind it, the front's roundness: above 2
@@ -36,7 +37,9 @@ CRANIUM_FROM = (1.19, 1.24)  # the sections hand over to it between these height
 JAW_SLOPE = 0.40  # the line under the jaw rises this much per metre back from the chin
 BLEND = {'neck': 0.030, 'chin': 0.026}
 # the neck: a slightly flattened column (deeper than wide), leaning forward like MakeHuman's
-NECK = (np.array([0.0, -0.022, 0.985]), np.array([0.0, -0.036, 1.140]), 0.0375, 0.0400)
+NECK = pick(soft=(np.array([0.0, -0.022, 0.985]), np.array([0.0, -0.036, 1.140]), 0.0375, 0.0400),
+            # slim: a little further back, over the top's own neck, so the collar sits flush behind (no hump)
+            slim=(np.array([0.0, -0.015, 0.985]), np.array([0.0, -0.033, 1.140]), 0.0370, 0.0390))
 NECK_SQUASH = 0.92  # its width over its depth
 STEP = 0.0018  # the dense mesh's grid
 

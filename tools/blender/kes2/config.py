@@ -2,6 +2,8 @@
 
 import os
 
+from .looks import pick
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 THIRD = os.path.join(ROOT, 'assets_src', 'third_party')
 
@@ -29,8 +31,8 @@ TOPOLOGY = os.path.join(MH_SYSTEM['dir'], 'proxymeshes', 'male1591', 'male1591')
 MACRO = {
     'gender': 1.0,
     'age': (10 - 1) / (11 - 1) * 0.1875,
-    'muscle': 0.12,  # soft, no definition (the owner, 2026-12-12: "not toned")
-    'weight': 0.34,
+    'muscle': pick(soft=0.12, slim=0.06),  # soft, no definition (the owner, 2026-12-12: "not toned")
+    'weight': pick(soft=0.34, slim=0.16),  # slim: lanky, never chubby (the owner, 2026-12-13)
     'proportions': 0.8,
     'height': 0.5,
     'race': {'caucasian': 0.5, 'asian': 0.35, 'african': 0.15},
@@ -42,10 +44,22 @@ SHAPE = {
     'head/head-scale-vert-incr': 1.0,
     'head/head-scale-horiz-incr': 1.0,
     'head/head-scale-depth-incr': 1.0,
-    'torso/measure-shoulder-dist-decr': 0.7,  # narrow, sloped child's shoulders
+    'torso/measure-shoulder-dist-decr': pick(soft=0.7, slim=1.0),  # narrow, sloped child's shoulders
     'neck/neck-scale-horiz-decr': 0.15,
     'neck/neck-scale-depth-decr': 0.1,
 }
+# the slim look (the owner, 2026-12-13): ribcage, waist, hips and thighs narrower and shallower, no belly or seat,
+# slender upper arms with no shoulder muscle, a flatter back of the neck (the collar sits flush), thinner wrists
+SHAPE.update(pick(soft={}, slim={
+    'torso/torso-scale-horiz-decr': 0.6,
+    'torso/torso-scale-depth-decr': 0.6,
+    'torso/measure-waist-circ-decr': 0.4,
+    'hip/hip-scale-horiz-decr': 0.6,
+    'hip/hip-scale-depth-decr': 0.5,
+    'buttocks/buttocks-volume-decr': 0.5,
+    'stomach/stomach-pregnant-decr': 0.5,
+    'neck/neck-back-scale-depth-decr': 0.6,
+}))
 for _s in 'lr':
     SHAPE.update({
         f'legs/{_s}-upperleg-scale-horiz-decr': 0.35,
@@ -57,6 +71,20 @@ for _s in 'lr':
         f'hands/{_s}-hand-scale-decr': 0.35,
         f'feet/{_s}-foot-scale-decr': 0.3,
     })
+    SHAPE.update(pick(soft={}, slim={
+        f'legs/{_s}-upperleg-scale-horiz-decr': 0.6,
+        f'legs/{_s}-upperleg-scale-depth-decr': 0.45,
+        f'legs/{_s}-upperleg-fat-decr': 0.5,
+        f'arms/{_s}-upperarm-scale-horiz-decr': 0.35,
+        f'arms/{_s}-upperarm-scale-depth-decr': 0.35,
+        f'arms/{_s}-upperarm-fat-decr': 0.5,
+        f'arms/{_s}-upperarm-shoulder-muscle-decr': 0.7,
+        f'arms/{_s}-lowerarm-scale-horiz-decr': 0.3,
+        f'arms/{_s}-lowerarm-scale-depth-decr': 0.25,
+        f'hands/{_s}-hand-scale-decr': 0.5,
+        f'hands/{_s}-hand-fingers-diameter-decr': 0.35,
+    }))
+SHAPE.update(pick(soft={}, slim={'hands/measure-wrist-circ-decr': 0.4, 'legs/measure-thigh-circ-decr': 0.3}))
 
 CROWN_M = 1.300  # the top of his skull; the hair takes him to 1.32 m (the 104 u collider at 79 u a metre)
 HEIGHT_M = 1.32
@@ -64,7 +92,7 @@ HEIGHT_M = 1.32
 # The outfit (§4): the suit's thin liner (a long-sleeved top with a soft high collar, slim trousers with worn knee
 # patches), low soft pod boots (their shapes: figure.py, gear.py, boots.py).
 BOOT_TOP_M = 0.105  # above the ground (Kes v2's pod boots; v2.2 wears slip-ons)
-TROUSER_HEM_Z = 0.100  # the trousers end here, at the bottom of the calf; dark socks below, into the shoes
+TROUSER_HEM_Z = pick(soft=0.100, slim=0.084)  # the trousers end here; dark socks below, into the shoes
 WAIST_UP = 0.25  # MakeHuman's waist landmark, from the pelvis joint up to spine-3
 
 # Three muted colourways for the owner to pick (§4), in sRGB. Skin, hair, boots and gear are shared.

@@ -19,31 +19,42 @@ import numpy as np
 from . import geom, head as HD
 from .boots import smax, smin
 from .hair import _periodic
+from .looks import pick
 
-HAIRLINE = (
-    # phi (deg), the hairline's height above the eyes' level (m): the forehead (under the fringe), the temples'
-    # corners a little higher, sideburns in front of where the ears would be, the hair over that place (no ears),
-    # a short nape.
+# phi (deg), the hairline's height above the eyes' level (m): the forehead (under the fringe), the temples' corners a
+# little higher, sideburns in front of where the ears would be, the hair over that place (no ears), a short nape.
+# The slim look's sideburns come to a sharper point.
+HAIRLINE = pick(soft=(
     (-180, -0.060), (-160, -0.058), (-140, -0.051), (-120, -0.044), (-105, -0.042), (-95, -0.043),
     (-86, -0.039), (-79, -0.024), (-72, 0.004), (-62, 0.034), (-50, 0.046), (-38, 0.043), (-22, 0.040),
     (0, 0.039), (22, 0.040), (38, 0.043), (50, 0.046), (62, 0.034), (72, 0.004), (79, -0.024), (86, -0.039),
     (95, -0.043), (105, -0.042), (120, -0.044), (140, -0.051), (160, -0.058),
-)
+), slim=(
+    (-180, -0.058), (-160, -0.056), (-140, -0.050), (-120, -0.044), (-105, -0.041), (-95, -0.038),
+    (-88, -0.036), (-84, -0.050), (-80, -0.030), (-75, -0.004), (-64, 0.032), (-50, 0.046), (-38, 0.043),
+    (-22, 0.040), (0, 0.039), (22, 0.040), (38, 0.043), (50, 0.046), (64, 0.032), (75, -0.004), (80, -0.030),
+    (84, -0.050), (88, -0.036), (95, -0.038), (105, -0.041), (120, -0.044), (140, -0.050), (160, -0.056),
+))
 STEP = 0.0014  # the dense mesh's grid
-TOP, SIDE = 0.0102, 0.0036  # the volume's thickness on top and over the sides
-EDGE_THICK = {'fringe': 0.0026, 'side': 0.0008}  # ...and at its edge
-BAND = 0.028  # the thickness grows from the edge's to the full over this height
-FRINGE = (9, 54.0)  # the fringe's locks: how many, across +-this many degrees
-FRINGE_LEN = (0.0185, 0.0065)  # how far below the hairline their tips reach: mean, spread
-FRINGE_W = (0.0150, 0.0020)  # their half width: mean, spread (they overlap: no gaps)
-FRINGE_T = 0.0032  # their half thickness
+TOP, SIDE = pick(soft=(0.0102, 0.0036), slim=(0.0092, 0.0028))  # the volume's thickness on top and the sides
+EDGE_THICK = pick(soft={'fringe': 0.0026, 'side': 0.0008}, slim={'fringe': 0.0024, 'side': 0.0011})  # at its edge
+BAND = pick(soft=0.028, slim=0.030)  # the thickness grows from the edge's to the full over this height
+FRINGE = pick(soft=(9, 54.0), slim=(7, 52.0))  # the fringe's locks: how many, across +-this many degrees
+FRINGE_LEN = pick(soft=(0.0185, 0.0065), slim=(0.0170, 0.0050))  # their tips below the hairline: mean, spread
+FRINGE_W = pick(soft=(0.0150, 0.0020), slim=(0.0150, 0.0015))  # their half width: mean, spread (they overlap)
+FRINGE_T = pick(soft=0.0032, slim=0.0026)  # their half thickness
 FRINGE_ROOT = 0.034  # they start this far above the hairline, inside the mass
-FRINGE_SOFT = 0.0022  # how softly they join the mass and each other
-GROOVE = (0.0029, 0.0012)  # a groove's radius at its middle and its ends
-GROOVE_SOFT = 0.0019  # how softly a groove's edges round over
-SIDE_GROOVES = 5  # per side, between the fringe and the back
-BACK_GROOVES = 3
-SHORT_GROOVES = 7  # shorter grooves between the long ones, starting partway down
+FRINGE_SOFT = pick(soft=0.0022, slim=0.0010)  # how softly they join the mass and each other (slim: crisp)
+# soft: brush-shaped locks, gently bent; slim: clean triangular tufts, each angled a little, alternately
+FRINGE_TIP = pick(soft='brush', slim='tuft')
+ROOT_SINK = pick(soft=1.15, slim=1.5)  # how far (in half thicknesses) a lock's root lies under the mass's surface
+GROOVE = pick(soft=(0.0029, 0.0012), slim=(0.0080, 0.0045))  # a groove's radius at its middle and its ends
+GROOVE_SOFT = pick(soft=0.0019, slim=0.0030)  # how softly a groove's edges round over
+# soft: grooves cut to their full radius; slim: broad and shallow (this deep at most): soft planes, no deep lines
+GROOVE_DEPTH = pick(soft=None, slim=0.0007)
+SIDE_GROOVES = pick(soft=5, slim=3)  # per side, between the fringe and the back
+BACK_GROOVES = pick(soft=3, slim=2)
+SHORT_GROOVES = pick(soft=7, slim=0)  # shorter grooves between the long ones, starting partway down
 CROWN = np.array([0.006, 0.030, 0.090])  # the whorl, from the hair's centre
 CHUNK = 300_000
 
@@ -171,32 +182,44 @@ class Hair:
             fringe = fringe is True
             n = geom.unit(pts - self.O)
             lift = self.thickness(pts)
-            centres = pts + n * lift[:, None]
             room = np.clip(lift - 0.0008, 0.0, None)  # a groove never cuts through to the scalp
             m = len(pts)
             t = np.linspace(0.0, 1.0, m)
             mid, ends_r = GROOVE
             r = ends_r + (mid - ends_r) * np.sin(math.pi * np.clip(t * 1.15, 0.0, 1.0)) ** 0.7
 
-            r = np.minimum(r * rng.uniform(0.75, 1.2), 0.75 * room + 0.0002)
+            if GROOVE_DEPTH is None:
+                r = np.minimum(r * rng.uniform(0.75, 1.2), 0.75 * room + 0.0002)
+                centres = pts + n * lift[:, None]
+            else:  # a broad, shallow channel: a wide tube sunk only GROOVE_DEPTH into the surface
+                r = r * rng.uniform(0.85, 1.15)
+                depth = np.minimum(GROOVE_DEPTH, 0.5 * room + 0.0001)
+                centres = pts + n * (lift + r - depth)[:, None]
             paths.append((centres, r))
         return paths
 
     def _fringe_locks(self, rng):
         """Each fringe lock: centre points, outward normals, half widths and half thicknesses along it."""
         locks = []
-        for phi, length, w in self.points:
+        for i, (phi, length, w) in enumerate(self.points):
             root = self._end_dir(phi, FRINGE_ROOT)
-            tip = self._end_dir(phi + rng.uniform(-0.06, 0.06), -length)
-            pts = self._path(root, tip, bend=rng.uniform(-0.05, 0.05), m=22)
+            if FRINGE_TIP == 'brush':
+                tip = self._end_dir(phi + rng.uniform(-0.06, 0.06), -length)
+                pts = self._path(root, tip, bend=rng.uniform(-0.05, 0.05), m=22)
+            else:  # a tuft angled a little, the next the other way (one or two lean the same way)
+                lean = (0.10 + 0.06 * rng.uniform()) * (1 if (i % 2 == 0) != (rng.uniform() < 0.25) else -1)
+                tip = self._end_dir(phi + lean, -length)
+                pts = self._path(root, tip, m=22)
             nrm = geom.unit(pts - self.O)
             t = np.linspace(0.0, 1.0, len(pts))
-            # a brush's shape: full through the middle, then narrowing evenly to a soft point
-            hw = w * np.clip((1.0 - t) / 0.55, 0.0, 1.0) ** 0.85 + 0.0005
+            if FRINGE_TIP == 'brush':  # full through the middle, then narrowing evenly to a soft point
+                hw = w * np.clip((1.0 - t) / 0.55, 0.0, 1.0) ** 0.85 + 0.0005
+            else:  # a clean triangle: narrowing straight to its point
+                hw = w * np.clip((1.0 - t) / 0.62, 0.0, 1.0) + 0.0003
             ht = FRINGE_T * (1.0 - t ** 1.8) ** 0.5 + 0.0005
             lift = self.thickness(pts)
             fall = geom.smoothstep(0.45, 0.92, t)  # out of the mass at the hairline, down onto the forehead
-            height = (1.0 - fall) * np.maximum(lift - ht * 1.15, ht) + fall * (ht + 0.0008)
+            height = (1.0 - fall) * np.maximum(lift - ht * ROOT_SINK, ht) + fall * (ht + 0.0008)
             height = height + 0.0016 * np.sin(math.pi * np.clip(t * 1.3, 0.0, 1.0))  # a little body over the brow
             locks.append((pts + nrm * height[:, None], nrm, hw, ht))
         return locks

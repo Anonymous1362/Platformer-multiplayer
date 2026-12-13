@@ -2,8 +2,9 @@
 
     python3 -I tools/blender/kes2_review.py <work dir> [<dir for the three JPEGs, e.g. dist-plan>]
 
-Builds Kes (kes2.assemble.build_v3), prints the game mesh's estimated triangles, renders the turnaround, the head
-and three details with Cycles, and writes kes-v22-turn.jpg, kes-v22-head.jpg and kes-v22-detail.jpg.
+Builds Kes (kes2.assemble.build_v3) in the look KES_LOOK picks (kes2/looks.py), prints the game mesh's estimated
+triangles, renders the turnaround, the head and three details with Cycles in matte studio light, and writes
+kes-v22-{turn,head,detail}.jpg for the slim look, kes-v22-soft-{turn,head,detail}.jpg for the soft one.
 """
 import sys, math, time, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,7 +15,7 @@ out = sys.argv[1]
 dist = sys.argv[2] if len(sys.argv) > 2 else None
 os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-from kes2 import assemble as A, body as B, config as C, gear, geom, head as HD
+from kes2 import assemble as A, body as B, config as C, gear, geom, head as HD, looks
 t0 = time.time()
 kes = A.build_v3()
 k = kes.k
@@ -31,9 +32,10 @@ COL = {'skin': lin(S['skin']), 'top': lin(tw['top']), 'trousers': lin(tw['trouse
        'shoe': lin(S['boot']), 'sole': lin(S['sole']), 'hair': lin(S['hair']), 'collar': lin(tw['top'], 0.86),
        'cuff': lin(tw['top'], 0.86), 'hem': lin(tw['top'], 0.86), 'turnup': lin(tw['trousers']),
        'metal': lin(S['metal']), 'receiver': lin(S['receiver']), 'antenna': lin(S['antenna']), 'orrin': lin(S['orrin'])}
-ROUGH = {'skin': 0.55, 'top': 0.85, 'trousers': 0.85, 'sock': 0.95, 'shoe': 0.45, 'sole': 0.9, 'hair': 0.5,
-         'collar': 0.85, 'cuff': 0.85, 'hem': 0.85, 'turnup': 0.85, 'metal': 0.32, 'receiver': 0.5, 'antenna': 0.5,
-         'orrin': 0.4}
+# matte studio values (the owner, 2026-12-13): 0.80-0.90 on hair, skin and cloth, 0.35 on the steel
+ROUGH = {'skin': 0.82, 'top': 0.88, 'trousers': 0.88, 'sock': 0.90, 'shoe': 0.65, 'sole': 0.88, 'hair': 0.88,
+         'collar': 0.88, 'cuff': 0.88, 'hem': 0.88, 'turnup': 0.88, 'metal': 0.35, 'receiver': 0.6, 'antenna': 0.6,
+         'orrin': 0.5}
 mats = {}
 def mat(name):
     if name not in mats:
@@ -158,7 +160,8 @@ def sheet(names, path):
     print('wrote', path, s.size, flush=True)
 
 target = dist or out
-sheet(['front', 'q34', 'side', 'back'], f'{target}/kes-v22-turn.jpg')
-sheet(['hfront', 'hside', 'hback'], f'{target}/kes-v22-head.jpg')
-sheet(['chest', 'cuff', 'feet'], f'{target}/kes-v22-detail.jpg')
+stem = {'slim': 'kes-v22', 'soft': 'kes-v22-soft'}[looks.ACTIVE]
+sheet(['front', 'q34', 'side', 'back'], f'{target}/{stem}-turn.jpg')
+sheet(['hfront', 'hside', 'hback'], f'{target}/{stem}-head.jpg')
+sheet(['chest', 'cuff', 'feet'], f'{target}/{stem}-detail.jpg')
 print('done', round(time.time() - t0, 1), flush=True)

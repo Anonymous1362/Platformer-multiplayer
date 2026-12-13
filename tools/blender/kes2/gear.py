@@ -11,6 +11,7 @@ import math
 import numpy as np
 
 from . import body as B, config as C, figure as F, geom
+from .looks import pick
 
 
 class Part:
@@ -338,14 +339,21 @@ def boot_parts(k, Shoe, fig):
 
 # -- Kes v2.2: the same small parts on MakeHuman's dressed body ------------------------------------------------------
 
-COLLAR_WALL = 0.0045  # the collar's half wall
-COLLAR_CLEAR = 0.0025  # its inside clears the neck and the body's own collar by this much
+COLLAR_WALL = pick(soft=0.0045, slim=0.0032)  # the collar's half wall
+COLLAR_CLEAR = pick(soft=0.0025, slim=0.0015)  # its inside clears the neck by this much
 COLLAR_BELOW = 0.012  # it starts this far below the neckline, inside the top
-NECKLINE = (1.015, 1.045)  # the top's neckline (where the collar rises from): its height at the front and the back
-RING_DOWN = 0.013  # the steel ring sits this far below the collar's rim, all round
+# the top's neckline (where the collar rises from): its height at the front and the back (slim: nearly level)
+NECKLINE = pick(soft=(1.015, 1.045), slim=(1.022, 1.038))
+# soft: the collar follows the top's own neck, the ring 13 mm under its rim; slim: a slim band round the neck (the
+# top's neck tucked inside it, assemble.cut_head), the ring flush at its base
+COLLAR_FIT = pick(soft='body', slim='neck')
+COLLAR_BACK_ROOM = pick(soft=0.0, slim=0.005)  # the slim collar's back sits this much further out, on the top's neck
+RING_AT = pick(soft=('rim', 0.013), slim=('base', 0.007))
+TURNUPS = pick(soft=True, slim=False)  # slim: a clean, slim hem above the ankle instead of turned-up cuffs
 TURNUP2 = (0.022, 0.0034)  # the turn-ups: width, thickness
-HEM2 = (0.016, 0.0028)  # the hem band: width, thickness
-CUFF2 = (0.020, 0.0026)  # the cuff band: width, thickness
+LEG_HEM = (0.009, 0.0015)  # the slim look's trouser hem: width, thickness
+HEM2 = pick(soft=(0.016, 0.0028), slim=(0.012, 0.0020))  # the top's hem band: width, thickness
+CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.013, 0.0018))  # the cuff band: width, thickness
 
 
 def collar_frame_on(neck):
@@ -438,10 +446,15 @@ def collar_spec(k, neck, n):
         rad = np.interp(angles, sec.angles, sec.radii, period=2 * math.pi)
         inside = (t >= tb + 0.004) & (t <= t_top - 0.010)
         body_r = np.where(inside, np.maximum(body_r, rad), body_r)
-    r = np.array([max(neck_radius(neck, a, u, v, tt) + COLLAR_CLEAR, br + 0.0015) + hw
-                  for a, tt, br in zip(angles, t_top, body_r)])
+    if COLLAR_FIT == 'neck':
+        body_r[:] = 0.0
+    back = COLLAR_BACK_ROOM * np.clip(np.cos(angles), 0.0, 1.0) ** 2  # u points to his back
+    r = np.array([max(neck_radius(neck, a, u, v, tt) + COLLAR_CLEAR, br + 0.0015) + hw + b
+                  for a, tt, br, b in zip(angles, t_top, body_r, back)])
     r = np.convolve(np.concatenate([r[-3:], r, r[:3]]), np.ones(7) / 7, mode='valid')
-    return {'angles': angles, 'r': r, 'tb': tb, 't_ring': t_top - RING_DOWN, 't_top': t_top,
+    where, gap = RING_AT
+    t_ring = t_top - gap if where == 'rim' else tb + gap
+    return {'angles': angles, 'r': r, 'tb': tb, 't_ring': t_ring, 't_top': t_top,
             'frame': (base, axis, u, v)}
 
 
@@ -552,18 +565,20 @@ def build_on_body(k, neck):
         legs = side & (k.hi.masks['trousers'] > 0.5)
         A, K = k.J[f'ankle_{s}'], k.J[f'knee_{s}']
         axis = geom.unit(K - A)
-        zt = C.TROUSER_HEM_Z + 0.006
+        zt = C.TROUSER_HEM_Z + (0.006 if TURNUPS else 0.003)
+        width, thick = TURNUP2 if TURNUPS else LEG_HEM
         pt = A + (zt - A[2]) / axis[2] * axis
         for n_around, steps, key in ((16, 0, 'lo'), (64, 4, 'hi')):
-            sec = _ring_section(hi, faces, legs, pt, axis, np.array([0.0, -1.0, 0.0]), n_around, 0.0010)
+            sec = _ring_section(hi, faces, legs, pt + (0.0 if TURNUPS else 0.004) * axis, axis,
+                                np.array([0.0, -1.0, 0.0]), n_around, 0.0010 if TURNUPS else 0.0006)
             r = float(np.percentile(sec.radii, 75))
-            sec = geom.Section(sec.centre, sec.axis, sec.u, sec.v, sec.angles, np.maximum(sec.radii, 0.92 * r))
-            out = geom.band(sec, geom.rounded_profile(TURNUP2[0], TURNUP2[1], steps, inset=0.004))
+            sec = geom.Section(pt, sec.axis, sec.u, sec.v, sec.angles, np.maximum(sec.radii, 0.92 * r))
+            out = geom.band(sec, geom.rounded_profile(width, thick, steps, inset=0.004))
             if key == 'lo':
                 tsec, (tv, tf, tuv) = sec, out
             else:
                 thv, thf, _ = out
-        turnup = Part(f'turnup_{s}', tv, tf, 'turnup', uv=tuv, hi=(thv, thf))
+        turnup = Part(f'turnup_{s}' if TURNUPS else f'leg_hem_{s}', tv, tf, 'turnup', uv=tuv, hi=(thv, thf))
         turnup.band = (tsec.centre, tsec.axis)
         parts.append(turnup)
 

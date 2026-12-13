@@ -162,67 +162,33 @@
     {
       "id": "kes",
       "label": "Kes v2.2",
-      "title": "Kes v2.2: checkpoint A, back on the MakeHuman body",
+      "title": "Kes v2.2: two looks, slim (new) and soft (saved)",
       "intro": [
-        "The low-poly take is gone. Kes is built on MakeHuman's CC0 child body again, as in the plan, and each part follows your notes. His build is soft, with no muscle tone. His shoulders are narrow and sloped, and he stands in a relaxed A-pose with his arms about 40 degrees down and his legs together. His real hands hang relaxed, the fingers together and slightly curled. His real feet sit inside small black shoes grown from them, so the leg, the black sock and the shoe are one surface with no peg or gap. The trousers are slim and straight, with no flare at the hips, and end in turned-up cuffs above the socks. The pullover has room, with soft folds at the wrists, inside the elbows and above the hem.",
-        "His head is a smooth, plain oval with a soft jaw and chin on a slim neck, with no features and no ears. The hair is sculpted and smooth-shaded: a fringe of separate soft locks of different lengths over the forehead, sideburns, grooves that flow from the crown, and a nape that thins smoothly into the neck. The high collar hugs his neck, with the thin steel ring under its rim, the receiver on his chest and ORRIN's teal line on his right cuff. The game mesh comes to about 5,700 triangles. These renders are the bake meshes in the game's teal colours with flat colour; the textures, the rig and the game file come at checkpoint B."
+        "The new slim look makes your seven changes. He is about 15&ndash;20% narrower through the ribcage, waist, hips and thighs. His shoulders are narrower and softer, and his arms and hands are slimmer. His clothes hug lightly, with only a few broad creases at the elbows, the waist and behind the knees. The trousers end in a clean, slim hem just above the ankle, with no rolled cuffs. His slip-on shoes have thin soles and hug the heel. The collar is slimmer, with no crease under the chin and no bump at the back, and the steel ring sits flush at its base. The hair is matte, in broad soft planes with no deep grooves, with angled triangular tufts across the forehead, sharper sideburns and a nape that sits flush.",
+        "Take 3 is kept as the soft look. One setting switches between them (KES_LOOK=soft or slim; the default is slim), so nothing is lost. Both looks are rendered below in the same matte studio light, in the game's teal colours, as flat colour with no textures yet. The slim look comes to about 5,650 game triangles. Checkpoint B (textures, rig, game file) waits for your pick."
       ],
       "reply": {
-        "key": "huskfall-kes-v22c",
+        "key": "huskfall-kes-v22d",
         "title": "Your reply",
         "note": "Kept on this phone only until you copy it.",
-        "lead": "Kes v2.2 checkpoint A (MakeHuman, take 3):",
-        "notes": "Anything to change (legs, shoes, socks, head, hair, hands)",
+        "lead": "Kes v2.2 looks:",
+        "notes": "Anything to change in the look you pick",
         "questions": [
           {
-            "q": "Body and legs",
+            "q": "Which look?",
             "options": [
               {
-                "label": "Good",
-                "say": "body ok"
+                "label": "Slim (new)",
+                "say": "slim"
               },
               {
-                "label": "Slimmer still",
-                "say": "slimmer"
-              },
-              {
-                "label": "A little fuller",
-                "say": "fuller"
+                "label": "Soft (take 3, switch back)",
+                "say": "soft"
               }
             ]
           },
           {
-            "q": "Head and hair",
-            "options": [
-              {
-                "label": "Good",
-                "say": "head ok"
-              },
-              {
-                "label": "Change the hair (say how in the notes)",
-                "say": "change hair"
-              },
-              {
-                "label": "Change the head (say how in the notes)",
-                "say": "change head"
-              }
-            ]
-          },
-          {
-            "q": "Hands, socks and shoes",
-            "options": [
-              {
-                "label": "Good",
-                "say": "hands and shoes ok"
-              },
-              {
-                "label": "Change (say what in the notes)",
-                "say": "change hands or shoes"
-              }
-            ]
-          },
-          {
-            "q": "Go on to checkpoint B (teal textures, game file, turnaround)?",
+            "q": "Go on to checkpoint B (textures, rig, game file) with it?",
             "options": [
               {
                 "label": "Yes",
@@ -241,22 +207,36 @@
           "src": "kes-v22-turn.jpg",
           "w": 1520,
           "h": 516,
-          "alt": "Kes v2.2 on the MakeHuman body in the teal colourway from four sides: a soft build, sloped shoulders, relaxed A-pose, teal pullover with a high collar, slim black trousers with turn-ups, black socks and small black shoes, short black hair",
-          "caption": "Kes on the MakeHuman body: front, three-quarter, side and back."
+          "alt": "Kes v2.2's slim look from four sides: a slender build, narrow shoulders, a teal pullover that hugs lightly, slim black trousers with a clean hem above the ankle, black socks, thin-soled black slip-ons, matte black hair",
+          "caption": "The slim look (new): front, three-quarter, side and back."
         },
         {
           "src": "kes-v22-head.jpg",
           "w": 1260,
           "h": 420,
-          "alt": "Kes v2.2's head from the front, side and back: a smooth plain oval face with a soft jaw, short black hair with a layered fringe and a tapered nape, the high collar with its steel ring",
-          "caption": "His head: a smooth oval with a soft jaw, sculpted hair with a fringe of soft locks, the high collar and its ring."
+          "alt": "The slim look's head from the front, side and back: a smooth plain oval face, matte black hair with angled triangular tufts, sharp sideburns and a flush nape, a slim collar with the steel ring at its base",
+          "caption": "Slim: matte hair in broad planes with angled tufts; a slim collar, the ring flush at its base."
         },
         {
           "src": "kes-v22-detail.jpg",
           "w": 1200,
           "h": 400,
-          "alt": "Close views: the collar, ring and receiver on his chest; his right cuff with ORRIN's teal line and his relaxed hand; the turned-up trousers, black socks and small black shoes",
-          "caption": "The collar, ring and receiver; the right cuff with ORRIN's line and his real hand; turn-ups, socks and shoes."
+          "alt": "The slim look up close: the collar, ring and receiver; the slim right cuff with ORRIN's teal line and his relaxed hand; the clean trouser hem, black socks and thin-soled slip-ons",
+          "caption": "Slim: collar, ring and receiver; the slim cuff with ORRIN's line; the clean hem, socks and slip-ons."
+        },
+        {
+          "src": "kes-v22-soft-turn.jpg",
+          "w": 1520,
+          "h": 516,
+          "alt": "Kes v2.2's soft look (take 3, saved) from four sides in the same light: a softer build, a roomier pullover, turned-up trousers, small black shoes",
+          "caption": "The soft look (take 3, saved) in the same light, for comparison."
+        },
+        {
+          "src": "kes-v22-soft-head.jpg",
+          "w": 1260,
+          "h": 420,
+          "alt": "The soft look's head: the same plain face, a fringe of soft locks, grooves from the crown, the high collar with its ring under the rim",
+          "caption": "Soft: a fringe of soft locks, grooves from the crown, the collar following his neck."
         }
       ],
       "md": [

@@ -102,8 +102,23 @@ def cut_head(k, verts, faces, masks, neck, below_rim=0.006):
     ang = np.arctan2(across @ v, across @ u)
     top = gear.collar_at(spec, ang, 't_top') - below_rim
     inside = r < gear.collar_at(spec, ang, 'r')
+    if gear.COLLAR_FIT == 'neck':
+        # the top's neck drawn in under the slim collar: above the neckline it lies just inside the collar's wall,
+        # below it the top runs smoothly out to the shoulders
+        inner = gear.collar_at(spec, ang, 'r') - gear.COLLAR_WALL - 0.0010
+        tb = gear.collar_at(spec, ang, 'tb')
+        w = geom.smoothstep(tb - 0.014, tb + 0.002, t) * (r > inner) * (r < inner + 0.045) * (t < top + 0.03)
+        new_r = r + w * (inner - r)
+        verts = base + np.outer(t, axis) + across / np.maximum(r, 1e-9)[:, None] * new_r[:, None]
+        rel = verts - base
+        t = rel @ axis
+        across = rel - np.outer(t, axis)
+        r = np.linalg.norm(across, axis=1)
+        inside = r < gear.collar_at(spec, ang, 'r')
     head_w = k.hi.weights[:, k.names.index('head')]
-    drop = ((t > top) & inside) | (head_w > 0.5)
+    neck_w = k.hi.weights[:, k.names.index('neck')]
+    neckish = (head_w + neck_w) > 0.25  # the body's own neck and head, wherever they are above the rim
+    drop = ((t > top) & (inside | neckish)) | (head_w > 0.5)
     kept = [f for f in faces if not any(drop[i] for i in f)]
     used = sorted({i for f in kept for i in f})
     new = -np.ones(len(verts), dtype=np.int64)
