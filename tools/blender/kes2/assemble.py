@@ -109,6 +109,12 @@ def cut_head(k, verts, faces, masks, neck, below_rim=0.006):
         tb = gear.collar_at(spec, ang, 'tb')
         w = geom.smoothstep(tb - 0.014, tb + 0.002, t) * (r > inner) * (r < inner + 0.045) * (t < top + 0.03)
         new_r = r + w * (inner - r)
+        # ...and where the chest is inside the collar's wall (in front, under the chin), the top rises to meet the
+        # collar's lower edge: no slot under it
+        outer = gear.collar_at(spec, ang, 'r') + gear.COLLAR_WALL + 0.0006
+        t0 = tb - gear.COLLAR_BELOW
+        ramp = geom.smoothstep(t0 - 0.014, t0, t) * (t < t0 + 0.0015) * (new_r < outer) * (new_r > inner - 0.03)
+        new_r = new_r + ramp * (outer - new_r)
         verts = base + np.outer(t, axis) + across / np.maximum(r, 1e-9)[:, None] * new_r[:, None]
         rel = verts - base
         t = rel @ axis
@@ -126,8 +132,19 @@ def cut_head(k, verts, faces, masks, neck, below_rim=0.006):
     return verts[used], [tuple(int(new[i]) for i in f) for f in kept], {r_: m[used] for r_, m in masks.items()}
 
 
-def subdivide(verts, faces, masks):
-    """One Catmull-Clark step (Blender's), the masks carried from the nearest original vertex."""
+def _kept_index(k, verts):
+    """For each vertex of a cut copy of the body's high mesh, its index in the body (nearest vertex)."""
+    from mathutils import kdtree
+    kd = kdtree.KDTree(len(k.hi.verts))
+    for i, p in enumerate(k.hi.verts):
+        kd.insert(Vector(p), i)
+    kd.balance()
+    return np.array([kd.find(Vector(p))[1] for p in verts])
+
+
+def subdivide(verts, faces, masks, weights=None):
+    """One Catmull-Clark step (Blender's), the masks (and bone weights, if given) carried from the nearest original
+    vertex."""
     from mathutils import kdtree
     coll = collection('kes2_work')
     ob = mesh_object('subd', verts, faces, coll)
@@ -146,6 +163,8 @@ def subdivide(verts, faces, masks):
     bpy.data.objects.remove(ob)
     bpy.data.meshes.remove(old)
     bpy.data.meshes.remove(me)
+    if weights is not None:
+        return v, f, {r: m[near] for r, m in masks.items()}, weights[near]
     return v, f, {r: m[near] for r, m in masks.items()}
 
 
@@ -154,8 +173,13 @@ def build_v3(seed=7):
     k = B.Body()
     hv, hf = HD.dense()
     bv, bf, bm = cut_head(k, k.hi.verts, k.hi.faces, k.hi.masks, HD.neck())
-    for _ in range(2 if tailor.FOLD_STYLE == 'strokes' else 1):  # sculpted folds want the finer mesh
-        bv, bf, bm = subdivide(bv, bf, bm)
+    bw = k.hi.weights[_kept_index(k, bv)]
+    for _ in range(2 if tailor.FOLD_STYLE == 'strokes' or tailor.SEAMS else 1):  # folds and seams want it finer
+        bv, bf, bm, bw = subdivide(bv, bf, bm, bw)
+    if tailor.SEAMS:  # the regions again on the fine mesh: clean edges where cloth meets cloth or skin
+        bm = k.regions(bv, bw)
+    if tailor.SEAMS:
+        bv = tailor.seams(bv, bf, bm, k.J, k.waist_z, B.C.TROUSER_HEM_Z)
     if tailor.FOLD_STYLE == 'strokes':
         bv = tailor.wrinkles(bv, bf, bm, k.J, k.waist_z, B.C.TROUSER_HEM_Z)
     elif tailor.FOLD_STYLE == 'waves':
@@ -163,6 +187,21 @@ def build_v3(seed=7):
     shells, parts = {}, []
     for s in 'LR':
         sv, sf = SH.shell(k, s, B.SOLE_TOP)
+        if SH.SNEAKER:  # the slim look's sneaker: seams on a finer upper, a cupsole, the collar, laces, tongue
+            sv, sf, _m = subdivide(sv, sf, {})
+            sv = SH.seams(sv, sf, k, s)
+            shells[s] = (sv, sf)
+            hcv, hmid, houts = SH.cupsole(k, s, sv)
+            cv, mid, outs = SH.cupsole(k, s, sv, n=28, lo=True)
+            parts.append(gear.Part(f'midsole_{s}', cv, mid, 'midsole', hi=(hcv, hmid)))
+            parts.append(gear.Part(f'outsole_{s}', cv, outs, 'outsole', hi=(hcv, houts)))
+            rv, rf = SH.collar_rim(k, s, sv, sf, n=20, sides=5)
+            parts.append(gear.Part(f'shoe_collar_{s}', rv, rf, 'shoe', hi=SH.collar_rim(k, s, sv, sf)))
+            his = {name: (lv, lf) for name, lv, lf in SH.laces_and_tongue(k, s, sv, sf)}
+            for name, lv, lf in SH.laces_and_tongue(k, s, sv, sf, lo=True):
+                region = 'lace' if name.startswith('lace') else 'midsole' if name == 'heeltab' else 'shoe'
+                parts.append(gear.Part(f'{name}_{s}', lv, lf, region, hi=his[name]))
+            continue
         shells[s] = (sv, sf)
         fp = SH.Footprint(SH.footprint(sv, B.SOLE_TOP), B.SOLE_TOP)
         lv, lf = BT.sole(fp, 24)

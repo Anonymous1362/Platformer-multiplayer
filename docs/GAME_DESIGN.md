@@ -152,7 +152,7 @@ Respect the player (fair checkpoints, autosave, accessibility, no dark patterns)
 - **A boy of about ten** (1.32 m since the 3D plan, `docs/RENDER_3D_PLAN.md` §4; about eleven before), male, a child's build.
 - **The first two minutes (Act 1, the pod):** he wakes in a damaged child's pressure suit a little too big for him: a rounded helmet with a cracked visor, a heavy outer shell, a small back pack. The visor's seal fails with a hiss. The air outside is cold, damp and breathable. He pulls the helmet off and wriggles out of the shell, which is pinned in the crushed cradle, and leaves both in the pod.
 - **The rest of the game (about 98%):** a bare-headed boy with dark, untidy hair, in the suit's padded inner layer: a quilted liner a size too big (the approved dusk colours, §14.1 item 4), sleeves rolled and cinched with straps, the suit's heavy boots, mud to the knees. Two things make him Kes at a glance:
-  - **the neck ring:** the steel collar the helmet locked onto stays bolted to the liner around his neck, a thin, worn ring that catches the light;
+  - **the high collar:** the liner's soft collar, where the helmet sealed (the steel neck ring that stayed on it is removed: the owner, 2026-12-13, an optional detail that read badly; nothing in play needs it);
   - **the receiver:** the pod's handheld radio, clipped to his chest, its short antenna bent. The voice comes through it (§11).
 - **ORRIN** moves from the visor to the liner's wrist cuff: a dim teal line that flickers at story moments and gives the stuck hint (§6.2).
 - **His face** is simple but present (eyes and brows read in close world-moment shots), never a blank mask.

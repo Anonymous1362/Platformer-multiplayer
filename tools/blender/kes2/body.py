@@ -36,17 +36,19 @@ SHOULDER_DROP_DEG = pick(soft=0.0, slim=7.0)
 SHOULDER_ROUND_DEG = pick(soft=0.0, slim=7.0)  # slim: the shoulders rounded a little forward, relaxed
 ARM_DROP_DEG = pick(soft=0.0, slim=-9.5)  # slim: (negative) raised to about 45 degrees
 UPPER = ('spine_03', 'neck', 'head')
+FEET_FLAT = pick(soft=False, slim=True)  # slim: the feet kept flat when the legs are brought in
 # the slim look's legs: MakeHuman stands with its knees bent about 14 degrees (the trousers dented there); the thigh
 # is brought to LEAN degrees forward and the shin to SHIN_LEAN back, the foot kept flat (None: as MakeHuman has them)
 LEG_STRAIGHT = pick(soft=None, slim=(1.0, 0.0))  # slim: straight legs, the shins upright (no bent ankles)
-STANCE_X = pick(soft=0.098, slim=0.084)  # the ankles' distance from the middle once the legs are brought in
+STANCE_X = pick(soft=0.098, slim=0.072)  # the ankles' distance from the middle once the legs are brought in
+FEET_ON_GROUND = pick(soft=False, slim=True)  # slim: the whole body lifted so his soles rest on the shoes'
 FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 # A relaxed hand: each finger's three joints curl a little (degrees, index to little finger, more toward the little
 # finger) and the fingers close most of their spread toward the middle one; the thumb rests against the index.
 CURL = {'index': (9, 13, 9), 'middle': (12, 16, 10), 'ring': (15, 19, 12), 'pinky': (18, 22, 14)}
 CLOSE = 0.65
 THUMB_IN, THUMB_CURL = 10.0, (4, 8, 8)
-CHEST_SMOOTH = pick(soft=0, slim=30)  # plain smoothing passes round each nipple
+CHEST_SMOOTH = pick(soft=0, slim=60)  # plain smoothing passes round each nipple
 DRESS_SMOOTH = pick(soft=30, slim=80)  # Taubin passes under the cloth (slim: thin cloth, so more: no anatomy)
 CLOTH = pick(soft={'top': 0.009, 'trousers': 0.008, 'collar': 0.0, 'sock': 0.0012},  # cloth off the skin
              slim={'top': 0.0045, 'trousers': 0.004, 'collar': 0.0, 'sock': 0.0010})
@@ -128,6 +130,12 @@ class Body:
         self.names = bone_names()
         self.J = self._joints(V)
         V = self._pose(V, W, w, src_names)
+        if FEET_ON_GROUND:  # straight legs reach lower than MakeHuman's bent, splayed ones: his feet back on the soles
+            drop = np.array([0.0, 0.0, self.lift - V[self.body_idx, 2].min()])
+            V = V + drop
+            self.J = {key: p + drop for key, p in self.J.items()}
+            self.head_shift = self.head_shift + drop
+            HD.place(self.J['head'])
         self.raw = V.copy()
         W = self._twist(V, W)
         W /= np.maximum(W.sum(axis=1, keepdims=True), 1e-9)
@@ -243,6 +251,9 @@ class Body:
             R = _rotation_between(geom.unit(A_ - Hp), geom.unit(np.array([sx * STANCE_X, A_[1], A_[2]]) - Hp))
             w = W[:, [names.index(f'{n}_{s}') for n in ('thigh', 'shin', 'foot', 'toe')]].sum(axis=1)
             V = self._turn(V, w, Hp, R, [f'{n}_{s}' for n in ('knee', 'ankle', 'foot-1', 'toe-2-4')])
+            if FEET_FLAT:  # the turn tilted the foot with the leg: turn it back, its sole flat on the ground
+                foot = W[:, [names.index(f'{n}_{s}') for n in ('foot', 'toe')]].sum(axis=1)
+                V = self._turn(V, foot, self.J[f'ankle_{s}'], R.T, [f'{n}_{s}' for n in ('foot-1', 'toe-2-4')])
         if LEG_STRAIGHT:
             V = self._straighten_knees(V, W, *LEG_STRAIGHT)
         self._eye_src = V.copy()  # the head before the slouch: the plain head moves with it, without turning
@@ -486,7 +497,7 @@ class Body:
                 near = (body > 0) & (V[:, 0] * sx > 0.02) & (V[:, 0] * sx < 0.08) & \
                     (V[:, 2] > J['spine-2'][2]) & (V[:, 2] < J['shoulder_L'][2] - 0.03)
                 c = V[np.argmin(np.where(near, V[:, 1], np.inf))]
-                w = np.exp(-np.sum((V - c) ** 2, axis=1) / 0.02 ** 2) * body
+                w = np.exp(-np.sum((V - c) ** 2, axis=1) / 0.026 ** 2) * body
                 for _ in range(CHEST_SMOOTH):
                     V = sm.step(V, (0.5 * w)[:, None])
         V = sm.run(V, body * 0.5 * m['sock'], 4)

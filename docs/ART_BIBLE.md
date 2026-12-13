@@ -106,7 +106,7 @@ In every key, the dark parts (boots, gloves, belt, pack) are about `#23262A`. Th
 
 ## 7. Readability rules (checked by the readability review)
 
-1. Kes reads by silhouette (a small bare head, the oversized liner, the neck ring) and by value at 1× on a phone; his dusk colours stay a little warmer than the cold world.
+1. Kes reads by silhouette (a small bare head, the oversized liner, the high collar; the neck ring is removed, the owner 2026-12-13) and by value at 1× on a phone; his dusk colours stay a little warmer than the cold world.
 2. Creatures read by silhouette, motion and sound, never by a red glow (v2). Red is for small hazard warnings only; the Threat highlight setting adds a red rim for players who want it.
 3. Hidden Star Shards are dim gold and turn slowly in their hiding place (no bobbing, no sparkle). Nothing else is gold. Things Kes can use have a worn, light-catching edge or a faint glint.
 4. Walkable tops are lighter than faces. One-way platforms look different from solid ground.

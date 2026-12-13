@@ -46,7 +46,7 @@ NECK_SQUASH = 0.92  # its width over its depth
 # the owner, 2026-12-13), about PIVOT under the jaw, so the neck and the jaw line stay where they meet.
 ANCHOR = np.array([0.0, -0.032, 1.134])
 SCALE = pick(soft=1.0, slim=1.09)  # slim: 9% larger (the owner, 2026-12-13: 3%, then 6% more)
-NECK_DROP = pick(soft=0.0, slim=0.010)  # slim: the head this much lower on his neck (a shorter neck)
+NECK_DROP = pick(soft=0.0, slim=0.016)  # slim: the head this much lower on his neck (a shorter neck)
 PIVOT = np.array([0.0, -0.060, 1.090])
 CHIN_Z = 1.063  # the fitted head's chin
 _shift = np.zeros(3)

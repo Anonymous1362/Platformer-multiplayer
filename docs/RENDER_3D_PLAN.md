@@ -130,8 +130,9 @@ INSIDE's official height for the boy isn't published, so we set our own.
   soft locks of different lengths over the forehead, sideburns, grooves flowing from a whorl at the crown, and a nape
   that thins into the neck.
 - **Outfit (keeps the story, GAME_DESIGN §3.0):**
-  - The suit's thin base liner: a long-sleeved top with a soft high collar holding the neck ring, the receiver clipped
-    at the chest, ORRIN's thin teal line on the right cuff.
+  - The suit's thin base liner: a long-sleeved top with a soft high collar (the soft look's holds the neck ring; the
+    slim look has no ring, the owner 2026-12-13), the receiver clipped at the chest, ORRIN's thin teal line on the
+    right cuff.
   - Slim, straight liner trousers with turned-up cuffs over black socks, into small black shoes (v2.2; the knee
     patches stay in the texture).
   - No pushed-up sleeve and no red: those are the INSIDE boy's.
@@ -143,16 +144,23 @@ INSIDE's official height for the boy isn't published, so we set our own.
   occlusion, and a normal map for the folds, seams and hair), KTX2 from Step 5R4 (WebP until its encoder comes). The
   silhouette and clean bends matter more than the count.
 - **Looks (the owner, 2026-12-13):** two looks are kept side by side in `tools/blender/kes2/looks.py`, picked by
-  KES_LOOK. 'slim' (the default) is slender, with light clothes, a clean hem above the ankle, thin-soled slip-ons, a
-  slim collar with the ring at its base, and matte hair in broad planes with angled tufts. 'soft' is take 3, with a
-  softer build, roomier clothes, turn-ups, a high collar on the top's neck and a fringe of soft locks. The owner picks
-  one before checkpoint B.
+  KES_LOOK. 'slim' (the default) is a slender boy with a child's proportions (thigh and shin about equal, knees at
+  0.27 of his height): a loose pullover with a soft mock collar and no ring, open hems with the cloth's thickness,
+  black cargo trousers that hang straight from the seat and taper to a hem above the ankle (a flapped pocket on each
+  thigh), grey socks, charcoal sneakers on a warm grey cupsole (laces, a tongue, a padded collar, a heel tab), and a
+  kid's haircut. 'soft' is take 3, with a softer build, roomier clothes, turn-ups, a high collar holding the ring and
+  a fringe of soft locks. The owner picks one before checkpoint B.
 - **How (as built, `tools/blender/kes2/`; v2.2, takes 3 and 4):**
   - His body is MakeHuman's child base (MPFB2's data, CC0): reshaped by its targets, posed (forearms eased straight,
     legs brought in, hands relaxed), and dressed by moving its own surface. The clothes are smoothed and stand off the
     skin, get room (`tailor`), and get soft folds where clothes bunch. Its real hands and feet are kept; its low
     topology (`male1591`) is the game body.
-  - The shoes are shells grown from his feet (`shoes`); the head is a smooth shape fitted to the MakeHuman skull
+  - The slim look's clothes hang as cloth does (`tailor.hang`, `tailor.torso_hull`): each trouser leg is the leg's
+    profile pulled taut (straight over the calf, the knee and the back of the thigh), the pullover is stretched round
+    each slice's convex hull (across the chest, never into a hollow). Hems, cuffs and the pullover's edge are open
+    lips (`gear.lip_profile`): a clean edge with the cloth's thickness and a shadow under it.
+  - The shoes are shells grown from his feet (`shoes`; the slim look's are sneakers: a cupsole, seams pressed into
+    the upper, a padded collar, bar laces, a tongue and a heel tab); the head is a smooth shape fitted to the MakeHuman skull
     (`head`); the hair is one sculpted shape with its own fringe locks (`hair2`). The collar, ring, cuffs, hem,
     turn-ups and receiver are modelled by script (`gear`). The head, hair and shoes are retopologised by script
     (QuadriFlow).

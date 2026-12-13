@@ -348,19 +348,65 @@ NECKLINE = pick(soft=(-0.057, -0.027), slim=(-0.048, -0.032))
 # soft: the collar follows the top's own neck, the ring 13 mm under its rim; slim: a slim band round the neck (the
 # top's neck tucked inside it, assemble.cut_head), the ring flush at its base
 COLLAR_FIT = pick(soft='body', slim='neck')
-COLLAR_BACK_ROOM = pick(soft=0.0, slim=0.005)  # the slim collar's back sits this much further out, on the top's neck
+COLLAR_BACK_ROOM = pick(soft=0.0, slim=0.002)
+# a plain crew neck this tall above the neckline, or None: the collar up to the collar line (body.Body.collar: a soft
+# mock neck in the slim look, no ring: the owner, 2026-12-13)
+COLLAR_TOP = pick(soft=None, slim=None)
+NECK_RING = pick(soft=True, slim=False)
+COLLAR_MIN = pick(soft=None, slim=0.013)  # the collar's least height above the neckline (slim: a whole band in front)
+CARGO = pick(soft=False, slim=True)  # slim: cargo trousers, a flapped pocket on each thigh  # the slim collar's back sits this much further out, on the top's neck
 RING_AT = pick(soft=('rim', 0.013), slim=('rim', 0.0045))  # slim: a thin steel edge just under the collar's top
 RING_PROFILE = pick(soft=(0.0090, 0.0042), slim=(0.0045, 0.0020))  # the steel ring: height, thickness (slim: thin)
-CUFF_BAND = pick(soft=True, slim=True)  # a band at the sleeve's end (slim: a flush hem, just a clean edge)
+CUFF_BAND = pick(soft=True, slim='lip')  # a band at the sleeve's end (slim: an open lip, the wrist inside it)
 COLLAR_RIM = pick(soft='rolled', slim='flat')  # slim: a plain fabric edge, not a rolled tube
 TURNUPS = pick(soft=True, slim=False)  # slim: a clean, slim hem above the ankle instead of turned-up cuffs
 TURNUP2 = (0.022, 0.0034)  # the turn-ups: width, thickness
-LEG_HEM = None  # the slim look's trouser hem band (width, thickness), or None: the trousers just end
+# the slim look's hems: a clean edge with the cloth's thickness and a shadow under it (an open lip, the owner,
+# 2026-12-13: not clay), or None: the trousers just end
+LEG_HEM = pick(soft=None, slim='lip')
+LIP = {'trousers': (0.013, 0.0022, 0.0004, 0.008), 'sleeve': (0.013, 0.0018, 0.0004, 0.004),
+       'top': (0.015, 0.0024, 0.0006, 0.005)}  # height, thickness, flare, how far below the cloth's end
 HEM_MEASURE_UP = pick(soft=0.0, slim=0.010)
 HEM_FIT = pick(soft='section', slim='room')  # where the top's hem band takes its outline
 HEM2 = pick(soft=(0.016, 0.0028), slim=(0.020, 0.0020))  # the top's hem band: width, thickness
 HEM_UP = pick(soft=0.004, slim=0.0)  # its middle above the top's edge (slim: on it, covering where the top ends)
 CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.007, 0.0004))  # the cuff band: width, thickness (slim: a thin hem)
+
+
+def lip_profile(height, thick, flare, steps=4, stitch=None):
+    """An open hem (radial, axial from its lowest point): from inside the garment above, down its outer face
+    (flaring a little, a stitch line across it), round a soft lip at the bottom and a little way up the inside.
+    Seen from outside: a clean edge with the cloth's thickness and a shadow under it."""
+    r = thick / 2
+    if steps == 0:  # the game's: the same edge in five points
+        return [(-0.0014, height), (0.0, height - 0.003), (flare, r), (flare - r, 0.0), (flare - thick, r + 0.003)]
+    # its top meets the cloth above at a shallow angle: one fine line, like a hem's stitching, and no step
+    pts = [(-0.0014, height), (-0.0004, height - 0.0015), (0.0, height - 0.003)]
+    for dn in np.linspace(height - 0.003, r, 7)[1:-1]:  # the outer face, flaring toward the lip
+        f = 1.0 - (dn - r) / (height - 0.003 - r)
+        notch = -0.00035 * math.exp(-((dn - stitch) / 0.0009) ** 2) if stitch else 0.0
+        pts.append((flare * f + notch, dn))
+    pts.append((flare, r))
+    for j in range(1, steps + 1):  # the lip: half round, under the edge to the inside
+        a = -math.pi * j / steps
+        pts.append((flare - r + r * math.cos(a), r + r * math.sin(a)))
+    pts += [(flare - thick, 0.004), (flare - thick - 0.0006, 0.008)]
+    return pts
+
+
+def lip_band(sec, kind, steps):
+    """A hem's open lip round section `sec` (its centre at the lip's lowest point, its axis up the garment)."""
+    height, thick, flare, _below = LIP[kind]
+    v, f, uv = geom.band(sec, lip_profile(height, thick, flare, steps), closed_profile=False)
+    # wind outward: the outer face's normal away from the axis
+    q = f[2 * 1]
+    nrm = np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]])
+    rel = v[q[0]] - sec.centre
+    out = rel - sec.axis * np.dot(rel, sec.axis)
+    if np.dot(nrm, out) < 0:
+        f = [tuple(reversed(x)) for x in f]
+        uv = [tuple(reversed(x)) for x in uv]
+    return v, f, uv
 
 
 def collar_frame_on(neck):
@@ -443,6 +489,10 @@ def collar_spec(k, neck, n):
     for i, ang in enumerate(angles):
         d = math.cos(ang) * u + math.sin(ang) * v
         t_top[i] = float(np.dot(cp - (base + 0.05 * d), cn) / np.dot(axis, cn))
+    if COLLAR_TOP is not None:  # a crew neck: a low band just above the neckline all round
+        t_top = tb + COLLAR_TOP
+    if COLLAR_MIN is not None:  # never lower than this above the neckline (in front, under the chin): no notch
+        t_top = np.maximum(t_top, tb + COLLAR_MIN)
     body_r = np.zeros(n)
     for t in np.linspace(float(tb.min()) + 0.004, float(t_top.max()) - 0.010, 9):
         try:
@@ -530,9 +580,10 @@ def build_on_body(k, neck):
             rv, rf, ruv = out
         else:
             rhv, rhf, _ = out
-    ring = Part('neck_ring', rv, rf, 'metal', uv=ruv, hi=(rhv, rhf), rigid='spine_03')
-    ring.ring = (rc, rn)
-    parts.append(ring)
+    if NECK_RING:
+        ring = Part('neck_ring', rv, rf, 'metal', uv=ruv, hi=(rhv, rhf), rigid='spine_03')
+        ring.ring = (rc, rn)
+        parts.append(ring)
     # the cuffs, over the sleeves' ends at the wrists; ORRIN's line on the right one
     for s in 'LR':
         c, a = k.cuffs[s]
@@ -540,6 +591,12 @@ def build_on_body(k, neck):
         sleeve = side & (k.hi.masks['top'] > 0.5)
         out = {}
         for n_around, steps, key in ((16, 0, 'lo'), (72, 4, 'hi')):
+            if CUFF_BAND == 'lip':  # the sleeve's own outline a little above its end, carried down to an open lip
+                msec = _ring_section(hi, faces, sleeve, c - 0.020 * a, a, np.array([0.0, 0.0, 1.0]), n_around,
+                                     0.0006).smoothed(2)
+                sec = geom.Section(c + LIP['sleeve'][3] * a, -a, msec.u, msec.v, msec.angles, msec.radii)
+                out[key] = (sec, lip_band(sec, 'sleeve', steps))
+                continue
             at = -0.006 if CUFF_BAND else -0.014
             sec = _ring_section(hi, faces, sleeve, c + at * a, a, np.array([0.0, 0.0, 1.0]), n_around, 0.0010)
             sec = geom.Section(c + (0.001 if CUFF_BAND else -0.010) * a, sec.axis, sec.u, sec.v, sec.angles,
@@ -558,7 +615,10 @@ def build_on_body(k, neck):
             want = geom.unit(look - sec.axis * np.dot(look, sec.axis))
             centre_ang = math.atan2(want @ sec.v, want @ sec.u)
             lift = CUFF2[1] + 0.0004 if CUFF_BAND else 0.0003
-            band_r = geom.Section(sec.centre, sec.axis, sec.u, sec.v, sec.angles, sec.radii + lift)
+            at_c = sec.centre
+            if CUFF_BAND == 'lip':  # on the lip's outer face, a little above its edge
+                lift, at_c = LIP['sleeve'][2] * 0.4 + 0.0004, sec.centre + 0.0085 * sec.axis
+            band_r = geom.Section(at_c, sec.axis, sec.u, sec.v, sec.angles, sec.radii + lift)
             sv, sf = _arc_strip(band_r, centre_ang - 0.62, centre_ang + 0.62, geom.rounded_profile(0.0026, 0.0009, 0), 6)
             parts.append(Part('orrin_line', sv, sf, 'orrin', material='orrin', hi=None))
     # the hem: a firm band round the top's lower edge, over the trousers' waist
@@ -576,7 +636,15 @@ def build_on_body(k, neck):
             a = sec.angles
             r = (np.abs(np.sin(a) / w) ** n + np.abs(np.cos(a) / d) ** n) ** (-1.0 / n) + 0.0015
             sec = geom.Section(np.array([0.0, cy, zc]), sec.axis, sec.u, sec.v, a, r)
-        out = geom.band(sec, geom.rounded_profile(HEM2[0], HEM2[1], steps, inset=0.006))
+        if LEG_HEM == 'lip':  # an open lip: the top's own edge, its outline the larger of the cut's and the cloth's
+            msec = _ring_section(hi, faces, top, np.array([0.0, sec.centre[1], zc + 0.012]),
+                                 np.array([0.0, 0.0, 1.0]), np.array([0.0, -1.0, 0.0]), n_around, 0.0006)
+            mr = np.interp(sec.angles, msec.angles, msec.radii, period=2 * math.pi)
+            sec = geom.Section(sec.centre - np.array([0.0, 0.0, LIP['top'][3]]), sec.axis, sec.u, sec.v, sec.angles,
+                               np.maximum(sec.radii, mr) + 0.0004)
+            out = lip_band(sec, 'top', steps)
+        else:
+            out = geom.band(sec, geom.rounded_profile(HEM2[0], HEM2[1], steps, inset=0.006))
         if key == 'lo':
             hem_sec, (v, f, uv) = sec, out
         else:
@@ -591,9 +659,20 @@ def build_on_body(k, neck):
         A, K = k.J[f'ankle_{s}'], k.J[f'knee_{s}']
         axis = geom.unit(K - A)
         zt = C.TROUSER_HEM_Z + (0.006 if TURNUPS else 0.003)
-        width, thick = TURNUP2 if TURNUPS else LEG_HEM
+        width, thick = TURNUP2 if TURNUPS else (0.0, 0.0) if LEG_HEM == 'lip' else LEG_HEM
         pt = A + (zt - A[2]) / axis[2] * axis
         for n_around, steps, key in ((16, 0, 'lo'), (64, 4, 'hi')):
+            if LEG_HEM == 'lip':  # the leg's own outline above its end, carried down to an open lip
+                msec = _ring_section(hi, faces, legs, A + (C.TROUSER_HEM_Z + 0.016 - A[2]) / axis[2] * axis, axis,
+                                     np.array([0.0, -1.0, 0.0]), n_around, 0.0005).smoothed(2)
+                lo_pt = A + (C.TROUSER_HEM_Z - LIP['trousers'][3] - A[2]) / axis[2] * axis
+                sec = geom.Section(lo_pt, axis, msec.u, msec.v, msec.angles, msec.radii)
+                out = lip_band(sec, 'trousers', steps)
+                if key == 'lo':
+                    tsec, (tv, tf, tuv) = sec, out
+                else:
+                    thv, thf, _ = out
+                continue
             sec = _ring_section(hi, faces, legs, pt + (0.0 if TURNUPS else 0.004) * axis, axis,
                                 np.array([0.0, -1.0, 0.0]), n_around, 0.0010 if TURNUPS else 0.0006)
             r = float(np.percentile(sec.radii, 75))
@@ -603,9 +682,13 @@ def build_on_body(k, neck):
                 tsec, (tv, tf, tuv) = sec, out
             else:
                 thv, thf, _ = out
-        turnup = Part(f'turnup_{s}' if TURNUPS else f'leg_hem_{s}', tv, tf, 'turnup', uv=tuv, hi=(thv, thf))
+        turnup = Part(f'turnup_{s}' if TURNUPS else f'leg_hem_{s}', tv, tf, 'trousers' if LEG_HEM == 'lip' else
+                      'turnup', uv=tuv, hi=(thv, thf))
         turnup.band = (tsec.centre, tsec.axis)
         parts.append(turnup)
+
+    if CARGO:
+        parts += cargo_pockets(k)
 
     class _Top:  # what receiver() reads: the top's surface and the chest's height
         verts = hi[top]
@@ -620,4 +703,124 @@ def build_on_body(k, neck):
         J = k.J
 
     parts += receiver(_Fig, _Top)
+    return parts
+
+
+# -- the slim look's cargo pockets ------------------------------------------------------------------------------------
+
+POCKET = {'width': 0.074, 'height': 0.084, 'drop': 0.19, 'turn': 0.22, 'proud': 0.0026, 'flap': 0.024}
+
+
+def _patch(centre_fn, dir_fn, radius_fn, half_w, half_h, lift_top, lift_base, n_ring=8, n_around=40, shape=6.0):
+    """A pillow-shaped patch on a leg: a rounded rectangle (superellipse) laid on the trouser leg, its face lifted
+    `lift_top` above the cloth and falling to the edge, its back `lift_base`. centre_fn(v) gives the leg's axis
+    point at height v (m, from the patch's middle), dir_fn(u) the direction out at arc u, radius_fn(v) the leg's
+    radius."""
+    phis = np.linspace(0.0, 2 * np.pi, n_around, endpoint=False)
+    c, s_ = np.cos(phis), np.sin(phis)
+    rho = (np.abs(c) ** shape + np.abs(s_) ** shape) ** (-1.0 / shape)
+    outline = np.stack([c * rho * half_w, s_ * rho * half_h], axis=1)  # (u across, v up)
+
+    def place(u, v, lift):
+        return centre_fn(v) + dir_fn(u, v) * (radius_fn(u, v) + lift)
+
+    verts, faces = [], []
+    rings = []
+    for k in range(1, n_ring + 1):
+        f = k / n_ring
+        lift = lift_base + (lift_top - lift_base) * (1.0 - f ** 6)
+        ring = []
+        for (u, v) in outline * f:
+            ring.append(len(verts))
+            verts.append(place(u, v, lift))
+        rings.append(ring)
+    centre = len(verts)
+    verts.append(place(0.0, 0.0, lift_top))
+    first = rings[0]
+    for j in range(n_around):
+        faces.append((centre, first[j], first[(j + 1) % n_around]))
+    for a_, b_ in zip(rings[:-1], rings[1:]):
+        for j in range(n_around):
+            j2 = (j + 1) % n_around
+            faces.append((a_[j], b_[j], b_[j2], a_[j2]))
+    back = []
+    for (u, v) in outline:
+        back.append(len(verts))
+        verts.append(place(u, v, lift_base - 0.0012))
+    last = rings[-1]
+    for j in range(n_around):
+        j2 = (j + 1) % n_around
+        faces.append((last[j], back[j], back[j2], last[j2]))
+    bc = len(verts)
+    verts.append(place(0.0, 0.0, lift_base - 0.0012))
+    for j in range(n_around):
+        faces.append((bc, back[(j + 1) % n_around], back[j]))
+    verts = np.array(verts)
+    # wind outward: the first ring quad's normal away from the leg
+    f0 = faces[n_around]
+    nrm = np.cross(verts[f0[1]] - verts[f0[0]], verts[f0[2]] - verts[f0[0]])
+    if np.dot(nrm, dir_fn(0.0, 0.0)) < 0:
+        faces = [tuple(reversed(f)) for f in faces]
+    return verts, faces
+
+
+def cargo_pockets(k):
+    """A flapped cargo pocket on the outside of each thigh, a little toward the front, lying on the trouser leg
+    (found by casting out from the leg's line onto the dressed trousers)."""
+    import bpy  # noqa: F401 -- mathutils imports only after bpy
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    J = k.J
+    V = k.hi.verts
+    tr = k.hi.masks['trousers'] > 0.5
+    bvh = BVHTree.FromPolygons([tuple(p) for p in V], [tuple(f) for f in k.hi.faces if all(tr[i] for i in f)])
+    parts = []
+    for s, sx in (('L', 1.0), ('R', -1.0)):
+        Hp, A_ = J[f'upper-leg_{s}'], J[f'ankle_{s}']
+        top = Hp + np.array([0.0, 0.0, 0.05])
+        axis = geom.unit(A_ - top)
+        zc = Hp[2] - POCKET['drop']
+        out = geom.unit(np.array([sx, 0.0, 0.0]) - axis * np.dot(np.array([sx, 0.0, 0.0]), axis))
+        fwd = geom.unit(np.cross(axis, out)) * (1.0 if sx > 0 else -1.0)
+        if fwd[1] > 0:
+            fwd = -fwd
+        ang0 = POCKET['turn']  # radians from straight out toward the front
+        r0 = 0.05
+
+        def centre_fn(v, top=top, axis=axis, zc=zc):
+            z = zc + v
+            return top + axis * ((z - top[2]) / axis[2])
+
+        def dir_fn(u, v, out=out, fwd=fwd, ang0=ang0):
+            ang = ang0 + u / r0
+            return math.cos(ang) * out + math.sin(ang) * fwd
+
+        def radius_fn(u, v, centre_fn=centre_fn, dir_fn=dir_fn):
+            o, d = centre_fn(v), dir_fn(u, v)
+            hit = bvh.ray_cast(Vector(o + d * 0.15), Vector(-d), 0.15)
+            if hit[0] is None:
+                raise RuntimeError(f'pocket ray missed the trousers at {np.round(o, 3)}')
+            return 0.15 - hit[3]
+
+        w, h = POCKET['width'] / 2, POCKET['height'] / 2
+        pv, pf = _patch(centre_fn, dir_fn, radius_fn, w, h, POCKET['proud'], 0.0003, n_ring=2, n_around=16)
+        hpv, hpf = _patch(centre_fn, dir_fn, radius_fn, w, h, POCKET['proud'], 0.0003)
+        parts.append(Part(f'pocket_{s}', pv, pf, 'trousers', hi=(hpv, hpf)))
+        fh = POCKET['flap'] / 2
+        lift_v = h - fh + 0.002
+
+        def flap_centre(v, centre_fn=centre_fn, lift_v=lift_v):
+            return centre_fn(v + lift_v)
+
+        def flap_radius(u, v, radius_fn=radius_fn, lift_v=lift_v):
+            return radius_fn(u, v + lift_v)
+
+        def flap_dir(u, v, dir_fn=dir_fn, lift_v=lift_v):
+            return dir_fn(u, v + lift_v)
+
+        fv, ff = _patch(flap_centre, flap_dir, flap_radius, w + 0.003, fh, POCKET['proud'] + 0.0022,
+                        POCKET['proud'] - 0.0004, n_ring=2, n_around=16)
+        hfv, hff = _patch(flap_centre, flap_dir, flap_radius, w + 0.003, fh, POCKET['proud'] + 0.0022,
+                          POCKET['proud'] - 0.0004)
+        parts.append(Part(f'pocket_flap_{s}', fv, ff, 'trousers', hi=(hfv, hff)))
     return parts

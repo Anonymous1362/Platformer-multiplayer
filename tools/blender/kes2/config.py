@@ -44,7 +44,7 @@ SHAPE = {
     'head/head-scale-vert-incr': 1.0,
     'head/head-scale-horiz-incr': 1.0,
     'head/head-scale-depth-incr': 1.0,
-    'torso/measure-shoulder-dist-decr': pick(soft=0.7, slim=1.6),  # narrow, sloped child's shoulders
+    'torso/measure-shoulder-dist-decr': pick(soft=0.7, slim=0.9),  # narrow, sloped child's shoulders
     'neck/neck-scale-horiz-decr': 0.15,
     'neck/neck-scale-depth-decr': 0.1,
 }
@@ -54,16 +54,19 @@ SHAPE.update(pick(soft={}, slim={
     'torso/torso-scale-horiz-decr': 0.6,
     'torso/torso-scale-depth-decr': 0.6,
     'torso/measure-waist-circ-decr': 0.4,
-    'hip/hip-scale-horiz-decr': 0.6,
+    'hip/hip-scale-horiz-decr': 1.2,  # a boy's narrow hips, under his shoulders' width
     'hip/hip-scale-depth-decr': 0.5,
     'buttocks/buttocks-volume-decr': 0.5,
     'stomach/stomach-pregnant-decr': 0.5,
     'neck/neck-back-scale-depth-decr': 0.6,
     # compact, a child's not a small adult's: the torso about 13% shorter, the legs a little shorter with it
     'torso/torso-scale-vert-decr': 1.7,
-    # ...and the legs shorter, so his hips sit at half his height
-    'legs/upperlegs-height-decr': 1.0,
-    'legs/lowerlegs-height-decr': 0.7,
+    # ...and the legs shorter, so his hips sit at half his height, the shin no longer than the thigh (the knee at a
+    # child's height, about 0.27 of his height) and the upper arm longer than the forearm, as a real child's
+    'legs/upperlegs-height-decr': 0.5,
+    'legs/lowerlegs-height-decr': 1.25,
+    'arms/measure-upperarm-length-incr': 0.3,
+    'arms/measure-lowerarm-length-decr': 0.2,
 }))
 for _s in 'lr':
     SHAPE.update({
@@ -80,6 +83,10 @@ for _s in 'lr':
         f'legs/{_s}-upperleg-scale-horiz-decr': 0.6,
         f'legs/{_s}-upperleg-scale-depth-decr': 0.45,
         f'legs/{_s}-upperleg-fat-decr': 0.5,
+        # slim calves: a boy's lower legs, not an athlete's (the owner, 2026-12-13: no "toned bumps")
+        f'legs/{_s}-lowerleg-scale-depth-decr': 0.55,
+        f'legs/{_s}-lowerleg-fat-decr': 0.4,
+        f'legs/{_s}-lowerleg-muscle-decr': 0.5,
         f'arms/{_s}-upperarm-scale-horiz-decr': 0.35,
         f'arms/{_s}-upperarm-scale-depth-decr': 0.35,
         f'arms/{_s}-upperarm-fat-decr': 0.5,
@@ -90,6 +97,7 @@ for _s in 'lr':
         f'hands/{_s}-hand-fingers-diameter-decr': 0.35,
     }))
 SHAPE.update(pick(soft={}, slim={'hands/measure-wrist-circ-decr': 0.4, 'legs/measure-thigh-circ-decr': 0.3,
+                              'legs/measure-calf-circ-decr': 0.4,
                               'feet/l-foot-scale-decr': 0.55, 'feet/r-foot-scale-decr': 0.55}))  # slim: smaller feet
 
 CROWN_M = 1.300  # the top of his skull; the hair takes him to 1.32 m (the 104 u collider at 79 u a metre)
@@ -98,7 +106,7 @@ HEIGHT_M = 1.32
 # The outfit (§4): the suit's thin liner (a long-sleeved top with a soft high collar, slim trousers with worn knee
 # patches), low soft pod boots (their shapes: figure.py, gear.py, boots.py).
 BOOT_TOP_M = 0.105  # above the ground (Kes v2's pod boots; v2.2 wears slip-ons)
-TROUSER_HEM_Z = pick(soft=0.100, slim=0.088)  # the trousers end here; dark socks below, into the shoes
+TROUSER_HEM_Z = pick(soft=0.100, slim=0.108)  # slim: cropped above the ankle, socks showing  # the trousers end here; dark socks below, into the shoes
 WAIST_UP = pick(soft=0.25, slim=-0.35)  # the top's hem: from the pelvis joint up to spine-3 (slim: over the hips)
 
 # Three muted colourways for the owner to pick (§4), in sRGB. Skin, hair, boots and gear are shared.
@@ -108,8 +116,12 @@ COLOURWAYS = {
     'blue': {'name': 'Dusty blue and brown-black', 'top': '#56667a', 'trousers': '#2e2925', 'patch': '#3a332e'},
 }
 SHARED = {
-    'skin': '#e6d4c6', 'skin_shadow': '#cfb2a2', 'hair': '#141312', 'sock': '#1a1a1b',
-    'boot': '#19191a', 'sole': '#2e2e2f', 'metal': '#8d9194', 'receiver': '#34383b', 'antenna': '#202224',
+    'skin': '#e6d4c6', 'skin_shadow': '#cfb2a2', 'hair': '#141312',
+    # slim: grey socks, so the ankle reads between the black trousers and shoes; a grey rubber sole
+    'sock': pick(soft='#1a1a1b', slim='#55585b'),
+    # slim: a charcoal sneaker on a warm grey cupsole (his plates' grey, never white), a dark outsole, grey laces
+    'boot': pick(soft='#19191a', slim='#26292c'), 'sole': pick(soft='#2e2e2f', slim='#6a6c6e'),
+    'midsole': '#8f8a80', 'outsole': '#2b2c2e', 'lace': '#5b5e61', 'metal': '#8d9194', 'receiver': '#34383b', 'antenna': '#202224',
     'orrin': '#4ff0d8', 'mud': '#4a3d31',
 }
 ROUGH = {'top': 0.86, 'trousers': 0.88, 'patch': 0.92, 'boot': 0.6, 'sole': 0.9, 'sock': 0.95, 'skin': 0.55, 'hair': 0.62,

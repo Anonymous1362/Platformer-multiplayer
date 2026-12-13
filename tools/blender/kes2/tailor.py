@@ -14,38 +14,38 @@ cut without folding over itself. `folds` then sculpts soft folds where clothes b
 
 import numpy as np
 
-from . import geom
+from . import config as C, geom
 from .looks import pick
 from .boots import smin
 
 # the trouser legs: radius by height (z, m) around each leg's line, hip to ankle
 LEG_ROOM = pick(soft=[(0.62, 0.070), (0.52, 0.061), (0.42, 0.053), (0.34, 0.050), (0.22, 0.046), (0.10, 0.043)],
-                # slim: roomy and relaxed through the thighs, tapering evenly to a slim ankle
-                # slim: roomy through the thighs, tapering evenly through the knee to a narrow, fitted hem
-                # slim: slim legs, straight past the knee and calf (no shapes show), tapering to a fitted hem
-                slim=[(0.68, 0.060), (0.56, 0.055), (0.44, 0.048), (0.36, 0.046), (0.26, 0.045), (0.18, 0.040),
-                      (0.10, 0.028)])
-# the seat and hips: half width, front y, back y by height, a rounded box (superellipse, SEAT_N)
+                # slim: cargo trousers, easy through the thigh, straight past the knee and calf (no shapes show),
+                # slimming to a hem above the ankle
+                slim=[(0.62, 0.046), (0.54, 0.048), (0.46, 0.048), (0.40, 0.047), (0.34, 0.047), (0.28, 0.046),
+                      (0.22, 0.043), (0.16, 0.038), (0.10, 0.032)])
+# the seat and hips: half width, front y, back y by height, a rounded box (superellipse, SEAT_N); the slim
+# look's trousers follow his hips (the pullover covers them), so its box is too small to push anything
 SEAT_ROOM = pick(soft=[(0.56, 0.110, -0.078, 0.058), (0.62, 0.115, -0.090, 0.068), (0.68, 0.112, -0.096, 0.064),
                       (0.74, 0.104, -0.100, 0.056)],
-                 slim=[(0.60, 0.089, -0.076, 0.048), (0.66, 0.092, -0.083, 0.050), (0.72, 0.090, -0.086, 0.046),
-                       (0.78, 0.084, -0.087, 0.041)])
-SEAT_BLEND = pick(soft=0.02, slim=0.035)  # how softly the seat runs into the legs (slim: no bulge at the hips)
+                 slim=[(0.58, 0.040, -0.020, 0.000), (0.70, 0.040, -0.020, 0.000)])
+SEAT_BLEND = pick(soft=0.02, slim=0.008)  # how softly the seat runs into the legs (slim: no bulge at the hips)
 SEAT_N = 2.5
 # the top's torso: half width, front y, back y by height; it hangs straight below the chest
 TORSO_ROOM = pick(soft=[(0.66, 0.122, -0.124, 0.074), (0.74, 0.122, -0.124, 0.072), (0.84, 0.122, -0.127, 0.070),
                        (0.92, 0.122, -0.128, 0.072), (0.99, 0.104, -0.112, 0.070)],
                   # slim: loose and boxy, hanging straight from under the arms to the hem over the hips; in front
                   # of the chest, so no anatomy shows
-                  slim=[(0.60, 0.112, -0.128, 0.055), (0.70, 0.110, -0.129, 0.054), (0.80, 0.108, -0.130, 0.054),
-                        (0.88, 0.106, -0.132, 0.053), (0.93, 0.098, -0.128, 0.051), (0.98, 0.080, -0.104, 0.044)])
+                  slim=[(0.58, 0.100, -0.095, 0.052), (0.66, 0.101, -0.097, 0.052), (0.74, 0.102, -0.103, 0.050),
+                        (0.80, 0.104, -0.114, 0.049), (0.86, 0.108, -0.129, 0.050), (0.90, 0.108, -0.131, 0.052),
+                        (0.95, 0.100, -0.114, 0.046)])
 # the slim look's heights above were set on its body at take 4 (these joints' heights); they follow his joints, so
 # they stay right when his proportions change (the soft look's are where they were)
-ROOM_ANCHORS = pick(soft=None, slim={'ankle': 0.050, 'knee': 0.392, 'upper-leg': 0.693, 'shoulder': 0.949,
-                                     'neck': 1.048})
+ROOM_ANCHORS = pick(soft=None, slim={'ankle': 0.042, 'knee': 0.341, 'upper-leg': 0.649, 'shoulder': 0.920,
+                                     'neck': 1.027})
 TORSO_N = pick(soft=2.8, slim=3.0)
 # the sleeves: radius at the armpit, the elbow and the cuff
-SLEEVE_ROOM = pick(soft=(0.042, 0.037, 0.033), slim=(0.038, 0.030, 0.022))  # slim: fuller upper sleeves, slim wrists
+SLEEVE_ROOM = pick(soft=(0.042, 0.037, 0.033), slim=(0.043, 0.035, 0.0255))  # slim: easy sleeves, not stockings
 STEPS = 8
 
 
@@ -139,11 +139,166 @@ def give_room(k):
         # where the top hangs over the trousers: one clean step under the hem, no folded faces
         edge = sm.blur(np.clip(4.0 * top * trousers, 0.0, 1.0), 3)
         V = sm.run(V, 0.8 * np.clip(edge * 2.0, 0.0, 1.0), 15)
+    if TORSO_HULL:
+        V = torso_hull(V, top, k, sm)
+    if HANG:
+        V = hang(V, trousers, k.J, sm)
     k.hi.verts = V
     return V
 
 
-__all__ = ['give_room', 'trouser_room', 'top_room', 'folds']
+# -- the slim look's pullover: cloth spans the chest, never dips between its points ------------------------------
+
+TORSO_HULL = pick(soft=False, slim=True)
+TORSO_BIN = 0.006
+CHEST_PASSES = 40  # smoothing round each slice's hull (about 25 degrees either way)
+
+
+def _ray_to_hull(c, hull, ang):
+    """Distance from c along each angle to a convex polygon around it (counter-clockwise)."""
+    d = np.stack([np.cos(ang), np.sin(ang)], axis=1)
+    a = hull - c
+    b = np.roll(hull, -1, axis=0) - c
+    best = np.full(len(ang), np.inf)
+    for i in range(len(hull)):
+        e = b[i] - a[i]
+        den = d[:, 0] * e[1] - d[:, 1] * e[0]
+        ok = np.abs(den) > 1e-12
+        t = np.where(ok, (a[i][0] * e[1] - a[i][1] * e[0]) / np.where(ok, den, 1.0), np.inf)
+        u = np.where(ok, (a[i][0] * d[:, 1] - a[i][1] * d[:, 0]) / np.where(ok, den, 1.0), -1.0)
+        hit = ok & (t > 0) & (u >= -1e-9) & (u <= 1 + 1e-9)
+        best = np.where(hit, np.minimum(best, t), best)
+    return best
+
+
+def torso_hull(V, top, k, sm):
+    """The pullover's body stretched round each horizontal slice's convex hull (as a loose knit hangs: across the
+    chest, never into the dip between its points or under them), arms left out."""
+    from .shoes import _hull
+    J = k.J
+    names = k.names
+    arm = np.zeros(len(V))
+    for s_ in 'LR':
+        arm += k.hi.weights[:, [names.index(f'{n}_{s_}') for n in ('upper_arm', 'forearm', 'hand')]].sum(axis=1)
+    zlo, zhi = k.waist_z + 0.01, J['shoulder_L'][2] - 0.035
+    on = (top > 0.5) & (arm < 0.2) & (V[:, 2] > zlo) & (V[:, 2] < zhi) & (np.abs(V[:, 0]) < 0.14)
+    out = V.copy()
+    zs = np.arange(zlo, zhi, TORSO_BIN)
+    slices = []
+    for z0 in zs:
+        sl = on & (V[:, 2] >= z0) & (V[:, 2] < z0 + TORSO_BIN)
+        if sl.sum() < 12:
+            slices.append(None)
+            continue
+        P = V[sl][:, :2]
+        hull = _hull(P)
+        c = P.mean(axis=0)
+        rel = P - c
+        ang = np.arctan2(rel[:, 1], rel[:, 0])
+        r = np.linalg.norm(rel, axis=1)
+        # the hull's outline round the slice, smoothed round (no corner where it touches a point of the chest),
+        # then out just far enough to clear everything in front
+        probe = np.linspace(-np.pi, np.pi, 180, endpoint=False)
+        rp = _ray_to_hull(c, hull, probe)
+        rp = np.where(np.isfinite(rp), rp, np.nanmax(np.where(np.isfinite(rp), rp, np.nan)))
+        for _ in range(CHEST_PASSES):
+            rp = 0.25 * np.roll(rp, 1) + 0.5 * rp + 0.25 * np.roll(rp, -1)
+        rs = np.interp(ang, probe, rp, period=2 * np.pi)
+        front = np.clip(np.cos(ang + np.pi / 2) / 0.5, 0.0, 1.0)  # 1 straight ahead (-y), 0 from 60 deg round
+        lack = float(np.max(np.where(front > 0.5, r - rs, -1.0)))
+        slices.append((np.nonzero(sl)[0], c, rel, r, rs, front, max(lack, 0.0)))
+    lacks = np.array([x[6] if x is not None else 0.0 for x in slices])
+    # no ridge between slices: the push eases in and out over about 10 cm (a triangle filter, twice)
+    kern = np.bartlett(17)[1:-1]
+    for _ in range(2):
+        lacks = np.convolve(np.pad(lacks, 7, mode='edge'), kern / kern.sum(), mode='valid')
+    for x, lack in zip(slices, lacks):
+        if x is None:
+            continue
+        idx, c, rel, r, rs, front, _ = x
+        new_r = np.maximum(r, front * (rs + lack + 0.0008) + (1 - front) * r)
+        out[idx, :2] = c + rel / np.maximum(r, 1e-9)[:, None] * new_r[:, None]
+    fade = geom.smoothstep(zhi + 0.01, zhi - 0.02, V[:, 2]) * geom.smoothstep(zlo - 0.005, zlo + 0.01, V[:, 2])
+    V = V + (out - V) * fade[:, None]
+    return sm.run(V, 0.5 * on, 6)
+
+
+# -- the slim look's trousers hang: cloth spans the hollows and never wraps a calf ------------------------------
+
+HANG = pick(soft=False, slim=True)
+HANG_EASE = (0.0030, 0.0045)  # the cloth's distance off the body's hull at the top of the leg and at the hem
+HANG_TAPER = 0.005  # below the knee the cloth comes this much closer to the hull by the hem (never onto the body)
+HANG_SECTORS = 36
+HANG_BIN = 0.008
+
+
+def _upper_hull(t, r):
+    """The upper convex hull of points (t, r), sorted by t: cloth pulled taut along the leg."""
+    out = []
+    for p in sorted(zip(t, r)):
+        while len(out) >= 2 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - \
+                (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) >= 0:
+            out.pop()
+        out.append(p)
+    h = np.array(out)
+    return h[:, 0], h[:, 1]
+
+
+def hang(V, trousers, J, sm):
+    """Each trouser leg hung as cloth does: around each leg's line, every direction's profile down the leg is
+    the body's own profile pulled taut (its upper hull: straight over the calf, the knee and the back of the
+    thigh, never into a hollow), plus a little ease; the seat and hips above stay as they were."""
+    V = V.copy()
+    for s, sx in (('L', 1.0), ('R', -1.0)):
+        Hp, Aj = J[f'upper-leg_{s}'], J[f'ankle_{s}']
+        top = Hp + np.array([0.0, 0.0, 0.05])
+        ax = geom.unit(Aj - top)
+        u, v = geom.frame(ax, np.array([0.0, -1.0, 0.0]))
+        on = (trousers > 0.5) & (V[:, 0] * sx > 0.0) & (V[:, 2] < Hp[2] - 0.02)
+        rel = V - top
+        t = rel @ ax
+        acr = rel - np.outer(t, ax)
+        r = np.linalg.norm(acr, axis=1)
+        th = np.arctan2(acr @ v, acr @ u)
+        n = HANG_SECTORS
+        sector = np.floor((th + np.pi) / (2 * np.pi) * n).astype(int) % n
+        t_lo, t_hi = t[on].min(), t[on].max()
+        grid = np.arange(t_lo, t_hi + HANG_BIN, HANG_BIN)
+        hull = np.zeros((n, len(grid)))
+        for i in range(n):
+            # each sector's points with its neighbours' (the hull is a little wider than one sector)
+            near = on & ((sector == i) | (sector == (i + 1) % n) | (sector == (i - 1) % n))
+            b = np.floor((t[near] - t_lo) / HANG_BIN).astype(int)
+            rmax = np.full(len(grid), -1.0)
+            np.maximum.at(rmax, b, r[near])
+            keep = rmax > 0
+            ht, hr = _upper_hull(grid[keep] + 0.5 * HANG_BIN, rmax[keep])
+            hull[i] = np.interp(grid, ht, hr)
+        f = (th + np.pi) / (2 * np.pi) * n - 0.5
+        i0 = np.floor(f).astype(int) % n
+        i1 = (i0 + 1) % n
+        w = f - np.floor(f)
+        g = np.clip((t - t_lo) / HANG_BIN, 0, len(grid) - 1)
+        j0 = np.floor(g).astype(int)
+        j1 = np.minimum(j0 + 1, len(grid) - 1)
+        wg = g - j0
+        h0 = hull[i0, j0] * (1 - wg) + hull[i0, j1] * wg
+        h1 = hull[i1, j0] * (1 - wg) + hull[i1, j1] * wg
+        down = np.clip((t - t_lo) / max(t_hi - t_lo, 1e-6), 0.0, 1.0)
+        want = (1 - w) * h0 + w * h1 + HANG_EASE[0] + (HANG_EASE[1] - HANG_EASE[0]) * down
+        below_knee = np.clip((V[:, 2] - J[f'knee_{s}'][2]) / (C.TROUSER_HEM_Z - J[f'knee_{s}'][2]), 0.0, 1.0)
+        want = np.maximum(want - HANG_TAPER * below_knee, r + 0.0015)
+        # it takes over below the seat, and never pushes a leg past his middle
+        blend = on * geom.smoothstep(Hp[2] - 0.02, Hp[2] - 0.09, V[:, 2])
+        new_r = r + blend * np.clip(want - r, 0.0, None)
+        P = top + np.outer(t, ax) + acr / np.maximum(r, 1e-9)[:, None] * new_r[:, None]
+        P[:, 0] = np.where(on, sx * np.maximum(P[:, 0] * sx, 0.004), P[:, 0])
+        V = np.where(on[:, None], P, V)
+    leg = (trousers > 0.5) & (V[:, 2] < max(J['upper-leg_L'][2], J['upper-leg_R'][2]) - 0.02)
+    return sm.run(V, 0.6 * leg, 6)
+
+
+__all__ = ['give_room', 'trouser_room', 'top_room', 'folds', 'hang']
 
 
 # -- soft folds: where clothes bunch, sculpted as gentle waves on a finer mesh (the bake's high mesh) -------------
@@ -304,3 +459,71 @@ def wrinkles(V, faces, masks, J, waist_z, hem_z, seed=FOLD_SEED):
             disp += side * _stroke(t, th, th_ - 0.07 - 0.03 * k_, -sx * (np.pi / 2 - 0.6 - 0.2 * k_), 0.05,
                                    np.arctan2(sx * 0.5, -0.85), rng.uniform(0.07, 0.09), 0.005, 0.0017)
     return V + n * (FOLD_GAIN * disp)[:, None]
+
+
+# -- the slim look's seams: what makes cloth read as a sewn garment ------------------------------------------------
+
+SEAMS = pick(soft=False, slim=True)
+SEAM = (0.0012, 0.00055)  # a seam's half width and depth
+STITCH = (0.0008, 0.00030)  # a hem's stitch line
+
+
+def _seam(dist, width, depth):
+    """A sewn seam across distance `dist` from its line: a groove with the cloth puffed a little either side."""
+    x = np.abs(dist)
+    return -depth * np.exp(-(x / width) ** 2) + 0.35 * depth * np.exp(-((x - 2.2 * width) / width) ** 2)
+
+
+def seams(V, faces, masks, J, waist_z, hem_z):
+    """V with seams: the pullover's shoulder, side, armhole and underarm seams and its hem and cuff stitching; the
+    trousers' outer and inner seams. Grooves along the normals, only on their garment."""
+    n = geom.vertex_normals(V, faces)
+    top, trousers = masks['top'], masks['trousers']
+    disp = np.zeros(len(V))
+    w, d = SEAM
+    fwd = np.array([0.0, -1.0, 0.0])
+    arms = np.zeros(len(V), bool)
+    for s, sx in (('L', 1.0), ('R', -1.0)):
+        S, E, H = J[f'shoulder_{s}'], J[f'elbow_{s}'], J[f'hand_{s}']
+        arm = (_near_line(V, S, E, 0.06) | _near_line(V, E, H, 0.06)) & ((V[:, 0] * sx) > 0.05)
+        arms |= arm
+        # the armhole: round the arm where the sleeve meets the body
+        au = geom.unit(E - S)
+        t = (V - S) @ au
+        disp += top * arm * _seam(t - 0.012, w, d) * ((V[:, 2] > S[2] - 0.08))
+        # underarm: along the underside of the sleeve, armpit to cuff
+        for a_, b_ in ((S, E), (E, H)):
+            ax = geom.unit(b_ - a_)
+            down = geom.unit(np.array([0.0, 0.0, -1.0]) - ax * ax[2])
+            tt, th, rr = _around(V, a_, ax, down)
+            disp += top * arm * _seam(th * np.maximum(rr, 0.01), w, d) * (tt > 0.0) * \
+                (tt < np.linalg.norm(b_ - a_))
+        # the sleeve's hem stitching, a little above its end
+        tf = (V - E) @ geom.unit(H - E)
+        disp += top * arm * _seam(tf - (np.linalg.norm(H - E) - 0.008), STITCH[0], STITCH[1])
+        # the shoulder seam: from the neck to the shoulder's point, along the top of the shoulder
+        a_ = np.array([sx * 0.045, J['neck'][1] + 0.005, J['neck'][2] - 0.035])
+        b_ = S + np.array([0.0, 0.0, 0.035])
+        ab = b_ - a_
+        h = np.clip(((V - a_) @ ab) / np.dot(ab, ab), 0.0, 1.0)
+        off = V - (a_ + h[:, None] * ab)
+        side_dist = off @ geom.unit(np.cross(ab, np.array([0.0, 0.0, 1.0])))
+        near = (np.linalg.norm(off, axis=1) < 0.03) & (h > 0.0) & (h < 1.0)
+        disp += top * near * _seam(side_dist, w, d)
+    torso = top * (~arms)
+    t, th, rr = _around(V, np.array([0.0, -0.035, 0.0]), np.array([0.0, 0.0, 1.0]), fwd)
+    for side in (np.pi / 2, -np.pi / 2):  # the side seams, armpit to hem
+        dth = (th - side + np.pi) % (2 * np.pi) - np.pi
+        disp += torso * _seam(dth * rr, w, d) * (V[:, 2] < J['shoulder_L'][2] - 0.06)
+    disp += torso * _seam(V[:, 2] - (waist_z + 0.014), STITCH[0], STITCH[1])  # the hem's stitching
+    for s, sx in (('L', 1.0), ('R', -1.0)):
+        side = trousers * ((V[:, 0] * sx) > 0.0)
+        Hp, Aj = J[f'upper-leg_{s}'], J[f'ankle_{s}']
+        ax = geom.unit(Hp - Aj)
+        out = geom.unit(np.array([sx, 0.0, 0.0]) - ax * (sx * ax[0]))
+        tt, th, rr = _around(V, Aj, ax, out)
+        disp += side * _seam(th * rr, w, d)  # the outer seam
+        dth = (th - np.pi + np.pi) % (2 * np.pi) - np.pi
+        disp += side * _seam(dth * rr, w, d) * (V[:, 2] < Hp[2] - 0.06)  # the inner seam
+        disp += side * _seam(V[:, 2] - (hem_z + 0.010), STITCH[0], STITCH[1])  # the hem's stitching
+    return V + n * disp[:, None]

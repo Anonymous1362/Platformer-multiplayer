@@ -61,7 +61,7 @@ TOP, SIDE = style(locks=(0.0102, 0.0036), planes=(0.0092, 0.0028), kid=(0.0135, 
 EDGE_THICK = style(locks={'fringe': 0.0026, 'side': 0.0008}, planes={'fringe': 0.0024, 'side': 0.0011},
                    kid={'fringe': 0.0030, 'side': 0.0022})  # ...and at its edge (kid: a soft cut, not clipped)
 BAND = style(locks=0.028, planes=0.030, kid=0.016)  # the thickness grows from the edge's to the full over this height
-FRINGE = style(locks=(9, 54.0), planes=(7, 52.0), kid=(8, 52.0))  # the fringe's locks: how many, across +-degrees
+FRINGE = style(locks=(9, 54.0), planes=(7, 52.0), kid=(8, 46.0))  # the fringe's locks: how many, across +-degrees
 FRINGE_LEN = style(locks=(0.0185, 0.0065), planes=(0.0170, 0.0050), kid=(0.0240, 0.0050))  # below the hairline
 FRINGE_W = style(locks=(0.0150, 0.0020), planes=(0.0150, 0.0015), kid=(0.0185, 0.0025))  # half width (they overlap)
 FRINGE_T = style(locks=0.0032, planes=0.0026, kid=0.0038)  # their half thickness
@@ -69,6 +69,8 @@ FRINGE_ROOT = 0.034  # they start this far above the hairline, inside the mass
 FRINGE_SOFT = style(locks=0.0022, planes=0.0010, kid=0.0026)  # how softly they join the mass and each other
 # brush-shaped locks, gently bent, or clean triangular tufts angled a little, alternately
 FRINGE_TIP = style(locks='brush', planes='tuft', kid='round')  # kid: soft rounded ends, no points
+# the fringe's end locks thinner, as the hair over the temples is (kid: no knot where the fringe meets the sides)
+FRINGE_SIDE_THIN = style(locks=0.0, planes=0.0, kid=0.45)
 ROOT_SINK = style(locks=1.15, planes=1.5, kid=1.2)  # how far (in half thicknesses) a lock's root lies under the mass
 GROOVE = style(locks=(0.0029, 0.0012), planes=(0.0080, 0.0045), kid=(0.0045, 0.0020))  # radius: middle, ends
 GROOVE_SOFT = style(locks=0.0019, planes=0.0030, kid=0.0028)  # how softly a groove's edges round over
@@ -243,7 +245,9 @@ class Hair:
                 hw = w * np.clip((1.0 - t) / 0.45, 0.0, 1.0) ** 0.75 + 0.0006
             else:  # a clean triangle: narrowing straight to its point
                 hw = w * np.clip((1.0 - t) / 0.62, 0.0, 1.0) + 0.0003
-            ht = FRINGE_T * (1.0 - t ** 1.8) ** 0.5 + 0.0005
+            side = (abs(math.degrees(phi)) / FRINGE[1]) ** 2  # 0 in the middle, 1 at the fringe's ends
+            hw = hw * (1.0 - 0.2 * FRINGE_SIDE_THIN * side / 0.45)
+            ht = FRINGE_T * (1.0 - FRINGE_SIDE_THIN * side) * (1.0 - t ** 1.8) ** 0.5 + 0.0005
             lift = self.thickness(pts)
             fall = geom.smoothstep(0.45, 0.92, t)  # out of the mass at the hairline, down onto the forehead
             height = (1.0 - fall) * np.maximum(lift - ht * ROOT_SINK, ht) + fall * (ht + 0.0008)
