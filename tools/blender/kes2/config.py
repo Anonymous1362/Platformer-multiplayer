@@ -89,7 +89,8 @@ for _s in 'lr':
         f'hands/{_s}-hand-scale-decr': 0.5,
         f'hands/{_s}-hand-fingers-diameter-decr': 0.35,
     }))
-SHAPE.update(pick(soft={}, slim={'hands/measure-wrist-circ-decr': 0.4, 'legs/measure-thigh-circ-decr': 0.3}))
+SHAPE.update(pick(soft={}, slim={'hands/measure-wrist-circ-decr': 0.4, 'legs/measure-thigh-circ-decr': 0.3,
+                              'feet/l-foot-scale-decr': 0.55, 'feet/r-foot-scale-decr': 0.55}))  # slim: smaller feet
 
 CROWN_M = 1.300  # the top of his skull; the hair takes him to 1.32 m (the 104 u collider at 79 u a metre)
 HEIGHT_M = 1.32

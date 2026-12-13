@@ -33,7 +33,7 @@ COL = {'skin': lin(S['skin']), 'top': lin(tw['top']), 'trousers': lin(tw['trouse
        'cuff': lin(tw['top'], 0.86), 'hem': lin(tw['top'], 0.86), 'turnup': lin(tw['trousers']),
        'metal': lin(S['metal']), 'receiver': lin(S['receiver']), 'antenna': lin(S['antenna']), 'orrin': lin(S['orrin'])}
 # matte studio values (the owner, 2026-12-13): 0.80-0.90 on hair, skin and cloth, 0.35 on the steel
-ROUGH = {'skin': 0.82, 'top': 0.88, 'trousers': 0.88, 'sock': 0.90, 'shoe': 0.65, 'sole': 0.88, 'hair': 0.88,
+ROUGH = {'skin': 0.82, 'top': 0.88, 'trousers': 0.88, 'sock': 0.90, 'shoe': 0.75, 'sole': 0.88, 'hair': 0.88,
          'collar': 0.88, 'cuff': 0.88, 'hem': 0.88, 'turnup': 0.88, 'metal': 0.35, 'receiver': 0.6, 'antenna': 0.6,
          'orrin': 0.5}
 mats = {}

@@ -24,12 +24,21 @@ from .looks import pick
 # phi (deg), the hairline's height above the eyes' level (m): the forehead (under the fringe), the temples' corners a
 # little higher, sideburns in front of where the ears would be, the hair over that place (no ears), a short nape.
 # The slim look's sideburns come to a sharper point.
-HAIRLINE = pick(soft=(
+# Two hair styles: 'locks' (take 3: a fringe of soft locks, grooves from the crown) and 'planes' (take 4: matte
+# broad planes, angled triangular tufts). The owner preferred the locks (2026-12-13), so both looks wear them.
+HAIR_STYLE = pick(soft='locks', slim='locks')
+
+
+def style(**values):
+    return values[HAIR_STYLE]
+
+
+HAIRLINE = style(locks=(
     (-180, -0.060), (-160, -0.058), (-140, -0.051), (-120, -0.044), (-105, -0.042), (-95, -0.043),
     (-86, -0.039), (-79, -0.024), (-72, 0.004), (-62, 0.034), (-50, 0.046), (-38, 0.043), (-22, 0.040),
     (0, 0.039), (22, 0.040), (38, 0.043), (50, 0.046), (62, 0.034), (72, 0.004), (79, -0.024), (86, -0.039),
     (95, -0.043), (105, -0.042), (120, -0.044), (140, -0.051), (160, -0.058),
-), slim=(
+), planes=(
     (-180, -0.068), (-160, -0.066), (-140, -0.058), (-120, -0.048), (-105, -0.042), (-95, -0.038),
     (-88, -0.036), (-84, -0.050), (-80, -0.030), (-75, -0.004), (-64, 0.032), (-50, 0.046), (-38, 0.043),
     (-22, 0.040), (0, 0.039), (22, 0.040), (38, 0.043), (50, 0.046), (64, 0.032), (75, -0.004), (80, -0.030),

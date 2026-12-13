@@ -349,15 +349,16 @@ NECKLINE = pick(soft=(-0.057, -0.027), slim=(-0.048, -0.032))
 # top's neck tucked inside it, assemble.cut_head), the ring flush at its base
 COLLAR_FIT = pick(soft='body', slim='neck')
 COLLAR_BACK_ROOM = pick(soft=0.0, slim=0.005)  # the slim collar's back sits this much further out, on the top's neck
-RING_AT = pick(soft=('rim', 0.013), slim=('base', 0.007))
+RING_AT = pick(soft=('rim', 0.013), slim=('mid', 0.45))  # slim: a thin band about halfway up
+RING_PROFILE = pick(soft=(0.0090, 0.0042), slim=(0.0055, 0.0024))  # the steel ring: height, thickness (slim: thin)
 TURNUPS = pick(soft=True, slim=False)  # slim: a clean, slim hem above the ankle instead of turned-up cuffs
 TURNUP2 = (0.022, 0.0034)  # the turn-ups: width, thickness
-LEG_HEM = (0.007, 0.0009)  # the slim look's trouser hem: a thin fabric hem, width and thickness
+LEG_HEM = None  # the slim look's trouser hem band (width, thickness), or None: the trousers just end
 HEM_MEASURE_UP = pick(soft=0.0, slim=0.010)
 HEM_FIT = pick(soft='section', slim='room')  # where the top's hem band takes its outline
 HEM2 = pick(soft=(0.016, 0.0028), slim=(0.020, 0.0020))  # the top's hem band: width, thickness
 HEM_UP = pick(soft=0.004, slim=0.0)  # its middle above the top's edge (slim: on it, covering where the top ends)
-CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.009, 0.0010))  # the cuff band: width, thickness (slim: a thin hem)
+CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.007, 0.0005))  # the cuff band: width, thickness (slim: a thin hem)
 
 
 def collar_frame_on(neck):
@@ -457,7 +458,7 @@ def collar_spec(k, neck, n):
                   for a, tt, br, b in zip(angles, t_top, body_r, back)])
     r = np.convolve(np.concatenate([r[-3:], r, r[:3]]), np.ones(7) / 7, mode='valid')
     where, gap = RING_AT
-    t_ring = t_top - gap if where == 'rim' else tb + gap
+    t_ring = {'rim': t_top - gap, 'base': tb + gap, 'mid': tb + gap * (t_top - tb)}[where]
     return {'angles': angles, 'r': r, 'tb': tb, 't_ring': t_ring, 't_top': t_top,
             'frame': (base, axis, u, v)}
 
@@ -517,7 +518,7 @@ def build_on_body(k, neck):
         ang = -math.pi + 2 * math.pi * np.arange(n_around) / n_around
         rad = np.interp(ang, pang[order], prad[order], period=2 * math.pi) + 0.0008
         rsec = geom.Section(rc, rn, ru, rv_, ang, rad)
-        out = geom.band(rsec, geom.rounded_profile(0.0090, 0.0042, steps, inset=0.0010))
+        out = geom.band(rsec, geom.rounded_profile(RING_PROFILE[0], RING_PROFILE[1], steps, inset=0.0010))
         if key == 'lo':
             rv, rf, ruv = out
         else:
@@ -572,8 +573,8 @@ def build_on_body(k, neck):
     hem = Part('hem', v, f, 'hem', uv=uv, hi=(hv, hf))
     hem.band = (hem_sec.centre, hem_sec.axis)
     parts.append(hem)
-    # the trousers' turn-ups, round each leg's end above the socks
-    for s in 'LR':
+    # the trousers' turn-ups, round each leg's end above the socks (the slim look: none, the trousers just end)
+    for s in ('LR' if TURNUPS or LEG_HEM else ''):
         side = body & ((hi[:, 0] > 0.0) if s == 'L' else (hi[:, 0] < 0.0))
         legs = side & (k.hi.masks['trousers'] > 0.5)
         A, K = k.J[f'ankle_{s}'], k.J[f'knee_{s}']

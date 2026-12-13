@@ -14,15 +14,15 @@ from .boots import smax, smin
 from .looks import pick
 
 # the opening's height at the heel and along the sides (the slim look's soles are 8 mm thinner)
-COLLAR_BACK, COLLAR_SIDE = pick(soft=(0.058, 0.044), slim=(0.050, 0.036))
+COLLAR_BACK, COLLAR_SIDE = pick(soft=(0.058, 0.044), slim=(0.046, 0.033))
 THROAT = 0.040  # the opening ends this far in front of the ankle joint: the forefoot is covered
-UPPER = pick(soft=0.0030, slim=0.0020)  # the upper over the sock
+UPPER = pick(soft=0.0030, slim=0.0015)  # the upper over the sock
 SOFT = pick(soft=2, slim=1)  # box-blur passes over the distance field (radius 2 cells each): the toe box and the soft edges
 STEP = 0.0015  # the shell's grid
-SOLE_OUT = pick(soft=0.0010, slim=0.0006)  # the sole's edge beyond the upper
+SOLE_OUT = pick(soft=0.0010, slim=0.0003)  # the sole's edge beyond the upper
 EDGE = 0.0016  # the rounding of the opening's edge
 TOE_N = pick(soft=2.4, slim=2.1)  # the toe box: a rounded box (half a superellipsoid) over the toes, this square
-TOE_ROOM = pick(soft=0.002, slim=0.0012)  # ...this much larger than the toes
+TOE_ROOM = pick(soft=0.002, slim=0.0004)  # ...this much larger than the toes
 
 
 def mask(V, J):

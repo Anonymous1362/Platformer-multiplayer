@@ -22,12 +22,14 @@ from .boots import smin
 LEG_ROOM = pick(soft=[(0.62, 0.070), (0.52, 0.061), (0.42, 0.053), (0.34, 0.050), (0.22, 0.046), (0.10, 0.043)],
                 # slim: roomy and relaxed through the thighs, tapering evenly to a slim ankle
                 # slim: roomy through the thighs, tapering evenly through the knee to a narrow, fitted hem
-                slim=[(0.68, 0.070), (0.56, 0.063), (0.44, 0.053), (0.34, 0.046), (0.22, 0.038), (0.10, 0.030)])
+                # slim: slim legs, straight past the knee and calf (no shapes show), tapering to a fitted hem
+                slim=[(0.68, 0.060), (0.56, 0.055), (0.44, 0.048), (0.36, 0.046), (0.26, 0.045), (0.18, 0.040),
+                      (0.10, 0.028)])
 # the seat and hips: half width, front y, back y by height, a rounded box (superellipse, SEAT_N)
 SEAT_ROOM = pick(soft=[(0.56, 0.110, -0.078, 0.058), (0.62, 0.115, -0.090, 0.068), (0.68, 0.112, -0.096, 0.064),
                       (0.74, 0.104, -0.100, 0.056)],
-                 slim=[(0.60, 0.094, -0.078, 0.050), (0.66, 0.097, -0.086, 0.052), (0.72, 0.094, -0.088, 0.048),
-                       (0.78, 0.086, -0.088, 0.042)])
+                 slim=[(0.60, 0.089, -0.076, 0.048), (0.66, 0.092, -0.083, 0.050), (0.72, 0.090, -0.086, 0.046),
+                       (0.78, 0.084, -0.087, 0.041)])
 SEAT_BLEND = pick(soft=0.02, slim=0.035)  # how softly the seat runs into the legs (slim: no bulge at the hips)
 SEAT_N = 2.5
 # the top's torso: half width, front y, back y by height; it hangs straight below the chest
@@ -219,3 +221,86 @@ def folds(V, faces, masks, J, waist_z, hem_z):
             A, lam = FOLDS['ankle']
             disp += A * env * _wave(uu, lam)
     return V + n * disp[:, None]
+
+
+# -- the slim look's wrinkles: sculpted fold strokes where cloth bunches and drags --------------------------------
+
+FOLD_STYLE = pick(soft='waves', slim='strokes')
+FOLD_SEED = 11
+FOLD_GAIN = 1.8  # the strokes' heights below, scaled: folds that read at game distance
+
+
+def _stroke(t, th, t0, th0, r_ref, alpha, length, width, height):
+    """One fold: a ridge along a direction (alpha, in the plane of length along the axis and arc around it) through
+    (t0, th0), tapered at both ends, with a soft valley beside it."""
+    du = t - t0
+    dv = ((th - th0 + np.pi) % (2 * np.pi) - np.pi) * r_ref
+    along = du * np.cos(alpha) + dv * np.sin(alpha)
+    across = -du * np.sin(alpha) + dv * np.cos(alpha)
+    taper = np.clip(1.0 - (2.0 * along / length) ** 2, 0.0, 1.0) ** 1.5
+    ridge = np.exp(-(across / width) ** 2) - 0.35 * np.exp(-((across - 1.8 * width) / width) ** 2)
+    return height * taper * ridge
+
+
+def _near_line(V, a, b, r):
+    ab = b - a
+    h = np.clip(((V - a) @ ab) / np.dot(ab, ab), 0.0, 1.0)
+    return np.linalg.norm(V - (a + h[:, None] * ab), axis=1) < r
+
+
+def wrinkles(V, faces, masks, J, waist_z, hem_z, seed=FOLD_SEED):
+    """V with sculpted folds: radiating inside the elbows, bunching above the cuffs and the trouser hems, dragging
+    from the armpits and the crotch, a few above the pullover's hem and behind the knees. Out along the normals,
+    only on the clothes; each fold a little different."""
+    rng = np.random.default_rng(seed)
+    n = geom.vertex_normals(V, faces)
+    top, trousers = masks['top'], masks['trousers']
+    disp = np.zeros(len(V))
+    fwd = np.array([0.0, -1.0, 0.0])
+    arms = np.zeros(len(V), bool)
+    for s, sx in (('L', 1.0), ('R', -1.0)):
+        S, E, H = J[f'shoulder_{s}'], J[f'elbow_{s}'], J[f'hand_{s}']
+        arm = (_near_line(V, S, E, 0.06) | _near_line(V, E, H, 0.06)) & ((V[:, 0] * sx) > 0.06)
+        arms |= arm
+        on = top * arm
+        Lf = float(np.linalg.norm(H - E))
+        t, th, _r = _around(V, E, geom.unit(H - E), fwd)
+        for i in range(3):  # inside the elbow, radiating
+            disp += on * _stroke(t, th, (i - 1) * 0.011, -sx * 0.35 + rng.uniform(-0.15, 0.15), 0.03,
+                                 (0.65 + rng.uniform(-0.15, 0.2)) * (1 if i % 2 else -1), rng.uniform(0.045, 0.06),
+                                 0.0035, 0.0020)
+        for f in (0.70, 0.80, 0.89):  # bunching above the cuff
+            disp += on * _stroke(t, th, f * Lf, rng.uniform(-np.pi, np.pi), 0.03, rng.uniform(1.15, 1.45),
+                                 rng.uniform(0.05, 0.07), 0.004, 0.0021)
+        Lu = float(np.linalg.norm(E - S))
+        t, th, _r = _around(V, S, geom.unit(E - S), fwd)
+        disp += on * _stroke(t, th, 0.45 * Lu, -sx * 1.4, 0.035, 0.3, 0.07, 0.004, 0.0015)  # under the arm
+    body_top = top * (~arms)
+    t, th, _r = _around(V, np.array([0.0, -0.03, 0.0]), np.array([0.0, 0.0, 1.0]), fwd)
+    zs = J['shoulder_L'][2]
+    for sx in (1.0, -1.0):
+        for k_ in range(2):  # dragging from the armpit, in front
+            disp += body_top * _stroke(t, th, zs - 0.10 - 0.025 * k_, sx * (0.85 - 0.12 * k_), 0.10,
+                                       np.arctan2(-sx * 0.6, -0.8), rng.uniform(0.08, 0.10), 0.005, 0.0018)
+        disp += body_top * _stroke(t, th, zs - 0.10, sx * (np.pi - 0.85), 0.10, np.arctan2(sx * 0.6, -0.8),
+                                   0.09, 0.005, 0.0016)  # ...and behind
+    for th0 in (1.25, -1.35, 2.35, -2.4):  # above the pullover's hem
+        disp += body_top * _stroke(t, th, waist_z + rng.uniform(0.02, 0.05), th0 + rng.uniform(-0.2, 0.2), 0.10,
+                                   np.pi / 2 + rng.uniform(-0.2, 0.2), rng.uniform(0.07, 0.09), 0.005, 0.0016)
+    for s, sx in (('L', 1.0), ('R', -1.0)):
+        side = trousers * ((V[:, 0] * sx) > 0.0)
+        Hp, K, Aj = J[f'upper-leg_{s}'], J[f'knee_{s}'], J[f'ankle_{s}']
+        t, th, _r = _around(V, Aj, geom.unit(Hp - Aj), fwd)
+        tk = float((K - Aj) @ geom.unit(Hp - Aj))
+        th_ = float((Hp - Aj) @ geom.unit(Hp - Aj))
+        th_hem = hem_z - Aj[2]
+        for i in range(3):  # behind the knee
+            disp += side * _stroke(t, th, tk - 0.004 + 0.012 * i, np.pi + rng.uniform(-0.3, 0.3), 0.045,
+                                   np.pi / 2 + rng.uniform(-0.15, 0.15), 0.05, 0.004, 0.0018)
+        for dt in (0.016, 0.032, 0.050):  # bunching above the hem
+            disp += side * _stroke(t, th, th_hem + dt, rng.uniform(-np.pi, np.pi), 0.035,
+                                   np.pi / 2 + rng.uniform(-0.3, 0.3), rng.uniform(0.055, 0.07), 0.0045, 0.0021)
+        for k_ in range(2):  # dragging from the crotch down the inner thigh
+            disp += side * _stroke(t, th, th_ - 0.07 - 0.03 * k_, -sx * (np.pi / 2 - 0.6 - 0.2 * k_), 0.05,
+                                   np.arctan2(sx * 0.5, -0.85), rng.uniform(0.07, 0.09), 0.005, 0.0017)
+    return V + n * (FOLD_GAIN * disp)[:, None]

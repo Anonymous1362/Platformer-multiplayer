@@ -154,8 +154,12 @@ def build_v3(seed=7):
     k = B.Body()
     hv, hf = HD.dense()
     bv, bf, bm = cut_head(k, k.hi.verts, k.hi.faces, k.hi.masks, HD.neck())
-    bv, bf, bm = subdivide(bv, bf, bm)
-    bv = tailor.folds(bv, bf, bm, k.J, k.waist_z, B.C.TROUSER_HEM_Z)
+    for _ in range(2 if tailor.FOLD_STYLE == 'strokes' else 1):  # sculpted folds want the finer mesh
+        bv, bf, bm = subdivide(bv, bf, bm)
+    if tailor.FOLD_STYLE == 'strokes':
+        bv = tailor.wrinkles(bv, bf, bm, k.J, k.waist_z, B.C.TROUSER_HEM_Z)
+    else:
+        bv = tailor.folds(bv, bf, bm, k.J, k.waist_z, B.C.TROUSER_HEM_Z)
     shells, parts = {}, []
     for s in 'LR':
         sv, sf = SH.shell(k, s, B.SOLE_TOP)

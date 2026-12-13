@@ -23,7 +23,7 @@ ARM = ('shoulder', 'upper_arm', 'forearm', 'forearm_twist', 'hand', 'thumb_01', 
 HAND = ('hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 LEG = ('thigh', 'thigh_twist', 'shin', 'foot', 'toe')
 
-SOLE_TOP = pick(soft=0.016, slim=0.008)  # the sole's height; the shoe's flat bottom sits on it
+SOLE_TOP = pick(soft=0.016, slim=0.006)  # the sole's height; the shoe's flat bottom sits on it
 CUFF_PAST_WRIST = 0.006  # the sleeve ends just past the wrist joint
 COLLAR_BACK = pick(soft=0.62, slim=0.22)  # the collar's top at the back, from the neck joint toward the head
 COLLAR_UNDER_CHIN = pick(soft=0.016, slim=0.024)  # ...and at the front, this far below the chin
@@ -31,13 +31,14 @@ BEND_DEG = pick(soft=12.0, slim=16.0)  # the elbows' rest bend once the forearms
 # the slim look's posture (the owner, 2026-12-13): a slight, relaxed forward slouch of the upper body (degrees, about
 # the middle of the back), shoulders sloping softly down (about the collarbones' inner ends) and the arms lowered
 # into a softer A-pose, about 34 degrees from the body
-SLOUCH_DEG = pick(soft=0.0, slim=5.0)
+SLOUCH_DEG = pick(soft=0.0, slim=8.0)
 SHOULDER_DROP_DEG = pick(soft=0.0, slim=7.0)
+SHOULDER_ROUND_DEG = pick(soft=0.0, slim=7.0)  # slim: the shoulders rounded a little forward, relaxed
 ARM_DROP_DEG = pick(soft=0.0, slim=-9.5)  # slim: (negative) raised to about 45 degrees
 UPPER = ('spine_03', 'neck', 'head')
 # the slim look's legs: MakeHuman stands with its knees bent about 14 degrees (the trousers dented there); the thigh
 # is brought to LEAN degrees forward and the shin to SHIN_LEAN back, the foot kept flat (None: as MakeHuman has them)
-LEG_STRAIGHT = pick(soft=None, slim=(2.0, -1.0))
+LEG_STRAIGHT = pick(soft=None, slim=(3.5, -2.0))  # slim: soft knees, a few degrees bent, not locked
 STANCE_X = pick(soft=0.098, slim=0.084)  # the ankles' distance from the middle once the legs are brought in
 FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 # A relaxed hand: each finger's three joints curl a little (degrees, index to little finger, more toward the little
@@ -258,6 +259,10 @@ class Body:
         for s, sx in (('L', 1.0), ('R', -1.0)):
             arm_keys = [key for key in self.J if key.endswith(f'_{s}') and
                         key.startswith(('shoulder', 'elbow', 'hand', 'finger'))]
+            if SHOULDER_ROUND_DEG:
+                w = W[:, side_bones(ARM, s)].sum(axis=1)
+                R = _rotation(np.array([0.0, 0.0, 1.0]), -sx * math.radians(SHOULDER_ROUND_DEG))
+                V = self._turn(V, w, self.J[f'clavicle_{s}'], R, arm_keys)
             if SHOULDER_DROP_DEG:
                 w = W[:, side_bones(ARM, s)].sum(axis=1)
                 R = _rotation(np.array([0.0, 1.0, 0.0]), sx * math.radians(SHOULDER_DROP_DEG))
