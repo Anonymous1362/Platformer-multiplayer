@@ -96,12 +96,17 @@ for _s in 'lr':
         f'arms/{_s}-upperarm-scale-depth-decr': 0.35,
         f'arms/{_s}-upperarm-fat-decr': 0.5,
         f'arms/{_s}-upperarm-shoulder-muscle-decr': 0.7,
-        f'arms/{_s}-lowerarm-scale-horiz-decr': 0.3,
-        f'arms/{_s}-lowerarm-scale-depth-decr': 0.25,
+        # a boy's forearms and wrists with some flesh on them (the owner, 2026-12-13), not sticks: a real ten-year-old's
+        # wrist is about 14 cm round, his forearm about 17 cm
+        f'arms/{_s}-lowerarm-scale-horiz-decr': 0.0,
+        f'arms/{_s}-lowerarm-scale-depth-decr': 0.0,
+        f'arms/{_s}-lowerarm-scale-horiz-incr': 0.2,
+        f'arms/{_s}-lowerarm-scale-depth-incr': 0.2,
+        f'arms/{_s}-lowerarm-fat-incr': 0.3,
         f'hands/{_s}-hand-scale-decr': 0.5,
         f'hands/{_s}-hand-fingers-diameter-decr': 0.35,
     }))
-SHAPE.update(pick(soft={}, slim={'hands/measure-wrist-circ-decr': 0.4, 'legs/measure-thigh-circ-decr': 0.3,
+SHAPE.update(pick(soft={}, slim={'hands/measure-wrist-circ-incr': 0.35, 'legs/measure-thigh-circ-decr': 0.3,
                               'legs/measure-calf-circ-decr': 0.4,
                               'feet/l-foot-scale-decr': 0.55, 'feet/r-foot-scale-decr': 0.55}))  # slim: smaller feet
 

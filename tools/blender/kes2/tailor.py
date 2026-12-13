@@ -36,9 +36,9 @@ TORSO_ROOM = pick(soft=[(0.66, 0.122, -0.124, 0.074), (0.74, 0.122, -0.124, 0.07
                        (0.92, 0.122, -0.128, 0.072), (0.99, 0.104, -0.112, 0.070)],
                   # slim: loose and boxy, hanging straight from under the arms to the hem over the hips; in front
                   # of the chest, so no anatomy shows
-                  slim=[(0.58, 0.100, -0.095, 0.052), (0.66, 0.101, -0.097, 0.052), (0.74, 0.102, -0.103, 0.050),
-                        (0.80, 0.104, -0.114, 0.049), (0.86, 0.108, -0.129, 0.050), (0.90, 0.108, -0.131, 0.052),
-                        (0.95, 0.100, -0.114, 0.046)])
+                  slim=[(0.58, 0.092, -0.095, 0.052), (0.66, 0.093, -0.097, 0.052), (0.74, 0.094, -0.103, 0.050),
+                        (0.80, 0.096, -0.114, 0.049), (0.86, 0.099, -0.127, 0.050), (0.90, 0.099, -0.128, 0.052),
+                        (0.95, 0.094, -0.114, 0.046)])
 # the slim look's heights above were set on its body at take 4 (these joints' heights); they follow his joints, so
 # they stay right when his proportions change (the soft look's are where they were)
 ROOM_ANCHORS = pick(soft=None, slim={'ankle': 0.042, 'knee': 0.341, 'upper-leg': 0.649, 'shoulder': 0.920,
@@ -152,7 +152,7 @@ def give_room(k):
 TORSO_HULL = pick(soft=False, slim=True)
 TORSO_BIN = 0.006
 CHEST_PASSES = 110  # smoothing round each slice's hull (about 40 degrees either way: one calm front, no lobes)
-TORSO_EASE = (0.0015, 0.0060)  # the pullover off its hung outline under the arms and at the hem (a bit baggy)
+TORSO_EASE = (0.0010, 0.0035)  # the pullover off its hung outline under the arms and at the hem (a little easy)
 
 
 def _ray_to_hull(c, hull, ang):
@@ -213,9 +213,12 @@ def torso_hull(V, top, k, sm):
     R = R + np.outer(lack, front_p)
     for _ in range(4):  # and smoothed up and down, so no slice's outline stands out from the next
         R[1:-1] = 0.25 * R[:-2] + 0.5 * R[1:-1] + 0.25 * R[2:]
-    # let it fall: each direction no narrower than anywhere above it
+    # let it fall in front and behind: each of those directions no narrower than anywhere above it; the sides keep
+    # following him down (a slim boy's top, not a box: the owner, 2026-12-13, "too buff")
+    fall = R.copy()
     for i in range(len(zs) - 2, -1, -1):
-        R[i] = np.maximum(R[i], R[i + 1])
+        fall[i] = np.maximum(fall[i], fall[i + 1])
+    R = R + (np.sin(probe) ** 2)[None, :] * (fall - R)
     down = np.clip((zhi - zs) / max(zhi - zlo, 1e-6), 0.0, 1.0)
     R = R + (TORSO_EASE[0] + (TORSO_EASE[1] - TORSO_EASE[0]) * down)[:, None]
     rel = V[:, :2] - c

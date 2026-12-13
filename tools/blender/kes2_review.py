@@ -220,11 +220,16 @@ def centred(yaw, p):
 
 hr = k.J['hand_R']
 cuff_c = k.cuffs['R'][0]
+hv_ = np.vstack([kes.head[0], kes.parts[-1].verts])
+hv_ = hv_[hv_[:, 2] > hv_[:, 2].max() - 0.22]  # the skull and hair, not the neck
+hc = 0.5 * (hv_.min(axis=0) + hv_.max(axis=0))
+hcz = float(hv_[:, 2].max()) - 0.150  # the crown near the top of the frame, the collar at its foot
 shots = {
     'front': (0, 0.0, 0.67, 1.42, (380, 516)), 'q34': (-35, 0.0, 0.67, 1.42, (380, 516)),
     'side': (90, 0.0, 0.67, 1.42, (380, 516)), 'back': (180, 0.0, 0.67, 1.42, (380, 516)),
-    'hfront': (0, 0.0, 1.165, 0.33, (420, 420)), 'hside': (90, 0.0, 1.165, 0.33, (420, 420)),
-    'hback': (160, 0.0, 1.165, 0.33, (420, 420)),
+    # the head close-ups framed on the head where it is (the slim look bows it a little)
+    'hfront': (0, centred(0, hc), hcz, 0.33, (420, 420)), 'hside': (90, centred(90, hc), hcz, 0.33, (420, 420)),
+    'hback': (160, centred(160, hc), hcz, 0.33, (420, 420)),
     'chest': (-28, centred(-28, (-0.02, -0.05)), 0.975, 0.25, (400, 400)),
     'cuff': (-70, centred(-70, cuff_c), float(cuff_c[2]) - 0.01, 0.17, (400, 400)),
     'feet': (-30, 0.0, 0.085, 0.31, (400, 400)),
@@ -262,4 +267,81 @@ stem = {'slim': 'kes-v22', 'soft': 'kes-v22-soft'}[looks.ACTIVE]
 sheet(['front', 'q34', 'side', 'back'], f'{target}/{stem}-turn.jpg')
 sheet(['hfront', 'hside', 'hback'], f'{target}/{stem}-head.jpg')
 sheet(['chest', 'cuff', 'feet'], f'{target}/{stem}-detail.jpg')
+
+
+def mood():
+    """Kes in the game's kind of light (ART_BIBLE: a cold, dim, foggy world, a pale cold backlight, a dim amber
+    lamp), seen through a lens: how he reads in play, not on a turntable."""
+    for o in sc.collection.objects:
+        if o.type == 'LIGHT':
+            o.hide_render = True
+    w.node_tree.nodes['Background'].inputs[0].default_value = (0.020, 0.026, 0.032, 1)
+    w.node_tree.nodes['Background'].inputs[1].default_value = 1.0
+    gm = bpy.data.meshes.new('ground')
+    gm.from_pydata([(-200, -200, 0), (200, -200, 0), (200, 200, 0), (-200, 200, 0)], [], [(0, 1, 2, 3)])
+    g = bpy.data.objects.new('ground', gm)
+    gmat = bpy.data.materials.new('rv_ground'); gmat.use_nodes = True
+    gt = gmat.node_tree
+    gb = gt.nodes['Principled BSDF']
+    gb.inputs['Roughness'].default_value = 0.85
+    # the ground fades into the fog a few metres out: no edge, no stage
+    geo = gt.nodes.new('ShaderNodeNewGeometry')
+    ln = gt.nodes.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'
+    gt.links.new(geo.outputs['Position'], ln.inputs[0])
+    mr = gt.nodes.new('ShaderNodeMapRange')
+    mr.inputs['From Min'].default_value = 1.2; mr.inputs['From Max'].default_value = 5.0
+    gt.links.new(ln.outputs['Value'], mr.inputs['Value'])
+    mix = gt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'
+    mix.inputs['A'].default_value = (0.034, 0.036, 0.038, 1); mix.inputs['B'].default_value = (0.012, 0.015, 0.018, 1)
+    gt.links.new(mr.outputs['Result'], mix.inputs['Factor'])
+    gt.links.new(mix.outputs['Result'], gb.inputs['Base Color'])
+    gm.materials.append(gmat)
+    sc.collection.objects.link(g)
+    # a thin cold fog in the air, lit by the backlight
+    vs = w.node_tree.nodes.new('ShaderNodeVolumeScatter')
+    vs.inputs['Density'].default_value = 0.045
+    vs.inputs['Color'].default_value = (0.75, 0.82, 0.88, 1)
+    w.node_tree.links.new(vs.outputs['Volume'], w.node_tree.nodes['World Output'].inputs['Volume'])
+
+    def light(name, kind, loc, energy, colour, size=0.0, rot=None):
+        ld = bpy.data.lights.new(name, kind); ld.energy = energy; ld.color = colour
+        if kind == 'AREA':
+            ld.size = size
+        if kind == 'SUN':
+            ld.angle = math.radians(size)
+        o = bpy.data.objects.new(name, ld); o.location = loc
+        if rot is not None:
+            o.rotation_euler = [math.radians(x) for x in rot]
+        else:  # aimed at his chest
+            d = np.array([0.0, 0.0, 0.8]) - np.array(loc)
+            o.rotation_euler = (0.0, 0.0, 0.0)
+            o.rotation_mode = 'QUATERNION'
+            from mathutils import Vector
+            o.rotation_quaternion = Vector(d).to_track_quat('-Z', 'Y')
+        sc.collection.objects.link(o)
+
+    light('m_key', 'AREA', (-1.6, -2.0, 2.2), 38.0, (0.80, 0.86, 0.92), 1.6)
+    light('m_rim', 'SUN', (0, 0, 0), 4.5, (0.72, 0.82, 1.0), 5, rot=(60, 0, 155))
+    light('m_back', 'AREA', (-0.6, 3.6, 2.2), 160.0, (0.62, 0.74, 0.90), 2.5)  # the cold glow behind, in the fog
+    light('m_lamp', 'POINT', (2.2, 2.6, 1.2), 9.0, (1.0, 0.60, 0.26))  # a dim amber lamp, far off
+    cam.data.type = 'PERSP'
+    cam.data.lens = 55
+    sc.view_settings.exposure = -0.3
+    names = []
+    for name, yaw, dist_, tz in (('mood_a', -32, 3.2, 0.66), ('mood_b', 148, 3.2, 0.66)):
+        a = math.radians(yaw)
+        cam.location = (dist_ * math.sin(a), -dist_ * math.cos(a), 0.95)
+        look = np.array([0.0, 0.0, tz]) - np.array(cam.location)
+        from mathutils import Vector
+        cam.rotation_mode = 'QUATERNION'
+        cam.rotation_quaternion = Vector(look).to_track_quat('-Z', 'Y')
+        sc.render.resolution_x, sc.render.resolution_y = 440, 560
+        sc.render.filepath = f'{out}/{name}.png'
+        bpy.ops.render.render(write_still=True)
+        names.append(name)
+    sheet(names, f'{target}/{stem}-mood.jpg')
+
+
+if looks.ACTIVE == 'slim':
+    mood()
 print('done', round(time.time() - t0, 1), flush=True)

@@ -212,6 +212,11 @@ def build_v3(seed=7):
     parts += gear.build_on_body(k, HD.neck())
     hair = H2.Hair(k, raycaster((hv, hf)), seed)
     dv, df = hair.dense()
+    if HD.PITCH_DEG:  # the head bowed a little: head and hair turned together about the collar's top
+        spec = gear.collar_spec(k, HD.neck(), 96)
+        base, axis = spec['frame'][0], spec['frame'][1]
+        pivot = base + float(np.mean(spec['t_top'])) * axis
+        hv, dv = HD.bow(hv, pivot), HD.bow(dv, pivot)
     parts.append(gear.Part('hair', dv, df, 'hair', rigid='head'))
     return Kes3(k=k, body=(bv, bf, bm), head=(hv, hf), shoes=shells, parts=parts, hair=hair)
 

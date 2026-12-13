@@ -52,6 +52,19 @@ CHIN_Z = 1.063  # the fitted head's chin
 _shift = np.zeros(3)
 _cut = None  # set_cut's plane (slim), or None: the neck runs on down inside the top
 NECK_CUT = pick(soft=False, slim=True)
+# slim: the head bowed a little forward (a child standing at ease, not at attention; the owner, 2026-12-13), the head
+# and hair turned together about the collar's top, so the neck inside the collar hardly moves
+PITCH_DEG = pick(soft=0.0, slim=6.0)
+
+
+def bow(verts, pivot):
+    """Points of the head or hair turned forward by PITCH_DEG about a line across him through `pivot`."""
+    a = np.radians(PITCH_DEG)
+    c, s_ = np.cos(a), np.sin(a)
+    rel = np.asarray(verts, dtype=np.float64) - pivot
+    y = rel[:, 1] * c - rel[:, 2] * s_
+    z = rel[:, 1] * s_ + rel[:, 2] * c
+    return np.stack([rel[:, 0], y, z], axis=1) + pivot
 
 
 def place(head_joint):
