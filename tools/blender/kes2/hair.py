@@ -15,22 +15,26 @@ import math
 
 import numpy as np
 
-from . import figure as F, geom
+from . import geom, head as HD
 from .boots import smax, smin
 
 FRONT_SAMPLES = (
-    # phi (deg), hairline height above the eyes (m): a short boy's crop (the owner, 2026-12-12: not swept to the
-    # side), a straight short fringe, the sides down over where the ears would be, a short nape.
-    (-180, -0.050), (-155, -0.042), (-130, -0.024), (-110, -0.008), (-90, -0.002), (-75, 0.008), (-60, 0.020),
-    (-45, 0.028), (-30, 0.032), (-15, 0.034), (0, 0.036), (15, 0.034), (30, 0.032), (45, 0.028), (60, 0.020),
-    (75, 0.008), (90, -0.002), (110, -0.008), (130, -0.024), (155, -0.042),
+    # phi (deg), the hairline's height above the eyes' level (m): a short boy's cut (the owner, 2026-12-12: not
+    # swept to one side), the forehead under a soft fringe, sideburns in front of where the ears would be, the
+    # hair over that place, a short nape.
+    (-180, -0.061), (-160, -0.059), (-140, -0.052), (-120, -0.045), (-105, -0.043), (-95, -0.044),
+    (-86, -0.040), (-78, -0.026), (-70, -0.004), (-60, 0.016), (-45, 0.029), (-30, 0.035), (-15, 0.038),
+    (0, 0.039), (15, 0.038), (30, 0.035), (45, 0.029), (60, 0.016), (70, -0.004), (78, -0.026), (86, -0.040),
+    (95, -0.044), (105, -0.043), (120, -0.045), (140, -0.052), (160, -0.059),
 )
-# (polar fraction, locks, from phi, to phi in degrees): five rings round the head, and a fringe row across the front
-RINGS = ((0.10, 4, -180, 180), (0.30, 8, -180, 180), (0.50, 11, -180, 180), (0.70, 13, -180, 180),
-         (0.86, 15, -180, 180), (0.79, 9, -60, 60))
-STEP = 0.0016  # the dense mesh's grid
-CAP = 0.005  # the cap's thickness under the locks
-BLEND = 0.0065  # how softly locks merge into each other (a smooth crop, soft grooves)
+# (polar fraction, locks, from phi, to phi in degrees): rings of locks round the head, and the fringe across the
+# front
+RINGS = ((0.12, 5, -180, 180), (0.32, 9, -180, 180), (0.52, 12, -180, 180), (0.72, 15, -180, 180),
+         (0.88, 17, -180, 180), (0.80, 11, -66, 66))
+STEP = 0.0015  # the dense mesh's grid
+CAP = 0.0060  # the cap's thickness under the locks
+TAPER = 0.018  # ...thinning to nothing over this height above the hairline (no hard edge at the sides and nape)
+BLEND = 0.0042  # how softly locks merge into each other and the cap (soft grooves between them)
 CHUNK = 400_000
 
 
@@ -125,15 +129,19 @@ class Hair:
                 root = self.scalp(self.O + self.direction(t_n * rim, phi))
                 front = max(0.0, math.cos(phi))
                 fringe = geom.smoothstep(0.3, 0.85, front) * geom.smoothstep(0.55, 0.75, t_n)
-                length = (0.034 + 0.012 * geom.smoothstep(0.25, 0.9, front) + 0.006 * (1.0 - t_n)) * \
-                    (1.0 + 0.2 * fringe) * rng.uniform(0.9, 1.1)
-                w0 = 0.0115 * rng.uniform(0.9, 1.1)
-                th0 = 0.0040 * rng.uniform(0.9, 1.1)
-                lift = rng.uniform(0.0, 0.0008) + 0.0012 * fringe  # neat and smooth; the fringe just off the brow
+                length = (0.036 + 0.016 * geom.smoothstep(0.2, 0.9, front) * (1.0 - t_n) + 0.006 * (1.0 - t_n)) * \
+                    (1.0 + 0.15 * fringe) * rng.uniform(0.8, 1.2 if fringe > 0.5 else 1.1)
+                w0 = 0.0130 * rng.uniform(0.85, 1.15)
+                th0 = 0.0027 * rng.uniform(0.9, 1.1)
+                lift = 0.0004 * fringe
                 steps = max(5, int(length / 0.004))
                 pts, p = [root], root
+                bend = rng.uniform(-0.25, 0.25) * fringe  # the fringe's locks fall a little this way or that
                 for _ in range(steps):
-                    p = self.scalp(p + self.flow(p) * 0.004)
+                    d = self.flow(p)
+                    if bend:
+                        d = geom.unit(d + bend * np.cross(geom.unit(p - self.O), d))
+                    p = self.scalp(p + d * 0.004)
                     pts.append(p)
                 pts = np.array(pts)
                 m = len(pts)
@@ -141,18 +149,29 @@ class Hair:
                 half_w = w0 * (1.0 - t ** 2.2) ** 0.8 + 0.0012
                 half_t = th0 * (1.0 - t ** 1.6) ** 0.8 + 0.0006
                 normals = np.array([geom.unit(q - self.O) for q in pts])
-                height = CAP * 0.8 + half_t * 0.55 + lift * t ** 2
+                local = CAP * self.taper(pts)  # the cap's own thickness where the lock lies
+                height = local * 0.75 + half_t * 0.45 + lift * t ** 2
                 centres = pts + normals * height[:, None]
                 keep = np.unique(np.r_[np.arange(0, m, 2), m - 1])
                 locks.append((centres[keep], normals[keep], half_w[keep], half_t[keep], float(rng.uniform(0, 1))))
         return locks
 
-    def cap(self, p):
-        """A thin shell over the scalp, above the hairline."""
+    def taper(self, p):
+        """0 at the hairline, 1 from TAPER above it: how much of the cap's thickness there is."""
         rel = p - self.O
         phi = np.arctan2(rel[:, 0], -rel[:, 1])
-        below = (self.hairline_z(phi) + 0.004) - p[:, 2]
-        return smax(F.head_field(p) - CAP, below, 0.002)
+        line = self.hairline_z(phi)
+        return geom.smoothstep(line - 0.001, line + TAPER, p[:, 2])
+
+    def cap(self, p):
+        """A shell over the scalp above the hairline, thinning to nothing at it and diving under the skin just
+        below (a soft edge, never a step)."""
+        rel = p - self.O
+        phi = np.arctan2(rel[:, 0], -rel[:, 1])
+        line = self.hairline_z(phi)
+        t = geom.smoothstep(line - 0.001, line + TAPER, p[:, 2])
+        thick = CAP * t - 0.0010 * (1.0 - t)
+        return smax(HD.field(p) - thick, (line - 0.006) - p[:, 2], 0.002)
 
     def _lock(self, p, lock):
         """Distance to one flat lock; the nearest segment's position along it (0 root, 1 tip) and the point's
@@ -202,7 +221,7 @@ class Hair:
 
         def banded(p):
             out = np.ones(len(p))
-            near = np.abs(F.head_field(p)) < 0.034
+            near = np.abs(HD.field(p)) < 0.034
             out[near] = self.field(p[near])
             return out
 

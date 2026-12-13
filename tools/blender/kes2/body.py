@@ -11,11 +11,12 @@ Both carry soft region masks (skin, top, trousers, boots, collar) and the 35 gam
 """
 
 import json
+import math
 import os
 
 import numpy as np
 
-from . import config as C, geom, mh
+from . import config as C, geom, mh, shoes
 
 ARM = ('shoulder', 'upper_arm', 'forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 HAND = ('hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
@@ -25,7 +26,15 @@ SOLE_TOP = 0.016  # the boot sole's height; the boot's flattened bottom sits on 
 CUFF_PAST_WRIST = 0.006  # the sleeve ends just past the wrist joint
 COLLAR_BACK = 0.62  # the collar's top at the back, from the neck joint up toward the head joint
 COLLAR_UNDER_CHIN = 0.016  # ...and at the front, this far below the chin
-CLOTH = {'top': 0.0035, 'trousers': 0.003, 'collar': 0.0055}  # off the skin; the boots are their own meshes
+BEND_DEG = 12.0  # the elbows' rest bend once the forearms are straightened (forward)
+STANCE_X = 0.098  # the ankles' distance from the middle once the legs are brought in
+FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
+# A relaxed hand: each finger's three joints curl a little (degrees, index to little finger, more toward the little
+# finger) and the fingers close most of their spread toward the middle one; the thumb rests against the index.
+CURL = {'index': (9, 13, 9), 'middle': (12, 16, 10), 'ring': (15, 19, 12), 'pinky': (18, 22, 14)}
+CLOSE = 0.65
+THUMB_IN, THUMB_CURL = 10.0, (4, 8, 8)
+CLOTH = {'top': 0.009, 'trousers': 0.008, 'collar': 0.0, 'sock': 0.0012}  # soft cloth thickness off the skin
 
 
 def bone_names():
@@ -47,6 +56,24 @@ def _bone_map(src_names):
         missing = [s for s, row in zip(src_names, m) if row.sum() != 1.0]
         raise RuntimeError(f'source bones not mapped exactly once: {missing}')
     return m
+
+
+def _rotation(axis, ang):
+    """The rotation matrix by `ang` radians about unit `axis`."""
+    x, y, z = axis
+    c, s = math.cos(ang), math.sin(ang)
+    C1 = 1 - c
+    return np.array([[c + x * x * C1, x * y * C1 - z * s, x * z * C1 + y * s],
+                     [y * x * C1 + z * s, c + y * y * C1, y * z * C1 - x * s],
+                     [z * x * C1 - y * s, z * y * C1 + x * s, c + z * z * C1]])
+
+
+def _rotation_between(a, b):
+    """The rotation turning unit vector a onto unit vector b."""
+    axis = np.cross(a, b)
+    if np.linalg.norm(axis) < 1e-9:
+        return np.eye(3)
+    return _rotation(geom.unit(axis), math.acos(float(np.clip(np.dot(a, b), -1.0, 1.0))))
 
 
 def compact(verts, faces, *per_vertex):
@@ -79,13 +106,14 @@ class Body:
         self.lift = SOLE_TOP + 0.004
         self.scale = (C.CROWN_M - self.lift) / self.H_mh
         V = mh.to_blender(v - np.array([0.0, ground, 0.0]), self.scale) + np.array([0.0, 0.0, self.lift])
-        self.raw = V.copy()
 
         src_names, w = mh.load_weights(os.path.join(C.DATA, 'rigs', 'standard', 'weights.game_engine.json'),
                                        len(V))
         W = w @ _bone_map(src_names)
         self.names = bone_names()
         self.J = self._joints(V)
+        V = self._pose(V, W, w, src_names)
+        self.raw = V.copy()
         W = self._twist(V, W)
         W /= np.maximum(W.sum(axis=1, keepdims=True), 1e-9)
 
@@ -97,6 +125,8 @@ class Body:
         self._landmarks(V, W, mouth)
         self.hi.masks = self.regions(V, W)
         self._dress(mouth)
+        from . import tailor
+        tailor.give_room(self)
 
         lo_v = mh.to_blender(self.prox.fit(mh.from_blender(self.hi.verts)), 1.0)
         lo_w = self.prox.carry(self.hi.weights)
@@ -167,6 +197,77 @@ class Body:
                 f'foot_{s}': (J[f'ankle_{s}'], J[f'foot-1_{s}'], rig[f'foot_{m}']['roll']),
                 f'toe_{s}': (J[f'foot-1_{s}'], J[f'toe-2-4_{s}'], rig[f'ball_{m}']['roll']),
             })
+        return out
+
+    # -- the pose ----------------------------------------------------------------------------------------------
+
+    def _turn(self, V, weight, pivot, R, joints):
+        """Turns V about `pivot` by R as far as `weight` says, and the named joints rigidly."""
+        turned = (V - pivot) @ R.T + pivot
+        for key in joints:
+            self.J[key] = R @ (self.J[key] - pivot) + pivot
+        return V + weight[:, None] * (turned - V)
+
+    def _pose(self, V, W, w_src, src_names):
+        """MakeHuman's A-pose made his: the forearms eased nearly straight (it bends them sharply forward), the legs
+        brought in (its stance is wide) and the hands relaxed (fingers together, a little curled)."""
+        names = self.names
+        for s in 'LR':
+            S, E, Hh = self.J[f'shoulder_{s}'], self.J[f'elbow_{s}'], self.J[f'hand_{s}']
+            up = geom.unit(E - S)
+            ahead = np.array([0.0, -1.0, 0.0])
+            fwd = geom.unit(ahead - up * np.dot(ahead, up))
+            b = math.radians(BEND_DEG)
+            target = geom.unit(math.cos(b) * up + math.sin(b) * fwd)
+            R = _rotation_between(geom.unit(Hh - E), target)
+            w = W[:, [names.index(f'{n}_{s}') for n in FOREARM]].sum(axis=1)
+            moving = [key for key in self.J if key.endswith(f'_{s}') and key.startswith(('hand', 'finger'))]
+            V = self._turn(V, w, E, R, moving)
+        for s, sx in (('L', 1.0), ('R', -1.0)):
+            Hp, A_ = self.J[f'upper-leg_{s}'], self.J[f'ankle_{s}']
+            R = _rotation_between(geom.unit(A_ - Hp), geom.unit(np.array([sx * STANCE_X, A_[1], A_[2]]) - Hp))
+            w = W[:, [names.index(f'{n}_{s}') for n in ('thigh', 'shin', 'foot', 'toe')]].sum(axis=1)
+            V = self._turn(V, w, Hp, R, [f'{n}_{s}' for n in ('knee', 'ankle', 'foot-1', 'toe-2-4')])
+        return self._relax_hands(V, w_src, src_names)
+
+    def _relax_hands(self, V, w_src, src_names):
+        """Each finger's bones turned down its chain (linear blend skinning with MakeHuman's own finger weights)."""
+        J = self.J
+        out = V.copy()
+        fingers = {'thumb': 1, 'index': 2, 'middle': 3, 'ring': 4, 'pinky': 5}
+        for s, m in (('L', 'l'), ('R', 'r')):
+            hand = J[f'hand_{s}']
+            a = J[f'finger-2-1_{s}'] - hand
+            b = J[f'finger-5-1_{s}'] - hand
+            palm = geom.unit(np.cross(a, b)) * (-1.0 if s == 'L' else 1.0)  # toward the palm
+            mid = geom.unit(J[f'finger-3-2_{s}'] - J[f'finger-3-1_{s}'])
+            for name, f in fingers.items():
+                joints = [J[f'finger-{f}-{q}_{s}'].copy() for q in range(1, 5)]
+                d0 = geom.unit(joints[1] - joints[0])
+                n = geom.unit(palm - d0 * np.dot(palm, d0))
+                if name == 'thumb':
+                    first = _rotation(n, 0.0)
+                    spread = _rotation(geom.unit(np.cross(d0, n)), math.radians(THUMB_IN))
+                    curls = THUMB_CURL
+                else:
+                    ang = math.atan2(np.dot(np.cross(d0, mid), n), np.dot(d0, mid))
+                    spread = _rotation(n, CLOSE * ang)
+                    curls = CURL[name]
+                    first = np.eye(3)
+                A, t = np.eye(3), np.zeros(3)  # the chain's transform so far
+                for q in range(3):
+                    p = joints[q]
+                    d = geom.unit(joints[q + 1] - joints[q])
+                    R = _rotation(geom.unit(np.cross(d, n)), math.radians(curls[q]))
+                    if q == 0:
+                        R = R @ spread @ first
+                    # compose: v -> A (R (v - p) + p) + t
+                    A, t = A @ R, A @ (p - R @ p) + t
+                    bone = f'{name}_0{q + 1}_{m}'
+                    wb = w_src[:, src_names.index(bone)]
+                    sel = wb > 0
+                    out[sel] += wb[sel, None] * ((V[sel] @ A.T + t) - V[sel])
+                    J[f'finger-{f}-{q + 2}_{s}'] = A @ joints[q + 1] + t
         return out
 
     def _twist(self, V, W):
@@ -275,7 +376,7 @@ class Body:
             rel = V - c
             off_axis = np.linalg.norm(rel - np.outer(rel @ a, a), axis=1)
             hand = np.maximum(hand, geom.smoothstep(-0.003, 0.003, d) * side * (off_axis < 0.12) * (arm > 0.3))
-        boot = geom.smoothstep(C.BOOT_TOP_M + 0.003, C.BOOT_TOP_M - 0.003, V[:, 2])
+        boot = geom.smoothstep(C.TROUSER_HEM_Z + 0.003, C.TROUSER_HEM_Z - 0.003, V[:, 2])  # the socks
         cp, cn = self.collar
         above_collar = geom.smoothstep(-0.0025, 0.0025, (V - cp) @ cn) * (V[:, 2] > J['neck'][2] - 0.06)
         head = above_collar * (arm < 0.5)
@@ -285,8 +386,9 @@ class Body:
         top = clothes * (1 - boot) * (1 - lower)
         neckish = np.clip((W[:, idx['neck']] + W[:, idx['head']]) / 0.45, 0, 1)
         collar = top * neckish * geom.smoothstep(J['neck'][2] - 0.03, J['neck'][2], V[:, 2])
+        shoe = shoes.mask(V, J) * clothes
         return {'skin': hand + head - hand * head, 'hand': hand, 'head': head, 'top': top, 'collar': collar,
-                'trousers': trousers, 'boot': boot * clothes}
+                'trousers': trousers, 'sock': boot * clothes, 'shoe': shoe}
 
     # -- dressing ----------------------------------------------------------------------------------------------
 
@@ -302,13 +404,17 @@ class Body:
         rel = V - mouth['centre']
         e = (rel[:, 0] / (0.62 * mouth['width'])) ** 2 + (rel[:, 2] / 0.009) ** 2 + (rel[:, 1] / 0.014) ** 2
         V = sm.run(V, body * np.exp(-e) * 0.95, 60)
-        # Cloth hides anatomy: gentle everywhere, strong over the crotch.
+        # Soft cloth hides the anatomy: smoothed hard under the clothes (no muscle, no ribs, no shoulder blades),
+        # harder still over the crotch (a natural drape, not a shape).
         crotch = 0.5 * (J['upper-leg_L'] + J['upper-leg_R']) + np.array([0.0, -0.02, -0.045])
-        cr = np.exp(-np.sum((V - crotch) ** 2, axis=1) / 0.05 ** 2)
-        V = sm.run(V, body * (0.6 * m['top'] + 0.6 * m['trousers']), 6)
-        V = sm.run(V, body * m['trousers'] * cr, 40)
+        cr = np.exp(-np.sum((V - crotch) ** 2, axis=1) / 0.06 ** 2)
+        cloth = np.clip(m['top'] + m['trousers'], 0.0, 1.0)
+        V = sm.run(V, body * 0.7 * cloth, 30)
+        V = sm.run(V, body * m['trousers'] * cr, 80)
+        V = sm.run(V, body * 0.5 * m['sock'], 4)
         n = geom.vertex_normals(V, self.hi.faces)
-        off = CLOTH['top'] * m['top'] + CLOTH['trousers'] * m['trousers'] + CLOTH['collar'] * m['collar']
+        off = CLOTH['top'] * m['top'] + CLOTH['trousers'] * m['trousers'] + CLOTH['collar'] * m['collar'] + \
+            CLOTH['sock'] * m['sock']
         self.hi.verts = V + n * (off * body)[:, None]
 
     def _close_mouth(self, lo_v, mouth):

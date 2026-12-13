@@ -29,8 +29,8 @@ TOPOLOGY = os.path.join(MH_SYSTEM['dir'], 'proxymeshes', 'male1591', 'male1591')
 MACRO = {
     'gender': 1.0,
     'age': (10 - 1) / (11 - 1) * 0.1875,
-    'muscle': 0.42,
-    'weight': 0.26,
+    'muscle': 0.12,  # soft, no definition (the owner, 2026-12-12: "not toned")
+    'weight': 0.34,
     'proportions': 0.8,
     'height': 0.5,
     'race': {'caucasian': 0.5, 'asian': 0.35, 'african': 0.15},
@@ -42,7 +42,7 @@ SHAPE = {
     'head/head-scale-vert-incr': 1.0,
     'head/head-scale-horiz-incr': 1.0,
     'head/head-scale-depth-incr': 1.0,
-    'torso/measure-shoulder-dist-decr': 0.25,
+    'torso/measure-shoulder-dist-decr': 0.7,  # narrow, sloped child's shoulders
     'neck/neck-scale-horiz-decr': 0.15,
     'neck/neck-scale-depth-decr': 0.1,
 }
@@ -63,7 +63,8 @@ HEIGHT_M = 1.32
 
 # The outfit (§4): the suit's thin liner (a long-sleeved top with a soft high collar, slim trousers with worn knee
 # patches), low soft pod boots (their shapes: figure.py, gear.py, boots.py).
-BOOT_TOP_M = 0.105  # above the ground
+BOOT_TOP_M = 0.105  # above the ground (Kes v2's pod boots; v2.2 wears slip-ons)
+TROUSER_HEM_Z = 0.100  # the trousers end here, at the bottom of the calf; dark socks below, into the shoes
 WAIST_UP = 0.25  # MakeHuman's waist landmark, from the pelvis joint up to spine-3
 
 # Three muted colourways for the owner to pick (§4), in sRGB. Skin, hair, boots and gear are shared.

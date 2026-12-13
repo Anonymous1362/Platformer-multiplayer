@@ -121,17 +121,19 @@ INSIDE's official height for the boy isn't published, so we set our own.
   - Slim limbs that taper (thigh to knee to ankle, upper arm to forearm to wrist).
   - Small hands: four fingers moving together, a separate thumb, a curl for grips.
   - Small feet.
-- **Face (the owner, 2026-12-12, replacing pick a):** a smooth face with no features (no eyes, nose, mouth or ears):
-  an egg-shaped head, taller than wide, a small chin, tipped back a little. The first Kes v2 had MakeHuman's real face
-  and anatomy; the owner found the face uncanny and the build "toned".
-- **Build (the owner, 2026-12-12):** slim and soft, no muscle showing: his body is sculpted as smooth shapes, and his
-  clothes have room in them.
-- **Hair:** black, soft and tousled with a side part; its own shape, not a bowl cut: about fifty broad soft locks
-  swept from the part toward his right, a fringe over his right brow, a few tips lifted.
+- **Face (the owner, 2026-12-12, replacing pick a):** a smooth, pale face with no features (no eyes, nose, mouth or
+  ears): an oval fitted to MakeHuman's child skull, a soft jaw and a small chin on a slim neck. The first Kes v2 had
+  MakeHuman's real face and anatomy; the owner found the face uncanny and the build "toned".
+- **Build (the owner, 2026-12-12):** MakeHuman's child body with soft settings, so no muscle shows; narrow, sloped
+  shoulders; a relaxed A-pose, arms about 40 degrees down, legs together; his clothes have room in them.
+- **Hair (v2.2):** black, a short boy's cut, not swept to one side, sculpted and smooth-shaded: a fringe of separate
+  soft locks of different lengths over the forehead, sideburns, grooves flowing from a whorl at the crown, and a nape
+  that thins into the neck.
 - **Outfit (keeps the story, GAME_DESIGN §3.0):**
   - The suit's thin base liner: a long-sleeved top with a soft high collar holding the neck ring, the receiver clipped
     at the chest, ORRIN's thin teal line on the right cuff.
-  - Slim liner trousers with worn knee patches, tucked into low soft pod boots.
+  - Slim, straight liner trousers with turned-up cuffs over black socks, into small black shoes (v2.2; the knee
+    patches stay in the texture).
   - No pushed-up sleeve and no red: those are the INSIDE boy's.
   - Folds sculpted at the elbows, the backs of the knees, the waist and the shoulders, baked into normal maps; the real
     light makes their shadows.
@@ -140,10 +142,15 @@ INSIDE's official height for the boy isn't published, so we set our own.
 - **Mesh:** 4–8k triangles of clean topology with loops at the joints, one 1024² texture set (colour, roughness and
   occlusion, and a normal map for the folds, seams and hair), KTX2 from Step 5R4 (WebP until its encoder comes). The
   silhouette and clean bends matter more than the count.
-- **How (as built, `tools/blender/kes2/`):**
-  - The skeleton, joints and weights from a MakeHuman child base (MPFB2's data, CC0), reshaped by its targets.
-  - His body as smooth signed-distance shapes around that skeleton (head, top, trousers), meshed and retopologised by
-    script (QuadriFlow); MakeHuman's hands; the collar, cuffs, hem, boots, ring, receiver and hair modelled by script.
+- **How (as built, `tools/blender/kes2/`; v2.2, take 3):**
+  - His body is MakeHuman's child base (MPFB2's data, CC0): reshaped by its targets, posed (forearms eased straight,
+    legs brought in, hands relaxed), and dressed by moving its own surface. The clothes are smoothed and stand off the
+    skin, get room (`tailor`), and get soft folds where clothes bunch. Its real hands and feet are kept; its low
+    topology (`male1591`) is the game body.
+  - The shoes are shells grown from his feet (`shoes`); the head is a smooth shape fitted to the MakeHuman skull
+    (`head`); the hair is one sculpted shape with its own fringe locks (`hair2`). The collar, ring, cuffs, hem,
+    turn-ups and receiver are modelled by script (`gear`). The head, hair and shoes are retopologised by script
+    (QuadriFlow).
   - Folds, seams, knee patches, ribbing and hair strands sculpted on dense twins and baked (Cycles) into the normal
     and occlusion maps; the colourways painted from the bakes.
   - The credit goes in `docs/CREDITS.md`.

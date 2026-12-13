@@ -334,3 +334,250 @@ def boot_parts(k, Shoe, fig):
         parts.append(Part(f'sole_{s}', sv, sf, 'sole', hi=(hsv, hsf)))
         out[s] = shoe
     return out, parts
+
+
+# -- Kes v2.2: the same small parts on MakeHuman's dressed body ------------------------------------------------------
+
+COLLAR_WALL = 0.0045  # the collar's half wall
+COLLAR_CLEAR = 0.0025  # its inside clears the neck and the body's own collar by this much
+COLLAR_BELOW = 0.012  # it starts this far below the neckline, inside the top
+NECKLINE = (1.015, 1.045)  # the top's neckline (where the collar rises from): its height at the front and the back
+RING_DOWN = 0.013  # the steel ring sits this far below the collar's rim, all round
+TURNUP2 = (0.022, 0.0034)  # the turn-ups: width, thickness
+HEM2 = (0.016, 0.0028)  # the hem band: width, thickness
+CUFF2 = (0.020, 0.0026)  # the cuff band: width, thickness
+
+
+def collar_frame_on(neck):
+    """The collar's frame from the head's neck column (head.NECK): its base on the column at z 1.0, its axis, and
+    the frame across it (u toward his back)."""
+    a, b = neck[0], neck[1]
+    axis = geom.unit(b - a)
+    base = a + axis * ((1.0 - a[2]) / axis[2])
+    u, v = geom.frame(axis, np.array([0.0, 1.0, 0.0]))
+    return base, axis, u, v
+
+
+def neck_radius(neck, ang, u, v, t):
+    """The head's neck column (head.NECK, its width squashed) at angle `ang` and height `t` along its axis."""
+    from . import head as HD
+    a, b, ra, rb = neck
+    h = np.clip(t / np.linalg.norm(b - a), 0.0, 1.0)
+    r = ra + (rb - ra) * h
+    d = math.cos(ang) * u + math.sin(ang) * v
+    return r / math.sqrt((d[0] / HD.NECK_SQUASH) ** 2 + d[1] ** 2 + d[2] ** 2)
+
+
+def neckline_plane(k):
+    """The top's neckline: a plane through the body's front at NECKLINE[0] and its back at NECKLINE[1]."""
+    V = k.hi.verts
+    body = np.zeros(len(V), bool)
+    body[k.body_idx] = True
+    mid = body & (np.abs(V[:, 0]) < 0.012) & (np.abs(V[:, 1] + 0.02) < 0.10)
+    zf, zb = NECKLINE
+    front = mid & (np.abs(V[:, 2] - zf) < 0.004)
+    back = mid & (np.abs(V[:, 2] - zb) < 0.004)
+    pf = np.array([0.0, V[front, 1].min(), zf])
+    pb = np.array([0.0, V[back, 1].max(), zb])
+    n = geom.unit(np.cross(pb - pf, np.array([1.0, 0.0, 0.0])))
+    if n[2] < 0:
+        n = -n
+    return 0.5 * (pf + pb), n
+
+
+def neckline(k, neck, n):
+    """Where the collar meets the top: the body's section by the neckline plane, seen from the collar's axis: per
+    angle, its radius and its height along the axis."""
+    base, axis, u, v = collar_frame_on(neck)
+    rp, rn = neckline_plane(k)
+    hi = k.hi.verts
+    body = np.zeros(len(hi), bool)
+    body[k.body_idx] = True
+    sec = geom.section(hi, k.hi.faces, rp, rn, np.array([0.0, 1.0, 0.0]), n=96, reach=0.11, keep=body).smoothed(3)
+    pts = np.array([sec.point(i) for i in range(len(sec.angles))])
+    rel = pts - base
+    t = rel @ axis
+    across = rel - np.outer(t, axis)
+    ang = np.arctan2(across @ v, across @ u)
+    rad = np.linalg.norm(across, axis=1)
+    order = np.argsort(ang)
+    ang, rad, t = ang[order], rad[order], t[order]
+    want = -math.pi + 2 * math.pi * np.arange(n) / n
+    rb = np.interp(want, ang, rad, period=2 * math.pi)
+    tb = np.interp(want, ang, t, period=2 * math.pi)
+    return np.minimum(rb, 0.075), tb
+
+
+def collar_spec(k, neck, n):
+    """The high collar by angle: a band round the top's own neck (MakeHuman's, dressed), from inside the neckline
+    (tb) up to the collar line (t_top: low under the chin, high behind), its wall's middle at r (clear of the
+    body's neck and of the plain head's), the steel ring at t_ring. Heights are along the collar's axis."""
+    base, axis, u, v = collar_frame_on(neck)
+    cp, cn = k.collar
+    angles = -math.pi + 2 * math.pi * np.arange(n) / n
+    rb, tb = neckline(k, neck, n)
+    hw = COLLAR_WALL
+    hi = k.hi.verts
+    body = np.zeros(len(hi), bool)
+    body[k.body_idx] = True
+    W = k.hi.weights
+    names = k.names
+    neckish = W[:, names.index('neck')] + W[:, names.index('head')] > 0.35
+    keep = body & neckish
+    t_top = np.zeros(n)
+    for i, ang in enumerate(angles):
+        d = math.cos(ang) * u + math.sin(ang) * v
+        t_top[i] = float(np.dot(cp - (base + 0.05 * d), cn) / np.dot(axis, cn))
+    body_r = np.zeros(n)
+    for t in np.linspace(float(tb.min()) + 0.004, float(t_top.max()) - 0.010, 9):
+        try:
+            sec = geom.section(hi, k.hi.faces, base + t * axis, axis, np.array([0.0, 1.0, 0.0]), n=n, reach=0.075,
+                               keep=keep)
+        except RuntimeError:
+            continue
+        rad = np.interp(angles, sec.angles, sec.radii, period=2 * math.pi)
+        inside = (t >= tb + 0.004) & (t <= t_top - 0.010)
+        body_r = np.where(inside, np.maximum(body_r, rad), body_r)
+    r = np.array([max(neck_radius(neck, a, u, v, tt) + COLLAR_CLEAR, br + 0.0015) + hw
+                  for a, tt, br in zip(angles, t_top, body_r)])
+    r = np.convolve(np.concatenate([r[-3:], r, r[:3]]), np.ones(7) / 7, mode='valid')
+    return {'angles': angles, 'r': r, 'tb': tb, 't_ring': t_top - RING_DOWN, 't_top': t_top,
+            'frame': (base, axis, u, v)}
+
+
+def collar_at(spec, ang, key):
+    return np.interp(ang, spec['angles'], spec[key], period=2 * math.pi)
+
+
+def _collar_on(k, neck, n, arc):
+    """The high soft collar: a thick-walled band round the neck from inside the top up to the collar line, its rim
+    rolled."""
+    spec = collar_spec(k, neck, n)
+    base, axis, u, v = spec['frame']
+    hw = COLLAR_WALL
+    lookup = {}
+    for i, ang in enumerate(spec['angles']):
+        r, t0, top = spec['r'][i], spec['tb'][i] - COLLAR_BELOW, spec['t_top'][i]
+        pts = [(r + hw, t0), (r + hw, top - hw)]
+        pts += [(r + hw * math.cos(math.pi * j / arc), top - hw + hw * math.sin(math.pi * j / arc))
+                for j in range(1, arc)]
+        pts += [(r - hw, top - hw), (r - hw, t0)]
+        lookup[round(ang, 9)] = pts
+    verts, faces, uvs = _sweep(base, axis, u, v, n, lambda ang: lookup[round(ang, 9)])
+    return verts, faces, uvs, spec
+
+
+def _ring_section(verts, faces, keep, point, axis, ref, n, grow):
+    sec = geom.section(verts, faces, point, axis, ref, n=n, reach=0.12, keep=keep).smoothed(2)
+    return geom.Section(sec.centre, sec.axis, sec.u, sec.v, sec.angles, sec.radii + grow)
+
+
+def build_on_body(k, neck):
+    """Kes v2.2's small parts over body `k` (body.Body, dressed): the collar and its steel ring, the cuffs and
+    ORRIN's line, the hem, the turn-ups and the receiver. `neck` is head.NECK."""
+    parts = []
+    hi, faces = k.hi.verts, k.hi.faces
+    body = np.zeros(len(hi), bool)
+    body[k.body_idx] = True
+    v, f, uv, spec = _collar_on(k, neck, 24, 3)
+    hv, hf, _uv, _ = _collar_on(k, neck, 96, 10)
+    cbase, caxis, u, vv = spec['frame']
+    collar = Part('collar', v, f, 'collar', uv=uv, hi=(hv, hf))
+    collar.band = (cbase, caxis)
+    parts.append(collar)
+    # the steel ring the collar holds, just above where the collar leaves the top (tilted like the neckline)
+    pts = np.array([cbase + (r + COLLAR_WALL) * (math.cos(a) * u + math.sin(a) * vv) + tr * caxis
+                    for a, r, tr in zip(spec['angles'], spec['r'], spec['t_ring'])])
+    rc = pts.mean(axis=0)
+    _s, _w, vt = np.linalg.svd(pts - rc)
+    rn = vt[2] if vt[2] @ caxis > 0 else -vt[2]
+    ru, rv_ = geom.frame(rn, np.array([0.0, 1.0, 0.0]))
+    rel = pts - rc
+    pang = np.arctan2(rel @ rv_, rel @ ru)
+    prad = np.linalg.norm(rel - np.outer(rel @ rn, rn), axis=1)
+    order = np.argsort(pang)
+    for n_around, steps, key in ((24, 0, 'lo'), (96, 5, 'hi')):
+        ang = -math.pi + 2 * math.pi * np.arange(n_around) / n_around
+        rad = np.interp(ang, pang[order], prad[order], period=2 * math.pi) + 0.0008
+        rsec = geom.Section(rc, rn, ru, rv_, ang, rad)
+        out = geom.band(rsec, geom.rounded_profile(0.0090, 0.0042, steps, inset=0.0010))
+        if key == 'lo':
+            rv, rf, ruv = out
+        else:
+            rhv, rhf, _ = out
+    ring = Part('neck_ring', rv, rf, 'metal', uv=ruv, hi=(rhv, rhf), rigid='spine_03')
+    ring.ring = (rc, rn)
+    parts.append(ring)
+    # the cuffs, over the sleeves' ends at the wrists; ORRIN's line on the right one
+    for s in 'LR':
+        c, a = k.cuffs[s]
+        side = body & ((hi[:, 0] > 0.05) if s == 'L' else (hi[:, 0] < -0.05))
+        sleeve = side & (k.hi.masks['top'] > 0.5)
+        out = {}
+        for n_around, steps, key in ((16, 0, 'lo'), (72, 4, 'hi')):
+            sec = _ring_section(hi, faces, sleeve, c - 0.006 * a, a, np.array([0.0, 0.0, 1.0]), n_around, 0.0010)
+            sec = geom.Section(c + 0.001 * a, sec.axis, sec.u, sec.v, sec.angles, sec.radii)
+            r = float(sec.radii.max())
+            sec = geom.Section(sec.centre, sec.axis, sec.u, sec.v, sec.angles, np.full(n_around, r))
+            out[key] = (sec, geom.band(sec, geom.rounded_profile(CUFF2[0], CUFF2[1], steps, inset=0.004)))
+        sec, (v, f, uv) = out['lo']
+        _hs, (hv, hf, _) = out['hi']
+        cuff = Part(f'cuff_{s}', v, f, 'cuff', uv=uv, hi=(hv, hf))
+        cuff.band = (sec.centre, sec.axis)
+        parts.append(cuff)
+        if s == 'R':
+            look = np.array([-1.0, -0.35, 0.25])
+            want = geom.unit(look - sec.axis * np.dot(look, sec.axis))
+            centre_ang = math.atan2(want @ sec.v, want @ sec.u)
+            band_r = geom.Section(sec.centre, sec.axis, sec.u, sec.v, sec.angles, sec.radii + CUFF2[1] + 0.0004)
+            sv, sf = _arc_strip(band_r, centre_ang - 0.62, centre_ang + 0.62, geom.rounded_profile(0.0026, 0.0009, 0), 6)
+            parts.append(Part('orrin_line', sv, sf, 'orrin', material='orrin', hi=None))
+    # the hem: a firm band round the top's lower edge, over the trousers' waist
+    top = body & (k.hi.masks['top'] > 0.5) & (np.abs(hi[:, 0]) < 0.16)
+    zc = k.waist_z + 0.004
+    for n_around, steps, key in ((24, 0, 'lo'), (96, 4, 'hi')):
+        sec = _ring_section(hi, faces, top, np.array([0.0, -0.02, zc]), np.array([0.0, 0.0, 1.0]),
+                            np.array([0.0, -1.0, 0.0]), n_around, 0.0006)
+        out = geom.band(sec, geom.rounded_profile(HEM2[0], HEM2[1], steps, inset=0.006))
+        if key == 'lo':
+            hem_sec, (v, f, uv) = sec, out
+        else:
+            hv, hf, _ = out
+    hem = Part('hem', v, f, 'hem', uv=uv, hi=(hv, hf))
+    hem.band = (hem_sec.centre, hem_sec.axis)
+    parts.append(hem)
+    # the trousers' turn-ups, round each leg's end above the socks
+    for s in 'LR':
+        side = body & ((hi[:, 0] > 0.0) if s == 'L' else (hi[:, 0] < 0.0))
+        legs = side & (k.hi.masks['trousers'] > 0.5)
+        A, K = k.J[f'ankle_{s}'], k.J[f'knee_{s}']
+        axis = geom.unit(K - A)
+        zt = C.TROUSER_HEM_Z + 0.006
+        pt = A + (zt - A[2]) / axis[2] * axis
+        for n_around, steps, key in ((16, 0, 'lo'), (64, 4, 'hi')):
+            sec = _ring_section(hi, faces, legs, pt, axis, np.array([0.0, -1.0, 0.0]), n_around, 0.0010)
+            r = float(np.percentile(sec.radii, 75))
+            sec = geom.Section(sec.centre, sec.axis, sec.u, sec.v, sec.angles, np.maximum(sec.radii, 0.92 * r))
+            out = geom.band(sec, geom.rounded_profile(TURNUP2[0], TURNUP2[1], steps, inset=0.004))
+            if key == 'lo':
+                tsec, (tv, tf, tuv) = sec, out
+            else:
+                thv, thf, _ = out
+        turnup = Part(f'turnup_{s}', tv, tf, 'turnup', uv=tuv, hi=(thv, thf))
+        turnup.band = (tsec.centre, tsec.axis)
+        parts.append(turnup)
+
+    class _Top:  # what receiver() reads: the top's surface and the chest's height
+        verts = hi[top]
+        faces = []
+
+    sel = np.nonzero(top)[0]
+    remap = -np.ones(len(hi), dtype=np.int64)
+    remap[sel] = np.arange(len(sel))
+    _Top.faces = [tuple(remap[i] for i in fc) for fc in faces if all(top[i] for i in fc)]
+
+    class _Fig:
+        J = k.J
+
+    parts += receiver(_Fig, _Top)
+    return parts

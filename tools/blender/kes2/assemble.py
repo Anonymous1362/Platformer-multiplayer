@@ -80,6 +80,82 @@ def build(seed=7):
     return Kes2(k, fig, parts, hair, (dv, df), boots_by_side)
 
 
+class Kes3:
+    """Kes v2.2 (take 3) built: `k` (MakeHuman's dressed body), `body` (its high mesh, the head cut away inside
+    the collar: verts, faces, masks), `head` (the plain head's dense mesh), `shoes` ({side: dense shell}),
+    `parts` (gear.Part list: soles, collar, ring, cuffs, ORRIN, hem, turn-ups, receiver, hair) and `hair`."""
+
+    def __init__(self, **kw):
+        self.__dict__.update(kw)
+
+
+def cut_head(k, verts, faces, masks, neck, below_rim=0.006):
+    """The body without its own head and neck: everything inside the collar above its rim (less `below_rim`),
+    and the whole head, goes; the cut's edge stays hidden inside the collar and the plain head's neck rises
+    from inside it."""
+    spec = gear.collar_spec(k, neck, 96)
+    base, axis, u, v = spec['frame']
+    rel = verts - base
+    t = rel @ axis
+    across = rel - np.outer(t, axis)
+    r = np.linalg.norm(across, axis=1)
+    ang = np.arctan2(across @ v, across @ u)
+    top = gear.collar_at(spec, ang, 't_top') - below_rim
+    inside = r < gear.collar_at(spec, ang, 'r')
+    head_w = k.hi.weights[:, k.names.index('head')]
+    drop = ((t > top) & inside) | (head_w > 0.5)
+    kept = [f for f in faces if not any(drop[i] for i in f)]
+    used = sorted({i for f in kept for i in f})
+    new = -np.ones(len(verts), dtype=np.int64)
+    new[used] = np.arange(len(used))
+    return verts[used], [tuple(int(new[i]) for i in f) for f in kept], {r_: m[used] for r_, m in masks.items()}
+
+
+def subdivide(verts, faces, masks):
+    """One Catmull-Clark step (Blender's), the masks carried from the nearest original vertex."""
+    from mathutils import kdtree
+    coll = collection('kes2_work')
+    ob = mesh_object('subd', verts, faces, coll)
+    md = ob.modifiers.new('s', 'SUBSURF')
+    md.levels = 1
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), depsgraph=dg)
+    v = np.array([x.co[:] for x in me.vertices])
+    f = [tuple(p.vertices) for p in me.polygons]
+    kd = kdtree.KDTree(len(verts))
+    for i, p in enumerate(verts):
+        kd.insert(Vector(p), i)
+    kd.balance()
+    near = np.array([kd.find(Vector(p))[1] for p in v])
+    old = ob.data
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(old)
+    bpy.data.meshes.remove(me)
+    return v, f, {r: m[near] for r, m in masks.items()}
+
+
+def build_v3(seed=7):
+    from . import boots as BT, hair2 as H2, head as HD, shoes as SH, tailor
+    k = B.Body()
+    hv, hf = HD.dense()
+    bv, bf, bm = cut_head(k, k.hi.verts, k.hi.faces, k.hi.masks, HD.NECK)
+    bv, bf, bm = subdivide(bv, bf, bm)
+    bv = tailor.folds(bv, bf, bm, k.J, k.waist_z, B.C.TROUSER_HEM_Z)
+    shells, parts = {}, []
+    for s in 'LR':
+        sv, sf = SH.shell(k, s, B.SOLE_TOP)
+        shells[s] = (sv, sf)
+        fp = SH.Footprint(SH.footprint(sv, B.SOLE_TOP), B.SOLE_TOP)
+        lv, lf = BT.sole(fp, 24)
+        hsv, hsf = BT.sole(fp, 96)
+        parts.append(gear.Part(f'sole_{s}', lv, lf, 'sole', hi=(hsv, hsf)))
+    parts += gear.build_on_body(k, HD.NECK)
+    hair = H2.Hair(k, raycaster((hv, hf)), seed)
+    dv, df = hair.dense()
+    parts.append(gear.Part('hair', dv, df, 'hair', rigid='head'))
+    return Kes3(k=k, body=(bv, bf, bm), head=(hv, hf), shoes=shells, parts=parts, hair=hair)
+
+
 def quadriflow(name, verts, faces, target, voxel=0.0015):
     """Blender's QuadriFlow on a dense closed mesh: clean quads near `target` faces. It runs a hundred times larger
     (it refuses edges under 0.1 mm, which a millimetre grid in metres is full of). If it still refuses the mesh

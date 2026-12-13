@@ -161,17 +161,17 @@
   "tabs": [
     {
       "id": "kes",
-      "label": "Kes v2.1",
-      "title": "Kes v2.2: checkpoint A, rebuilt as clean low-poly",
+      "label": "Kes v2.2",
+      "title": "Kes v2.2: checkpoint A, back on the MakeHuman body",
       "intro": [
-        "Rebuilt from your brief by direct polygonal modelling: every part is clean edge loops on his own skeleton, with no voxel remeshing, no blobby sculpt and no MakeHuman. Slim youth silhouette with soft sloped shoulders just inside his hips; arms about 40 degrees down, fingertips at mid-thigh when lowered; a straight, relaxed stance; round legs (10-sided loops) tapering to slim ankles; clean trouser hems with a band of dark sock above sleek slip-on shoes that hug the heel; a smooth oval head with a gentle curve at the back and a slender neck, no ears; a faceted hair cap with triangular bangs, sideburns and a tapered nape; crisp mitten hands with an angled thumb.",
-        "About 1,360 vertices for the body, head, hair, hands and shoes (3,800 triangles with the collar, ring, cuffs, hem and receiver). These are flat-colour renders of the game mesh itself; the soft folds, seams and textures come at checkpoint B."
+        "The low-poly take is gone. Kes is built on MakeHuman's CC0 child body again, as in the plan, and each part follows your notes. His build is soft, with no muscle tone. His shoulders are narrow and sloped, and he stands in a relaxed A-pose with his arms about 40 degrees down and his legs together. His real hands hang relaxed, the fingers together and slightly curled. His real feet sit inside small black shoes grown from them, so the leg, the black sock and the shoe are one surface with no peg or gap. The trousers are slim and straight, with no flare at the hips, and end in turned-up cuffs above the socks. The pullover has room, with soft folds at the wrists, inside the elbows and above the hem.",
+        "His head is a smooth, plain oval with a soft jaw and chin on a slim neck, with no features and no ears. The hair is sculpted and smooth-shaded: a fringe of separate soft locks of different lengths over the forehead, sideburns, grooves that flow from the crown, and a nape that thins smoothly into the neck. The high collar hugs his neck, with the thin steel ring under its rim, the receiver on his chest and ORRIN's teal line on his right cuff. The game mesh comes to about 5,700 triangles. These renders are the bake meshes in the game's teal colours with flat colour; the textures, the rig and the game file come at checkpoint B."
       ],
       "reply": {
-        "key": "huskfall-kes-v22b",
+        "key": "huskfall-kes-v22c",
         "title": "Your reply",
         "note": "Kept on this phone only until you copy it.",
-        "lead": "Kes v2.2 checkpoint A:",
+        "lead": "Kes v2.2 checkpoint A (MakeHuman, take 3):",
         "notes": "Anything to change (legs, shoes, socks, head, hair, hands)",
         "questions": [
           {
@@ -241,22 +241,22 @@
           "src": "kes-v22-turn.jpg",
           "w": 1520,
           "h": 516,
-          "alt": "Kes v2.2 rebuilt as clean low-poly in flat colours from four sides: slim, sloped shoulders, relaxed A-pose, straight slim trousers, dark socks, sleek shoes, faceted black hair",
-          "caption": "The clean low-poly Kes: front, three-quarter, side, back."
+          "alt": "Kes v2.2 on the MakeHuman body in the teal colourway from four sides: a soft build, sloped shoulders, relaxed A-pose, teal pullover with a high collar, slim black trousers with turn-ups, black socks and small black shoes, short black hair",
+          "caption": "Kes on the MakeHuman body: front, three-quarter, side and back."
         },
         {
           "src": "kes-v22-head.jpg",
           "w": 1260,
           "h": 420,
-          "alt": "Kes v2.2's head from the front, side and back: a plain face with a simple jaw, short black hair, no ears",
-          "caption": "His head: a smooth oval, a slender neck into the collar, a faceted cap with triangular bangs and a tapered nape."
+          "alt": "Kes v2.2's head from the front, side and back: a smooth plain oval face with a soft jaw, short black hair with a layered fringe and a tapered nape, the high collar with its steel ring",
+          "caption": "His head: a smooth oval with a soft jaw, sculpted hair with a fringe of soft locks, the high collar and its ring."
         },
         {
           "src": "kes-v22-detail.jpg",
           "w": 1200,
           "h": 400,
-          "alt": "Close views: the trouser hems, dark socks and slip-on shoes from the front and back, and a mitten hand",
-          "caption": "Hems over the sock band and slip-ons (front and back), and a mitten hand with its thumb."
+          "alt": "Close views: the collar, ring and receiver on his chest; his right cuff with ORRIN's teal line and his relaxed hand; the turned-up trousers, black socks and small black shoes",
+          "caption": "The collar, ring and receiver; the right cuff with ORRIN's line and his real hand; turn-ups, socks and shoes."
         }
       ],
       "md": [
