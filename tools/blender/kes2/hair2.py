@@ -26,13 +26,18 @@ from .looks import pick
 # The slim look's sideburns come to a sharper point.
 # Two hair styles: 'locks' (take 3: a fringe of soft locks, grooves from the crown) and 'planes' (take 4: matte
 # broad planes, angled triangular tufts). The owner preferred the locks (2026-12-13), so both looks wear them.
-HAIR_STYLE = pick(soft='locks', slim='locks')
+# Three hair styles. 'locks' (take 3): a fringe of soft locks, grooves from the crown. 'planes' (take 4): matte broad
+# planes, angled triangular tufts. 'kid' (the owner, 2026-12-13: "kids hair type", not a formal short cut): fuller
+# and rounder, a longer fringe of soft locks, the back of the head covered down to the nape, the hair cut in an arch
+# over where the ear would be (skin there, no ear), no sideburns.
+HAIR_STYLE = pick(soft='locks', slim='kid')
 
 
 def style(**values):
     return values[HAIR_STYLE]
 
 
+# phi (deg), the hairline's height above the eyes' level (m, before the head's scale)
 HAIRLINE = style(locks=(
     (-180, -0.060), (-160, -0.058), (-140, -0.051), (-120, -0.044), (-105, -0.042), (-95, -0.043),
     (-86, -0.039), (-79, -0.024), (-72, 0.004), (-62, 0.034), (-50, 0.046), (-38, 0.043), (-22, 0.040),
@@ -43,27 +48,35 @@ HAIRLINE = style(locks=(
     (-88, -0.036), (-84, -0.050), (-80, -0.030), (-75, -0.004), (-64, 0.032), (-50, 0.046), (-38, 0.043),
     (-22, 0.040), (0, 0.039), (22, 0.040), (38, 0.043), (50, 0.046), (64, 0.032), (75, -0.004), (80, -0.030),
     (84, -0.050), (88, -0.036), (95, -0.038), (105, -0.042), (120, -0.048), (140, -0.058), (160, -0.066),
+), kid=(
+    # the forehead under the fringe, the temples, then an arch over the ear's place (no sideburn in front of it),
+    # down behind it and low over the back of the head to the nape
+    (-180, -0.082), (-162, -0.080), (-145, -0.072), (-128, -0.052), (-116, -0.026), (-108, -0.004),
+    (-100, 0.012), (-90, 0.018), (-80, 0.014), (-72, 0.010), (-62, 0.026), (-50, 0.040), (-36, 0.040),
+    (-18, 0.038), (0, 0.037), (18, 0.038), (36, 0.040), (50, 0.040), (62, 0.026), (72, 0.010), (80, 0.014),
+    (90, 0.018), (100, 0.012), (108, -0.004), (116, -0.026), (128, -0.052), (145, -0.072), (162, -0.080),
 ))
 STEP = 0.0014  # the dense mesh's grid
-TOP, SIDE = pick(soft=(0.0102, 0.0036), slim=(0.0092, 0.0028))  # the volume's thickness on top and the sides
-EDGE_THICK = pick(soft={'fringe': 0.0026, 'side': 0.0008}, slim={'fringe': 0.0024, 'side': 0.0011})  # at its edge
-BAND = pick(soft=0.028, slim=0.030)  # the thickness grows from the edge's to the full over this height
-FRINGE = pick(soft=(9, 54.0), slim=(7, 52.0))  # the fringe's locks: how many, across +-this many degrees
-FRINGE_LEN = pick(soft=(0.0185, 0.0065), slim=(0.0170, 0.0050))  # their tips below the hairline: mean, spread
-FRINGE_W = pick(soft=(0.0150, 0.0020), slim=(0.0150, 0.0015))  # their half width: mean, spread (they overlap)
-FRINGE_T = pick(soft=0.0032, slim=0.0026)  # their half thickness
+TOP, SIDE = style(locks=(0.0102, 0.0036), planes=(0.0092, 0.0028), kid=(0.0135, 0.0075))  # thickness: top, sides
+EDGE_THICK = style(locks={'fringe': 0.0026, 'side': 0.0008}, planes={'fringe': 0.0024, 'side': 0.0011},
+                   kid={'fringe': 0.0030, 'side': 0.0022})  # ...and at its edge (kid: a soft cut, not clipped)
+BAND = style(locks=0.028, planes=0.030, kid=0.016)  # the thickness grows from the edge's to the full over this height
+FRINGE = style(locks=(9, 54.0), planes=(7, 52.0), kid=(8, 52.0))  # the fringe's locks: how many, across +-degrees
+FRINGE_LEN = style(locks=(0.0185, 0.0065), planes=(0.0170, 0.0050), kid=(0.0240, 0.0050))  # below the hairline
+FRINGE_W = style(locks=(0.0150, 0.0020), planes=(0.0150, 0.0015), kid=(0.0185, 0.0025))  # half width (they overlap)
+FRINGE_T = style(locks=0.0032, planes=0.0026, kid=0.0038)  # their half thickness
 FRINGE_ROOT = 0.034  # they start this far above the hairline, inside the mass
-FRINGE_SOFT = pick(soft=0.0022, slim=0.0010)  # how softly they join the mass and each other (slim: crisp)
-# soft: brush-shaped locks, gently bent; slim: clean triangular tufts, each angled a little, alternately
-FRINGE_TIP = pick(soft='brush', slim='tuft')
-ROOT_SINK = pick(soft=1.15, slim=1.5)  # how far (in half thicknesses) a lock's root lies under the mass's surface
-GROOVE = pick(soft=(0.0029, 0.0012), slim=(0.0080, 0.0045))  # a groove's radius at its middle and its ends
-GROOVE_SOFT = pick(soft=0.0019, slim=0.0030)  # how softly a groove's edges round over
-# soft: grooves cut to their full radius; slim: broad and shallow (this deep at most): soft planes, no deep lines
-GROOVE_DEPTH = pick(soft=None, slim=0.0007)
-SIDE_GROOVES = pick(soft=5, slim=3)  # per side, between the fringe and the back
-BACK_GROOVES = pick(soft=3, slim=2)
-SHORT_GROOVES = pick(soft=7, slim=0)  # shorter grooves between the long ones, starting partway down
+FRINGE_SOFT = style(locks=0.0022, planes=0.0010, kid=0.0026)  # how softly they join the mass and each other
+# brush-shaped locks, gently bent, or clean triangular tufts angled a little, alternately
+FRINGE_TIP = style(locks='brush', planes='tuft', kid='round')  # kid: soft rounded ends, no points
+ROOT_SINK = style(locks=1.15, planes=1.5, kid=1.2)  # how far (in half thicknesses) a lock's root lies under the mass
+GROOVE = style(locks=(0.0029, 0.0012), planes=(0.0080, 0.0045), kid=(0.0045, 0.0020))  # radius: middle, ends
+GROOVE_SOFT = style(locks=0.0019, planes=0.0030, kid=0.0028)  # how softly a groove's edges round over
+# grooves cut to their full radius (None), or broad and shallow, this deep at most
+GROOVE_DEPTH = style(locks=None, planes=0.0007, kid=0.0014)
+SIDE_GROOVES = style(locks=5, planes=3, kid=4)  # per side, between the fringe and the back
+BACK_GROOVES = style(locks=3, planes=2, kid=3)
+SHORT_GROOVES = style(locks=7, planes=0, kid=4)  # shorter grooves between the long ones, starting partway down
 CROWN = np.array([0.006, 0.030, 0.090])  # the whorl, from the hair's centre
 CHUNK = 300_000
 
@@ -226,6 +239,8 @@ class Hair:
             t = np.linspace(0.0, 1.0, len(pts))
             if FRINGE_TIP == 'brush':  # full through the middle, then narrowing evenly to a soft point
                 hw = w * np.clip((1.0 - t) / 0.55, 0.0, 1.0) ** 0.85 + 0.0005
+            elif FRINGE_TIP == 'round':  # full nearly to the end, which is rounded off
+                hw = w * np.clip((1.0 - t) / 0.45, 0.0, 1.0) ** 0.75 + 0.0006
             else:  # a clean triangle: narrowing straight to its point
                 hw = w * np.clip((1.0 - t) / 0.62, 0.0, 1.0) + 0.0003
             ht = FRINGE_T * (1.0 - t ** 1.8) ** 0.5 + 0.0005

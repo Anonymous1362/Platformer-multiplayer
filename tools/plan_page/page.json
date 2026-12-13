@@ -162,17 +162,17 @@
     {
       "id": "kes",
       "label": "Kes v2.2",
-      "title": "Kes v2.2: the slim look, relaxed, with wrinkles",
+      "title": "Kes v2.2: the slim look, kid hair, smooth clothes",
       "intro": [
-        "Your last notes, as I read them. He stands relaxed, not stiff: a bigger forward slouch, shoulders rounded a little forward, knees softly bent. His legs are thinner, and the trousers run straight past the knee and calf so no muscle shapes show, then taper to a plain hem with no ring. The shoes are smaller (smaller feet, thinner soles, a lower opening). The cuffs are plain hems. The steel ring is a thin band halfway up the collar. The hair is back to take 3's style, a fringe of soft locks, kept matte.",
-        "The clothes now have wrinkles: sculpted folds radiating inside the elbows, bunching above the cuffs and the trouser hems, dragging from the armpits and the crotch, and a few above the pullover's hem and behind the knees. If something still isn't what you mean, draw on a picture or send a reference of the kind of look you want, not the INSIDE model, and I'll match it."
+        "The legs are straight again: last time's soft knees tilted the shins back, which made the ankles look bent. That was the model's own pose, and checkpoint B would not have fixed it. The hair is a kid's cut, not a formal short one: fuller and rounder, a longer fringe of soft rounded locks, the back of the head covered down to the nape, the hair cut in an arch over where the ear would be (skin there, no ear) and no sideburns. The clothes are smooth, with no wrinkles.",
+        "The neck ring and ORRIN's line are part of the approved story, not decoration: the ring is the steel collar the helmet locked onto, left on his liner (GAME_DESIGN §3.0), and ORRIN's teal line on his wrist is how the game gives its hints and story flickers (§6.2). So they stay, made as small as they can be: the ring is now a thin steel edge at the top of the collar, and the sleeve ends in a plain, flush hem carrying the teal line. Say if you still want them gone; the hints would then need another signal."
       ],
       "reply": {
-        "key": "huskfall-kes-v22g",
+        "key": "huskfall-kes-v22h",
         "title": "Your reply",
         "note": "Kept on this phone only until you copy it.",
         "lead": "Kes v2.2 looks:",
-        "notes": "What is still wrong, and where (posture, legs, shoes, hems, ring, hair, wrinkles)",
+        "notes": "What is still wrong, and where (hair, neck, legs, shoes, sizes)",
         "questions": [
           {
             "q": "Which look?",
@@ -220,22 +220,22 @@
           "src": "kes-v22-turn.jpg",
           "w": 1520,
           "h": 516,
-          "alt": "Kes v2.2's slim look from four sides: a relaxed stance with a slight slouch and soft knees, a loose teal pullover with folds, slim straight black trousers ending in a plain hem, small black shoes, short black hair with a fringe of soft locks",
-          "caption": "The slim look, relaxed, with wrinkles: front, three-quarter, side and back."
+          "alt": "Kes v2.2's slim look from four sides: straight legs, a smooth teal pullover and black trousers, small black shoes, a full kid's haircut covering the back of the head",
+          "caption": "The slim look: straight legs, smooth clothes, the kid cut. Front, three-quarter, side and back."
         },
         {
           "src": "kes-v22-head.jpg",
           "w": 1260,
           "h": 420,
           "alt": "The slim look's head from the front, side and back: a smooth plain oval face, matte black hair with angled triangular tufts, sharp sideburns and a flush nape, a slim collar with the steel ring at its base",
-          "caption": "Slim: take 3's hair back, a thin steel ring on the collar."
+          "caption": "The kid cut: a fringe of soft rounded locks, an arch over the ear's place, no sideburns, the back covered."
         },
         {
           "src": "kes-v22-detail.jpg",
           "w": 1200,
           "h": 400,
           "alt": "The slim look up close: the collar, ring and receiver; the slim right cuff with ORRIN's teal line and his relaxed hand; the clean trouser hem, black socks and thin-soled slip-ons",
-          "caption": "Slim: the thin ring and receiver; folds above the plain cuff with ORRIN's line; folds above the plain trouser hems and the smaller shoes."
+          "caption": "The thin ring at the collar's top edge and the receiver; the plain sleeve hem with ORRIN's line; plain trouser ends and small shoes."
         },
         {
           "src": "kes-v22-soft-turn.jpg",

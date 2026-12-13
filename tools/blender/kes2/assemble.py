@@ -158,7 +158,7 @@ def build_v3(seed=7):
         bv, bf, bm = subdivide(bv, bf, bm)
     if tailor.FOLD_STYLE == 'strokes':
         bv = tailor.wrinkles(bv, bf, bm, k.J, k.waist_z, B.C.TROUSER_HEM_Z)
-    else:
+    elif tailor.FOLD_STYLE == 'waves':
         bv = tailor.folds(bv, bf, bm, k.J, k.waist_z, B.C.TROUSER_HEM_Z)
     shells, parts = {}, []
     for s in 'LR':

@@ -225,7 +225,7 @@ def folds(V, faces, masks, J, waist_z, hem_z):
 
 # -- the slim look's wrinkles: sculpted fold strokes where cloth bunches and drags --------------------------------
 
-FOLD_STYLE = pick(soft='waves', slim='strokes')
+FOLD_STYLE = pick(soft='waves', slim='none')  # slim: smooth clothes (the owner, 2026-12-13: "not wrinkled")
 FOLD_SEED = 11
 FOLD_GAIN = 1.8  # the strokes' heights below, scaled: folds that read at game distance
 

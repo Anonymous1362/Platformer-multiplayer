@@ -349,8 +349,10 @@ NECKLINE = pick(soft=(-0.057, -0.027), slim=(-0.048, -0.032))
 # top's neck tucked inside it, assemble.cut_head), the ring flush at its base
 COLLAR_FIT = pick(soft='body', slim='neck')
 COLLAR_BACK_ROOM = pick(soft=0.0, slim=0.005)  # the slim collar's back sits this much further out, on the top's neck
-RING_AT = pick(soft=('rim', 0.013), slim=('mid', 0.45))  # slim: a thin band about halfway up
-RING_PROFILE = pick(soft=(0.0090, 0.0042), slim=(0.0055, 0.0024))  # the steel ring: height, thickness (slim: thin)
+RING_AT = pick(soft=('rim', 0.013), slim=('rim', 0.0045))  # slim: a thin steel edge just under the collar's top
+RING_PROFILE = pick(soft=(0.0090, 0.0042), slim=(0.0045, 0.0020))  # the steel ring: height, thickness (slim: thin)
+CUFF_BAND = pick(soft=True, slim=True)  # a band at the sleeve's end (slim: a flush hem, just a clean edge)
+COLLAR_RIM = pick(soft='rolled', slim='flat')  # slim: a plain fabric edge, not a rolled tube
 TURNUPS = pick(soft=True, slim=False)  # slim: a clean, slim hem above the ankle instead of turned-up cuffs
 TURNUP2 = (0.022, 0.0034)  # the turn-ups: width, thickness
 LEG_HEM = None  # the slim look's trouser hem band (width, thickness), or None: the trousers just end
@@ -358,7 +360,7 @@ HEM_MEASURE_UP = pick(soft=0.0, slim=0.010)
 HEM_FIT = pick(soft='section', slim='room')  # where the top's hem band takes its outline
 HEM2 = pick(soft=(0.016, 0.0028), slim=(0.020, 0.0020))  # the top's hem band: width, thickness
 HEM_UP = pick(soft=0.004, slim=0.0)  # its middle above the top's edge (slim: on it, covering where the top ends)
-CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.007, 0.0005))  # the cuff band: width, thickness (slim: a thin hem)
+CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.007, 0.0004))  # the cuff band: width, thickness (slim: a thin hem)
 
 
 def collar_frame_on(neck):
@@ -476,10 +478,15 @@ def _collar_on(k, neck, n, arc):
     lookup = {}
     for i, ang in enumerate(spec['angles']):
         r, t0, top = spec['r'][i], spec['tb'][i] - COLLAR_BELOW, spec['t_top'][i]
-        pts = [(r + hw, t0), (r + hw, top - hw)]
-        pts += [(r + hw * math.cos(math.pi * j / arc), top - hw + hw * math.sin(math.pi * j / arc))
-                for j in range(1, arc)]
-        pts += [(r - hw, top - hw), (r - hw, t0)]
+        if COLLAR_RIM == 'rolled':
+            pts = [(r + hw, t0), (r + hw, top - hw)]
+            pts += [(r + hw * math.cos(math.pi * j / arc), top - hw + hw * math.sin(math.pi * j / arc))
+                    for j in range(1, arc)]
+            pts += [(r - hw, top - hw), (r - hw, t0)]
+        else:  # a plain edge, just rounded at its corners
+            e = 0.0012
+            pts = [(r + hw, t0), (r + hw, top - e), (r + hw - e * 0.3, top - e * 0.3), (r + hw - e, top),
+                   (r - hw + e, top), (r - hw + e * 0.3, top - e * 0.3), (r - hw, top - e), (r - hw, t0)]
         lookup[round(ang, 9)] = pts
     verts, faces, uvs = _sweep(base, axis, u, v, n, lambda ang: lookup[round(ang, 9)])
     return verts, faces, uvs, spec
@@ -533,21 +540,25 @@ def build_on_body(k, neck):
         sleeve = side & (k.hi.masks['top'] > 0.5)
         out = {}
         for n_around, steps, key in ((16, 0, 'lo'), (72, 4, 'hi')):
-            sec = _ring_section(hi, faces, sleeve, c - 0.006 * a, a, np.array([0.0, 0.0, 1.0]), n_around, 0.0010)
-            sec = geom.Section(c + 0.001 * a, sec.axis, sec.u, sec.v, sec.angles, sec.radii)
+            at = -0.006 if CUFF_BAND else -0.014
+            sec = _ring_section(hi, faces, sleeve, c + at * a, a, np.array([0.0, 0.0, 1.0]), n_around, 0.0010)
+            sec = geom.Section(c + (0.001 if CUFF_BAND else -0.010) * a, sec.axis, sec.u, sec.v, sec.angles,
+                               sec.radii)
             r = float(sec.radii.max())
             sec = geom.Section(sec.centre, sec.axis, sec.u, sec.v, sec.angles, np.full(n_around, r))
             out[key] = (sec, geom.band(sec, geom.rounded_profile(CUFF2[0], CUFF2[1], steps, inset=0.004)))
         sec, (v, f, uv) = out['lo']
         _hs, (hv, hf, _) = out['hi']
-        cuff = Part(f'cuff_{s}', v, f, 'cuff', uv=uv, hi=(hv, hf))
-        cuff.band = (sec.centre, sec.axis)
-        parts.append(cuff)
-        if s == 'R':
+        if CUFF_BAND:
+            cuff = Part(f'cuff_{s}', v, f, 'cuff', uv=uv, hi=(hv, hf))
+            cuff.band = (sec.centre, sec.axis)
+            parts.append(cuff)
+        if s == 'R':  # ORRIN's line: on the cuff band, or on the sleeve itself just above its end
             look = np.array([-1.0, -0.35, 0.25])
             want = geom.unit(look - sec.axis * np.dot(look, sec.axis))
             centre_ang = math.atan2(want @ sec.v, want @ sec.u)
-            band_r = geom.Section(sec.centre, sec.axis, sec.u, sec.v, sec.angles, sec.radii + CUFF2[1] + 0.0004)
+            lift = CUFF2[1] + 0.0004 if CUFF_BAND else 0.0003
+            band_r = geom.Section(sec.centre, sec.axis, sec.u, sec.v, sec.angles, sec.radii + lift)
             sv, sf = _arc_strip(band_r, centre_ang - 0.62, centre_ang + 0.62, geom.rounded_profile(0.0026, 0.0009, 0), 6)
             parts.append(Part('orrin_line', sv, sf, 'orrin', material='orrin', hi=None))
     # the hem: a firm band round the top's lower edge, over the trousers' waist

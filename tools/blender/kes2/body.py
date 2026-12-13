@@ -38,7 +38,7 @@ ARM_DROP_DEG = pick(soft=0.0, slim=-9.5)  # slim: (negative) raised to about 45 
 UPPER = ('spine_03', 'neck', 'head')
 # the slim look's legs: MakeHuman stands with its knees bent about 14 degrees (the trousers dented there); the thigh
 # is brought to LEAN degrees forward and the shin to SHIN_LEAN back, the foot kept flat (None: as MakeHuman has them)
-LEG_STRAIGHT = pick(soft=None, slim=(3.5, -2.0))  # slim: soft knees, a few degrees bent, not locked
+LEG_STRAIGHT = pick(soft=None, slim=(1.0, 0.0))  # slim: straight legs, the shins upright (no bent ankles)
 STANCE_X = pick(soft=0.098, slim=0.084)  # the ankles' distance from the middle once the legs are brought in
 FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 # A relaxed hand: each finger's three joints curl a little (degrees, index to little finger, more toward the little
