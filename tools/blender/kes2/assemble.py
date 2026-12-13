@@ -124,6 +124,11 @@ def cut_head(k, verts, faces, masks, neck, below_rim=0.006):
     head_w = k.hi.weights[:, k.names.index('head')]
     neck_w = k.hi.weights[:, k.names.index('neck')]
     neckish = (head_w + neck_w) > 0.25  # the body's own neck and head, wherever they are above the rim
+    if gear.COLLAR_FIT == 'neck':
+        # ...but beside the collar only what is really his neck: the shoulders' cloth there (a little neck weight,
+        # raised by the slouch) stays, so nothing tears open beside the collar
+        outside = r > gear.collar_at(spec, ang, 'r') + gear.COLLAR_WALL + 0.002
+        neckish = neckish & (~outside | ((head_w + neck_w) > 0.6))
     drop = ((t > top) & (inside | neckish)) | (head_w > 0.5)
     kept = [f for f in faces if not any(drop[i] for i in f)]
     used = sorted({i for f in kept for i in f})
@@ -212,13 +217,75 @@ def build_v3(seed=7):
     parts += gear.build_on_body(k, HD.neck())
     hair = H2.Hair(k, raycaster((hv, hf)), seed)
     dv, df = hair.dense()
-    if HD.PITCH_DEG:  # the head bowed a little: head and hair turned together about the collar's top
-        spec = gear.collar_spec(k, HD.neck(), 96)
-        base, axis = spec['frame'][0], spec['frame'][1]
-        pivot = base + float(np.mean(spec['t_top'])) * axis
-        hv, dv = HD.bow(hv, pivot), HD.bow(dv, pivot)
+    if B.DRESSED_SLOUCH:
+        bv, hv, dv = bend_upper(k, bv, bw, parts, hv, dv, *B.DRESSED_SLOUCH, bf=bf)
     parts.append(gear.Part('hair', dv, df, 'hair', rigid='head'))
     return Kes3(k=k, body=(bv, bf, bm), head=(hv, hf), shoes=shells, parts=parts, hair=hair)
+
+
+def bend_upper(k, bv, bw, parts, hv, dv, deg, lift, bf=None):
+    """The dressed figure's upper back rounded by `deg` (the slim look): a turn about a line across him at the
+    shoulder blades, eased in from the middle of the back up to them, and the whole of whatever is above them, his
+    arms, and what is worn on them, turned in full; then the head and hair lifted back by `lift` about the collar's
+    top. Moves k.J to match. Returns the body's, the head's and the hair's vertices; parts are moved in place."""
+    from mathutils import kdtree
+    import math as _m
+    J = k.J
+    lo_z, hi_z = J['spine-2'][2], J['spine-1'][2] + 0.01
+    pivot = np.array([0.0, 0.5 * (J['spine-2'][1] + J['spine-1'][1]), 0.5 * (lo_z + hi_z)])
+    a = _m.radians(deg)
+    R = np.array([[1.0, 0.0, 0.0], [0.0, _m.cos(a), -_m.sin(a)], [0.0, _m.sin(a), _m.cos(a)]])
+    names = k.names
+    arm_idx = [names.index(f'{n}_{s}') for s in 'LR' for n in B.ARM[1:]]
+
+    def weight(P, W):
+        ramp = geom.smoothstep(lo_z, hi_z, P[:, 2])
+        arm = np.clip((W[:, arm_idx].sum(axis=1) - 0.2) / 0.5, 0.0, 1.0)
+        return np.maximum(ramp, arm)
+
+    def move(P, w):
+        return P + np.reshape(w, (-1, 1)) * ((P - pivot) @ R.T + pivot - P)
+
+    kd = kdtree.KDTree(len(bv))
+    for i, p_ in enumerate(bv):
+        kd.insert(Vector(p_), i)
+    kd.balance()
+    wb = weight(bv, bw)
+    if bf is not None:  # eased over the cloth, so the turn never shears where an arm meets his side
+        wb = geom.Smoother(len(bv), bf).blur(wb, 30)
+
+    def near_w(P):
+        return np.array([wb[kd.find(Vector(p_))[1]] for p_ in P])
+
+    for part in parts:
+        if part.rigid == 'head':
+            continue
+        if part.rigid:  # a hard part (the receiver): turned whole, by the weight where it sits
+            wr = near_w(part.verts.mean(axis=0)[None, :])[0]
+            part.verts = move(part.verts, np.full(len(part.verts), wr))
+            if part.hi is not None:
+                hv_, hf_ = part.hi
+                part.hi = (move(np.asarray(hv_), np.full(len(hv_), wr)), hf_)
+            continue
+        part.verts = move(part.verts, near_w(part.verts))
+        if part.hi is not None:
+            hv_, hf_ = part.hi
+            part.hi = (move(np.asarray(hv_), near_w(hv_)), hf_)
+    bv = move(bv, wb)
+    one = lambda P: np.ones(len(P))  # noqa: E731
+    hv, dv = move(hv, one(hv)), move(dv, one(dv))
+    for key in J:  # the joints with them: the upper body's in full, the rest by height
+        w_ = 1.0 if key.startswith(('neck', 'head', 'clavicle', 'shoulder', 'elbow', 'hand', 'finger')) else \
+            float(geom.smoothstep(lo_z, hi_z, J[key][2]))
+        J[key] = move(J[key][None, :], np.array([w_]))[0]
+    # the head lifted back a little about the collar's top, so he looks ahead
+    collar = next(p_ for p_ in parts if p_.name == 'collar')
+    top_c = collar.verts[collar.verts[:, 2] > np.percentile(collar.verts[:, 2], 80)].mean(axis=0)
+    b_ = _m.radians(-lift)
+    Rl = np.array([[1.0, 0.0, 0.0], [0.0, _m.cos(b_), -_m.sin(b_)], [0.0, _m.sin(b_), _m.cos(b_)]])
+    hv = (hv - top_c) @ Rl.T + top_c
+    dv = (dv - top_c) @ Rl.T + top_c
+    return bv, hv, dv
 
 
 def quadriflow(name, verts, faces, target, voxel=0.0015):

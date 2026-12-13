@@ -165,7 +165,10 @@ ob.data.materials.append(m)
 add('head', kes.head[0], kes.head[1], ['skin'] * len(kes.head[1]))
 for s_, (sv, sf) in kes.shoes.items():
     add(f'shoe_{s_}', sv, sf, ['shoe'] * len(sf))
+HIDE = set(filter(None, os.environ.get('KES_HIDE', '').split(',')))  # previews: parts left out, to see under them
 for p in kes.parts:
+    if p.name in HIDE:
+        continue
     v, f = (p.hi if p.hi is not None else (p.verts, p.faces))
     add(p.name, v, f, [p.region] * len(f))
 
@@ -236,6 +239,13 @@ shots = {
 }
 only = os.environ.get('KES_SHOTS')
 if only:  # previews can also ask for the legs close up
+    cc_ = next(p_ for p_ in kes.parts if p_.name == 'collar').verts.mean(axis=0)
+    ap_ = k.J['shoulder_R'] + np.array([0.0, 0.0, -0.08])
+    shots.update({'armpit': (-50, centred(-50, ap_), float(ap_[2]), 0.18, (400, 400)),
+                  'armpit_b': (215, centred(215, ap_), float(ap_[2]), 0.18, (400, 400))})
+    shots.update({'collar_bs': (125, centred(125, cc_), float(cc_[2]), 0.13, (400, 400)),
+                  'collar_fs': (-60, centred(-60, cc_), float(cc_[2]), 0.13, (400, 400)),
+                  'collar_side': (90, centred(90, cc_), float(cc_[2]), 0.13, (400, 400))})
     shots.update({'legs': (-35, 0.0, 0.34, 0.74, (380, 520)), 'legside': (90, 0.0, 0.34, 0.74, (380, 520)),
                   'legback': (180, 0.0, 0.34, 0.74, (380, 520)), 'legfront': (0, 0.0, 0.34, 0.74, (380, 520))})
     shots = {n: shots[n] for n in only.split(',')}

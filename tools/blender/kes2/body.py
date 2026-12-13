@@ -31,16 +31,21 @@ BEND_DEG = pick(soft=12.0, slim=18.0)  # the elbows' rest bend once the forearms
 # the slim look's posture (the owner, 2026-12-13): a slight, relaxed forward slouch of the upper body (degrees, about
 # the middle of the back), shoulders sloping softly down (about the collarbones' inner ends) and the arms lowered
 # into a softer A-pose, about 34 degrees from the body
-SLOUCH_DEG = pick(soft=0.0, slim=10.0)
+SLOUCH_DEG = pick(soft=0.0, slim=9.0)
+# slim: the top of the spine rounded over the upper back once he is dressed (the owner, 2026-12-13: a slouch in the
+# spine, not a stiff spine with only the head bent): everything above the shoulder blades turns forward together
+# (body, collar, head, hair, arms and what is on them), so no seam can open; then the head lifts a little back up, so
+# he looks ahead, not at the floor. (degrees forward, degrees the head lifts back)
+DRESSED_SLOUCH = pick(soft=None, slim=(11.0, 6.0))
 SHOULDER_DROP_DEG = pick(soft=0.0, slim=7.0)
 SHOULDER_ROUND_DEG = pick(soft=0.0, slim=7.0)  # slim: the shoulders rounded a little forward, relaxed
-ARM_DROP_DEG = pick(soft=0.0, slim=18.5)  # slim: down to about 18 degrees off his sides, relaxed (2026-12-13)
+ARM_DROP_DEG = pick(soft=0.0, slim=14.5)  # slim: down to about 22 degrees off his sides, relaxed (2026-12-13)
 UPPER = ('spine_03', 'neck', 'head')
 FEET_FLAT = pick(soft=False, slim=True)  # slim: the feet kept flat when the legs are brought in
 # the slim look's legs: MakeHuman stands with its knees bent about 14 degrees (the trousers dented there); the thigh
 # is brought to LEAN degrees forward and the shin to SHIN_LEAN back, the foot kept flat (None: as MakeHuman has them)
 LEG_STRAIGHT = pick(soft=None, slim=(1.0, 0.0))  # slim: straight legs, the shins upright (no bent ankles)
-STANCE_X = pick(soft=0.098, slim=0.078)  # the ankles' distance from the middle once the legs are brought in
+STANCE_X = pick(soft=0.098, slim=0.072)  # the ankles' distance from the middle once the legs are brought in
 FEET_ON_GROUND = pick(soft=False, slim=True)  # slim: the whole body lifted so his soles rest on the shoes'
 FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
 # A relaxed hand: each finger's three joints curl a little (degrees, index to little finger, more toward the little
@@ -50,6 +55,7 @@ CLOSE = 0.65
 THUMB_IN, THUMB_CURL = 10.0, (4, 8, 8)
 CHEST_SMOOTH = pick(soft=0, slim=60)  # plain smoothing passes round each nipple
 SKIN_NECK_ONLY = pick(soft=False, slim=True)
+ARMPIT_RELAX = pick(soft=0, slim=40)  # Taubin passes round each armpit (slim: arms down)
 CROTCH = pick(soft=(0.06, 80), slim=(0.035, 30))  # the crotch's smoothing: radius, passes (slim: no web between thighs)
 DRESS_SMOOTH = pick(soft=30, slim=80)  # Taubin passes under the cloth (slim: thin cloth, so more: no anatomy)
 CLOTH = pick(soft={'top': 0.009, 'trousers': 0.008, 'collar': 0.0, 'sock': 0.0012},  # cloth off the skin
@@ -505,6 +511,11 @@ class Body:
                 for _ in range(CHEST_SMOOTH):
                     V = sm.step(V, (0.5 * w)[:, None])
         V = sm.run(V, body * 0.5 * m['sock'], 4)
+        if ARMPIT_RELAX:  # the arms brought down fold MakeHuman's armpits: relaxed smooth where arm meets side
+            for s_ in 'LR':
+                c = J[f'shoulder_{s_}'] + np.array([-0.022 if s_ == 'L' else 0.022, 0.0, -0.055])
+                w = np.exp(-np.sum((V - c) ** 2, axis=1) / 0.045 ** 2) * body
+                V = sm.run(V, 0.8 * w, ARMPIT_RELAX)
         n = geom.vertex_normals(V, self.hi.faces)
         off = CLOTH['top'] * m['top'] + CLOTH['trousers'] * m['trousers'] + CLOTH['collar'] * m['collar'] + \
             CLOTH['sock'] * m['sock']

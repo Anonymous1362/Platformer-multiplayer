@@ -143,8 +143,16 @@ def give_room(k):
         V = torso_hull(V, top, k, sm)
     if HANG:
         V = hang(V, trousers, k.J, sm)
+    if ARMPIT_RELAX:  # the arms hang close: the cloth where sleeve meets side relaxed once it has its room
+        for s_, sx in (('L', 1.0), ('R', -1.0)):
+            c = k.J[f'shoulder_{s_}'] + np.array([-sx * 0.020, 0.0, -0.065])
+            w = np.exp(-np.sum((V - c) ** 2, axis=1) / 0.055 ** 2) * np.clip(top, 0.0, 1.0)
+            V = sm.run(V, 0.9 * w, ARMPIT_RELAX)
     k.hi.verts = V
     return V
+
+
+ARMPIT_RELAX = pick(soft=0, slim=60)
 
 
 # -- the slim look's pullover: cloth spans the chest, never dips between its points ------------------------------
@@ -234,6 +242,11 @@ def torso_hull(V, top, k, sm):
     wf = f - np.floor(f)
     want = ((R[i0, j0] * (1 - wf) + R[i0, j1] * wf) * (1 - wg) + (R[i1, j0] * (1 - wf) + R[i1, j1] * wf) * wg)
     fade = geom.smoothstep(zhi, zhi - 0.045, V[:, 2]) * on
+    # never out into a sleeve: near each arm the drape lets go (his arms hang close to his sides)
+    for s_ in 'LR':
+        S, E, Hn = J[f'shoulder_{s_}'], J[f'elbow_{s_}'], J[f'hand_{s_}']
+        d_arm = np.minimum(_line(V, S, E)[0], _line(V, E, Hn)[0])
+        fade = fade * geom.smoothstep(SLEEVE_ROOM[0] + 0.004, SLEEVE_ROOM[0] + 0.030, d_arm)
     new_r = r + fade * np.clip(want - r, 0.0, None)
     out = V.copy()
     out[:, :2] = c + rel / np.maximum(r, 1e-9)[:, None] * new_r[:, None]
@@ -245,7 +258,7 @@ def torso_hull(V, top, k, sm):
 HANG = pick(soft=False, slim=True)
 HANG_EASE = (0.0030, 0.0045)  # the cloth's distance off the body's hull at the top of the leg and at the hem
 HANG_TAPER = 0.005  # below the knee the cloth comes this much closer to the hull by the hem (never onto the body)
-HANG_GAP = (0.004, 0.011)  # the least half gap between the trouser legs: at the crotch, and from mid-thigh down
+HANG_GAP = (0.003, 0.007)  # the least half gap between the trouser legs: at the crotch, and from mid-thigh down
 HANG_SECTORS = 36
 HANG_BIN = 0.008
 
@@ -511,10 +524,12 @@ def seams(V, faces, masks, J, waist_z, hem_z):
         au = geom.unit(E - S)
         t = (V - S) @ au
         disp += top * arm * _seam(t - 0.012, w, d) * ((V[:, 2] > S[2] - 0.08))
-        # underarm: along the underside of the sleeve, armpit to cuff
+        # underarm: along the side of the sleeve that faces his body, armpit to cuff (toward his middle, not
+        # "down": a hanging arm has no underside)
         for a_, b_ in ((S, E), (E, H)):
             ax = geom.unit(b_ - a_)
-            down = geom.unit(np.array([0.0, 0.0, -1.0]) - ax * ax[2])
+            inward = np.array([-sx, 0.0, -0.35])
+            down = geom.unit(inward - ax * np.dot(inward, ax))
             tt, th, rr = _around(V, a_, ax, down)
             disp += top * arm * _seam(th * np.maximum(rr, 0.01), w, d) * (tt > 0.0) * \
                 (tt < np.linalg.norm(b_ - a_))

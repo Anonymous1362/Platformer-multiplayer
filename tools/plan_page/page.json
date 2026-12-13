@@ -3,7 +3,7 @@
   "search": "A production plan for a cinematic survival adventure game, read on a phone: a rail of build steps over a foggy ridge, the game's length beside its genre, and tabs for the decisions to answer, the 3D plan, the game design, the roadmap, the handoff and the art bible. Pick answers and copy a reply. Dark charcoal and fog-teal survey-binder styling.",
   "header": {
     "h1": "Huskfall: one journey, about four hours",
-    "lede": "Game Design v4 is approved. <b>Kes v2.2, checkpoint A: standing at ease, fuller wrists, a slimmer top, and a look at him in the game's light, in the first tab. Your call before texturing.</b>",
+    "lede": "Game Design v4 is approved. <b>Kes v2.2, checkpoint A: a child's arm lengths and a rounded upper back, in the first tab. Your call before texturing.</b>",
     "bars": {
       "label": "Story length in hours: Limbo 3.5 to 3.9, INSIDE 3.5 to 4, Little Nightmares about 3.5, Little Nightmares II about 5.5, Huskfall v4 3.5 to 4, the old plan 7 to 8",
       "top": 8,
@@ -162,15 +162,15 @@
     {
       "id": "kes",
       "label": "Kes v2.2",
-      "title": "Kes v2.2: at ease, and in the game's light",
+      "title": "Kes v2.2: a child's arms, a rounded back",
       "intro": [
-        "He stands at ease: arms down, elbows a little bent, shoulders rounded forward and his head bowed a little. His forearms and wrists are a real ten-year-old's now (about 14 cm round at the wrist), not sticks.",
-        "The pullover is slimmer: it hangs straight only in front and behind, so the chest doesn't stand out, and its sides follow him down, so it matches the slim trousers instead of looking bulky. The sleeves are rolled back once, with ORRIN's teal line on the right roll; the collar is a fine-ribbed knit.",
-        "The last picture shows him in the game's kind of light (cold fog, a pale backlight, a far amber lamp). The grey turntable is only for checking shapes; this is closer to how you'll see him in play.",
+        "His arms were the problem: last pass's fuller forearms also stretched them about 3 cm, so his hands hung low. Now his forearm is a real ten-year-old's, a little shorter than his upper arm, with his fingertips at mid-thigh. The wrists keep their fuller shape. The torso is a little shorter, so his back no longer looks long.",
+        "The slouch is in his spine now, not just his head: his upper back rounds forward, carrying his shoulders, arms, collar and head together, and his head comes back up so he looks ahead. I checked the collar, armpits and shoulders in close-ups from every side; nothing tears or creases.",
+        "The pullover stays slim, with rolled sleeves and ORRIN's teal line on the right roll, and the collar is a fine-ribbed knit. The last picture shows him in the game's kind of light.",
         "Checkpoint B adds what flat colours can't: fabric texture, wear and dirt, and colour variation in the clothes and skin. Animation brings the life."
       ],
       "reply": {
-        "key": "huskfall-kes-v22k",
+        "key": "huskfall-kes-v22l",
         "title": "Your reply",
         "note": "Kept on this phone only until you copy it.",
         "lead": "Kes v2.2 looks:",
@@ -209,8 +209,8 @@
           "src": "kes-v22-turn.jpg",
           "w": 1520,
           "h": 516,
-          "alt": "Kes v2.2's slim look from four sides, standing at ease with his head bowed a little: a slim teal pullover with a ribbed collar and rolled sleeves, black cargo trousers with a gap between the legs, grey socks, charcoal sneakers on warm grey soles, a kid's haircut",
-          "caption": "Standing at ease: a slimmer pullover, rolled sleeves, cargo trousers and sneakers. Front, three-quarter, side and back."
+          "alt": "Kes v2.2's slim look from four sides: a child's proportions, his upper back rounded and head up, arms hanging with his fingertips at mid-thigh, a slim teal pullover with rolled sleeves and a ribbed collar, black cargo trousers, grey socks, charcoal sneakers",
+          "caption": "A rounded upper back and a child's arms. Front, three-quarter, side and back."
         },
         {
           "src": "kes-v22-head.jpg",

@@ -65,13 +65,13 @@ SHAPE.update(pick(soft={}, slim={
     'neck/neck-back-scale-depth-decr': 0.6,
     # a child's: the torso a little shorter than MakeHuman's (take 4 had it 13% shorter, which left the arms long
     # for it, the owner 2026-12-13)
-    'torso/torso-scale-vert-decr': 0.9,
+    'torso/torso-scale-vert-decr': 1.2,
     # ...and the legs shorter, so his hips sit at half his height, the shin no longer than the thigh (the knee at a
     # child's height, about 0.27 of his height) and the upper arm longer than the forearm, as a real child's
     'legs/upperlegs-height-decr': 0.5,
     'legs/lowerlegs-height-decr': 1.25,
     'arms/measure-upperarm-length-incr': 0.3,
-    'arms/measure-lowerarm-length-decr': 0.2,
+    'arms/measure-lowerarm-length-decr': 0.8,
 }))
 for _s in 'lr':
     SHAPE.update({
@@ -100,9 +100,7 @@ for _s in 'lr':
         # wrist is about 14 cm round, his forearm about 17 cm
         f'arms/{_s}-lowerarm-scale-horiz-decr': 0.0,
         f'arms/{_s}-lowerarm-scale-depth-decr': 0.0,
-        f'arms/{_s}-lowerarm-scale-horiz-incr': 0.2,
-        f'arms/{_s}-lowerarm-scale-depth-incr': 0.2,
-        f'arms/{_s}-lowerarm-fat-incr': 0.3,
+        f'arms/{_s}-lowerarm-fat-incr': 0.45,  # girth only: the scale targets would stretch the forearm too
         f'hands/{_s}-hand-scale-decr': 0.5,
         f'hands/{_s}-hand-fingers-diameter-decr': 0.35,
     }))
