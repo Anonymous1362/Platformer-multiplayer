@@ -352,12 +352,12 @@ COLLAR_BACK_ROOM = pick(soft=0.0, slim=0.005)  # the slim collar's back sits thi
 RING_AT = pick(soft=('rim', 0.013), slim=('base', 0.007))
 TURNUPS = pick(soft=True, slim=False)  # slim: a clean, slim hem above the ankle instead of turned-up cuffs
 TURNUP2 = (0.022, 0.0034)  # the turn-ups: width, thickness
-LEG_HEM = (0.009, 0.0015)  # the slim look's trouser hem: width, thickness
+LEG_HEM = (0.007, 0.0009)  # the slim look's trouser hem: a thin fabric hem, width and thickness
 HEM_MEASURE_UP = pick(soft=0.0, slim=0.010)
 HEM_FIT = pick(soft='section', slim='room')  # where the top's hem band takes its outline
 HEM2 = pick(soft=(0.016, 0.0028), slim=(0.020, 0.0020))  # the top's hem band: width, thickness
 HEM_UP = pick(soft=0.004, slim=0.0)  # its middle above the top's edge (slim: on it, covering where the top ends)
-CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.013, 0.0018))  # the cuff band: width, thickness
+CUFF2 = pick(soft=(0.020, 0.0026), slim=(0.009, 0.0010))  # the cuff band: width, thickness (slim: a thin hem)
 
 
 def collar_frame_on(neck):
@@ -559,7 +559,7 @@ def build_on_body(k, neck):
         sec = geom.Section(np.array([0.0, -0.02, zc]), sec.axis, sec.u, sec.v, sec.angles, sec.radii)
         if HEM_FIT == 'room':  # the slim top hangs on its cut (tailor's torso room): the hem follows that outline
             from . import tailor
-            w, fy, by = (float(x[0]) for x in tailor._interp_keys(tailor.TORSO_ROOM, np.array([zc])))
+            w, fy, by = (float(x[0]) for x in tailor._interp_keys(tailor.room_keys(k.J)[0], np.array([zc])))
             cy, d, n = 0.5 * (fy + by), 0.5 * (by - fy), tailor.TORSO_N
             a = sec.angles
             r = (np.abs(np.sin(a) / w) ** n + np.abs(np.cos(a) / d) ** n) ** (-1.0 / n) + 0.0015

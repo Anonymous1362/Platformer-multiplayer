@@ -25,7 +25,7 @@ LEG = ('thigh', 'thigh_twist', 'shin', 'foot', 'toe')
 
 SOLE_TOP = pick(soft=0.016, slim=0.008)  # the sole's height; the shoe's flat bottom sits on it
 CUFF_PAST_WRIST = 0.006  # the sleeve ends just past the wrist joint
-COLLAR_BACK = pick(soft=0.62, slim=0.12)  # the collar's top at the back, from the neck joint toward the head
+COLLAR_BACK = pick(soft=0.62, slim=0.22)  # the collar's top at the back, from the neck joint toward the head
 COLLAR_UNDER_CHIN = pick(soft=0.016, slim=0.024)  # ...and at the front, this far below the chin
 BEND_DEG = pick(soft=12.0, slim=16.0)  # the elbows' rest bend once the forearms are straightened (forward)
 # the slim look's posture (the owner, 2026-12-13): a slight, relaxed forward slouch of the upper body (degrees, about
@@ -33,7 +33,7 @@ BEND_DEG = pick(soft=12.0, slim=16.0)  # the elbows' rest bend once the forearms
 # into a softer A-pose, about 34 degrees from the body
 SLOUCH_DEG = pick(soft=0.0, slim=5.0)
 SHOULDER_DROP_DEG = pick(soft=0.0, slim=7.0)
-ARM_DROP_DEG = pick(soft=0.0, slim=9.0)
+ARM_DROP_DEG = pick(soft=0.0, slim=-9.5)  # slim: (negative) raised to about 45 degrees
 UPPER = ('spine_03', 'neck', 'head')
 # the slim look's legs: MakeHuman stands with its knees bent about 14 degrees (the trousers dented there); the thigh
 # is brought to LEAN degrees forward and the shin to SHIN_LEAN back, the foot kept flat (None: as MakeHuman has them)
@@ -45,6 +45,7 @@ FOREARM = ('forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_
 CURL = {'index': (9, 13, 9), 'middle': (12, 16, 10), 'ring': (15, 19, 12), 'pinky': (18, 22, 14)}
 CLOSE = 0.65
 THUMB_IN, THUMB_CURL = 10.0, (4, 8, 8)
+CHEST_SMOOTH = pick(soft=0, slim=30)  # plain smoothing passes round each nipple
 DRESS_SMOOTH = pick(soft=30, slim=80)  # Taubin passes under the cloth (slim: thin cloth, so more: no anatomy)
 CLOTH = pick(soft={'top': 0.009, 'trousers': 0.008, 'collar': 0.0, 'sock': 0.0012},  # cloth off the skin
              slim={'top': 0.0045, 'trousers': 0.004, 'collar': 0.0, 'sock': 0.0010})
@@ -475,6 +476,14 @@ class Body:
         cloth = np.clip(m['top'] + m['trousers'], 0.0, 1.0)
         V = sm.run(V, body * 0.7 * cloth, DRESS_SMOOTH)
         V = sm.run(V, body * m['trousers'] * cr, 80)
+        if CHEST_SMOOTH:  # the slim look's thin top: the two small chest points (MakeHuman's nipples) smoothed away
+            for sx in (1.0, -1.0):
+                near = (body > 0) & (V[:, 0] * sx > 0.02) & (V[:, 0] * sx < 0.08) & \
+                    (V[:, 2] > J['spine-2'][2]) & (V[:, 2] < J['shoulder_L'][2] - 0.03)
+                c = V[np.argmin(np.where(near, V[:, 1], np.inf))]
+                w = np.exp(-np.sum((V - c) ** 2, axis=1) / 0.02 ** 2) * body
+                for _ in range(CHEST_SMOOTH):
+                    V = sm.step(V, (0.5 * w)[:, None])
         V = sm.run(V, body * 0.5 * m['sock'], 4)
         n = geom.vertex_normals(V, self.hi.faces)
         off = CLOTH['top'] * m['top'] + CLOTH['trousers'] * m['trousers'] + CLOTH['collar'] * m['collar'] + \

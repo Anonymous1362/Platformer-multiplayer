@@ -162,13 +162,13 @@
     {
       "id": "kes",
       "label": "Kes v2.2",
-      "title": "Kes v2.2: the slim look, reworked (soft kept for comparison)",
+      "title": "Kes v2.2: the slim look, proportions and fit (soft kept for comparison)",
       "intro": [
-        "The slim look now has a child's proportions and posture. His torso is about 13% shorter and his legs a little shorter, so he reads compact rather than long. His head is 3% larger, which makes him about 5.1 heads tall; the 8% asked for came to 4.9 and looked top-heavy. His shoulders are narrower than his hips and slope softly. He stands with a slight forward slouch, his arms lower at about 34 degrees with a softer bend at the elbow. His legs stand straight: MakeHuman's knees were bent about 14 degrees, which dented the trousers, and the trousers now taper evenly from roomy thighs to slim ankles. The pullover is looser and a little boxy, hanging over the trousers, and the knee creases are gone.",
-        "Both sleeves stay full length. The approved 3D plan rules out a pushed-up sleeve as the INSIDE boy's, so rolling the right one is your call (asked below). The soft look (take 3) is kept for comparison; one setting switches between them. These are flat-colour renders in matte studio light. The slim look comes to about 5,650 game triangles."
+        "His hips now sit at half his height: the legs are about 7% shorter, which is what put the hip at the midpoint. His head is 6% larger again (9% over take 3) and sits 1 cm lower on a shorter neck; measured with the hair he is about 4.8 heads tall (5.0 without it), because a larger head lowers the count rather than raising it toward 5.3. His arms open to 45 degrees in fuller upper sleeves that taper to slim wrists. The pullover is loose and boxy, hanging straight from under the arms over his hips, cut in front of the chest so no anatomy shows, with no waist pinch. The trousers are roomy through the thighs and seat and taper evenly to narrow hems 3&ndash;4 cm above the shoes, over a band of dark sock. The cuffs and trouser hems are thin fabric hems now, not rings.",
+        "Both sleeves stay full length. The soft look (take 3) is kept for comparison; one setting switches between them. These are flat-colour renders in matte studio light, about 5,700 game triangles."
       ],
       "reply": {
-        "key": "huskfall-kes-v22e",
+        "key": "huskfall-kes-v22f",
         "title": "Your reply",
         "note": "Kept on this phone only until you copy it.",
         "lead": "Kes v2.2 looks:",
@@ -220,22 +220,22 @@
           "src": "kes-v22-turn.jpg",
           "w": 1520,
           "h": 516,
-          "alt": "Kes v2.2's reworked slim look from four sides: compact child proportions, a shorter torso, narrow sloping shoulders, a slight forward slouch, arms lower, a looser teal pullover over straight, evenly tapered black trousers, black socks and thin-soled slip-ons",
-          "caption": "The slim look, reworked: front, three-quarter, side and back."
+          "alt": "Kes v2.2's slim look from four sides: hips at half his height, a larger head, arms at 45 degrees, a loose boxy teal pullover over the hips, black trousers roomy at the thigh and tapering to thin hems above a band of dark sock, thin-soled black slip-ons",
+          "caption": "The slim look: front, three-quarter, side and back."
         },
         {
           "src": "kes-v22-head.jpg",
           "w": 1260,
           "h": 420,
           "alt": "The slim look's head from the front, side and back: a smooth plain oval face, matte black hair with angled triangular tufts, sharp sideburns and a flush nape, a slim collar with the steel ring at its base",
-          "caption": "Slim: the head 3% larger, matte hair with angled tufts, the slim collar with its ring at the base."
+          "caption": "Slim: the larger head on a shorter neck, matte hair with angled tufts."
         },
         {
           "src": "kes-v22-detail.jpg",
           "w": 1200,
           "h": 400,
           "alt": "The slim look up close: the collar, ring and receiver; the slim right cuff with ORRIN's teal line and his relaxed hand; the clean trouser hem, black socks and thin-soled slip-ons",
-          "caption": "Slim: collar, ring and receiver; the slim cuff with ORRIN's line; the clean hem, socks and slip-ons."
+          "caption": "Slim: the collar, ring and receiver on a smooth chest; the thin cuff hem with ORRIN's line; thin trouser hems over the socks."
         },
         {
           "src": "kes-v22-soft-turn.jpg",

@@ -21,23 +21,29 @@ from .boots import smin
 # the trouser legs: radius by height (z, m) around each leg's line, hip to ankle
 LEG_ROOM = pick(soft=[(0.62, 0.070), (0.52, 0.061), (0.42, 0.053), (0.34, 0.050), (0.22, 0.046), (0.10, 0.043)],
                 # slim: roomy and relaxed through the thighs, tapering evenly to a slim ankle
-                slim=[(0.68, 0.064), (0.56, 0.058), (0.44, 0.052), (0.34, 0.047), (0.22, 0.041), (0.10, 0.034)])
+                # slim: roomy through the thighs, tapering evenly through the knee to a narrow, fitted hem
+                slim=[(0.68, 0.070), (0.56, 0.063), (0.44, 0.053), (0.34, 0.046), (0.22, 0.038), (0.10, 0.030)])
 # the seat and hips: half width, front y, back y by height, a rounded box (superellipse, SEAT_N)
 SEAT_ROOM = pick(soft=[(0.56, 0.110, -0.078, 0.058), (0.62, 0.115, -0.090, 0.068), (0.68, 0.112, -0.096, 0.064),
                       (0.74, 0.104, -0.100, 0.056)],
-                 slim=[(0.60, 0.086, -0.070, 0.046), (0.66, 0.088, -0.078, 0.048), (0.72, 0.086, -0.082, 0.044),
-                       (0.78, 0.080, -0.084, 0.040)])
+                 slim=[(0.60, 0.094, -0.078, 0.050), (0.66, 0.097, -0.086, 0.052), (0.72, 0.094, -0.088, 0.048),
+                       (0.78, 0.086, -0.088, 0.042)])
 SEAT_BLEND = pick(soft=0.02, slim=0.035)  # how softly the seat runs into the legs (slim: no bulge at the hips)
 SEAT_N = 2.5
 # the top's torso: half width, front y, back y by height; it hangs straight below the chest
 TORSO_ROOM = pick(soft=[(0.66, 0.122, -0.124, 0.074), (0.74, 0.122, -0.124, 0.072), (0.84, 0.122, -0.127, 0.070),
                        (0.92, 0.122, -0.128, 0.072), (0.99, 0.104, -0.112, 0.070)],
-                  # slim: looser and a little boxy, hanging straight from the chest over the trousers' top
-                  slim=[(0.66, 0.106, -0.110, 0.047), (0.72, 0.105, -0.111, 0.048), (0.80, 0.104, -0.113, 0.051),
-                        (0.88, 0.102, -0.117, 0.051), (0.93, 0.088, -0.106, 0.048)])
+                  # slim: loose and boxy, hanging straight from under the arms to the hem over the hips; in front
+                  # of the chest, so no anatomy shows
+                  slim=[(0.60, 0.112, -0.128, 0.055), (0.70, 0.110, -0.129, 0.054), (0.80, 0.108, -0.130, 0.054),
+                        (0.88, 0.106, -0.132, 0.053), (0.93, 0.098, -0.128, 0.051), (0.98, 0.080, -0.104, 0.044)])
+# the slim look's heights above were set on its body at take 4 (these joints' heights); they follow his joints, so
+# they stay right when his proportions change (the soft look's are where they were)
+ROOM_ANCHORS = pick(soft=None, slim={'ankle': 0.050, 'knee': 0.392, 'upper-leg': 0.693, 'shoulder': 0.949,
+                                     'neck': 1.048})
 TORSO_N = pick(soft=2.8, slim=3.0)
 # the sleeves: radius at the armpit, the elbow and the cuff
-SLEEVE_ROOM = pick(soft=(0.042, 0.037, 0.033), slim=(0.033, 0.029, 0.025))
+SLEEVE_ROOM = pick(soft=(0.042, 0.037, 0.033), slim=(0.038, 0.030, 0.022))  # slim: fuller upper sleeves, slim wrists
 STEPS = 8
 
 
@@ -65,9 +71,31 @@ def _line(p, a, b):
     return np.linalg.norm(p - (a + t[:, None] * ab), axis=1), t
 
 
+def remap(keys, J):
+    """Room keys with their heights moved from the anchor joints' heights they were set on to his."""
+    if ROOM_ANCHORS is None:
+        return keys
+    names = sorted(ROOM_ANCHORS, key=ROOM_ANCHORS.get)
+    ref = np.array([ROOM_ANCHORS[n] for n in names])
+    now = np.array([J[n if n in ('neck',) else f'{n}_L'][2] for n in names])
+    out = []
+    for key in keys:
+        z = key[0]
+        i = int(np.clip(np.searchsorted(ref, z) - 1, 0, len(ref) - 2))  # the segment (extended at both ends)
+        t = (z - ref[i]) / (ref[i + 1] - ref[i])
+        out.append((float(now[i] + t * (now[i + 1] - now[i])),) + tuple(key[1:]))
+    return out
+
+
+def room_keys(J):
+    """(torso, seat, legs) room keys for body joints J."""
+    return remap(TORSO_ROOM, J), remap(SEAT_ROOM, J), remap(LEG_ROOM, J)
+
+
 def trouser_room(p, J):
-    out = _box(p, SEAT_ROOM, SEAT_N)
-    k = np.asarray(LEG_ROOM)
+    _torso, seat, legs = room_keys(J)
+    out = _box(p, seat, SEAT_N)
+    k = np.asarray(legs)
     for s in 'LR':
         hip, ankle = J[f'upper-leg_{s}'], J[f'ankle_{s}']
         d, _t = _line(p, hip + np.array([0.0, 0.0, 0.05]), ankle)
@@ -78,7 +106,7 @@ def trouser_room(p, J):
 
 
 def top_room(p, J):
-    out = _box(p, TORSO_ROOM, TORSO_N)
+    out = _box(p, room_keys(J)[0], TORSO_N)
     ra, re, rc = SLEEVE_ROOM
     for s in 'LR':
         S, E, H = J[f'shoulder_{s}'], J[f'elbow_{s}'], J[f'hand_{s}']

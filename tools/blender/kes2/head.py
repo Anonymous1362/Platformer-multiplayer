@@ -45,7 +45,8 @@ NECK_SQUASH = 0.92  # its width over its depth
 # posture (the slim look's slouch and shorter torso). The slim look's skull is SCALE larger (a child's larger head,
 # the owner, 2026-12-13), about PIVOT under the jaw, so the neck and the jaw line stay where they meet.
 ANCHOR = np.array([0.0, -0.032, 1.134])
-SCALE = pick(soft=1.0, slim=1.03)  # slim: +3% (with the shorter torso he is about 5.1 heads tall)
+SCALE = pick(soft=1.0, slim=1.09)  # slim: 9% larger (the owner, 2026-12-13: 3%, then 6% more)
+NECK_DROP = pick(soft=0.0, slim=0.010)  # slim: the head this much lower on his neck (a shorter neck)
 PIVOT = np.array([0.0, -0.060, 1.090])
 CHIN_Z = 1.063  # the fitted head's chin
 _shift = np.zeros(3)
@@ -54,7 +55,7 @@ _shift = np.zeros(3)
 def place(head_joint):
     """Moves the head onto MakeHuman's (posed) head joint."""
     global _shift
-    _shift = np.asarray(head_joint, dtype=np.float64) - ANCHOR
+    _shift = np.asarray(head_joint, dtype=np.float64) - ANCHOR - np.array([0.0, 0.0, NECK_DROP])
 
 
 def to_head(p):

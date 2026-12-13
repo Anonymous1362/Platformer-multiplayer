@@ -61,8 +61,9 @@ SHAPE.update(pick(soft={}, slim={
     'neck/neck-back-scale-depth-decr': 0.6,
     # compact, a child's not a small adult's: the torso about 13% shorter, the legs a little shorter with it
     'torso/torso-scale-vert-decr': 1.7,
-    'legs/upperlegs-height-decr': 0.3,
-    'legs/lowerlegs-height-decr': 0.15,
+    # ...and the legs shorter, so his hips sit at half his height
+    'legs/upperlegs-height-decr': 1.0,
+    'legs/lowerlegs-height-decr': 0.7,
 }))
 for _s in 'lr':
     SHAPE.update({
@@ -96,8 +97,8 @@ HEIGHT_M = 1.32
 # The outfit (§4): the suit's thin liner (a long-sleeved top with a soft high collar, slim trousers with worn knee
 # patches), low soft pod boots (their shapes: figure.py, gear.py, boots.py).
 BOOT_TOP_M = 0.105  # above the ground (Kes v2's pod boots; v2.2 wears slip-ons)
-TROUSER_HEM_Z = pick(soft=0.100, slim=0.084)  # the trousers end here; dark socks below, into the shoes
-WAIST_UP = pick(soft=0.25, slim=0.0)  # the top's hem: from the pelvis joint up to spine-3 (slim: over the hips)
+TROUSER_HEM_Z = pick(soft=0.100, slim=0.088)  # the trousers end here; dark socks below, into the shoes
+WAIST_UP = pick(soft=0.25, slim=-0.35)  # the top's hem: from the pelvis joint up to spine-3 (slim: over the hips)
 
 # Three muted colourways for the owner to pick (§4), in sRGB. Skin, hair, boots and gear are shared.
 COLOURWAYS = {
