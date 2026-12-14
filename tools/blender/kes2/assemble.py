@@ -217,10 +217,55 @@ def build_v3(seed=7):
     parts += gear.build_on_body(k, HD.neck())
     hair = H2.Hair(k, raycaster((hv, hf)), seed)
     dv, df = hair.dense()
+    if B.DRESSED_ARMS_DOWN:
+        bv = lower_arms(k, bv, bw, bf, parts, B.DRESSED_ARMS_DOWN)
     if B.DRESSED_SLOUCH:
         bv, hv, dv = bend_upper(k, bv, bw, parts, hv, dv, *B.DRESSED_SLOUCH, bf=bf)
     parts.append(gear.Part('hair', dv, df, 'hair', rigid='head'))
     return Kes3(k=k, body=(bv, bf, bm), head=(hv, hf), shoes=shells, parts=parts, hair=hair)
+
+
+def lower_arms(k, bv, bw, bf, parts, deg):
+    """The dressed figure's arms lowered by `deg` about his shoulders (the slim look is dressed in an A-pose, where
+    his collar's join is clean, then stands with his arms down): the body by its arm weights, eased over the cloth,
+    the parts on his arms (rolls, ORRIN's line) with them. Moves k.J to match; returns the body's vertices."""
+    from mathutils import kdtree
+    import math as _m
+    J = k.J
+    names = k.names
+    kd = kdtree.KDTree(len(bv))
+    for i, p_ in enumerate(bv):
+        kd.insert(Vector(p_), i)
+    kd.balance()
+    sm = geom.Smoother(len(bv), bf)
+    for s, sx in (('L', 1.0), ('R', -1.0)):
+        S = J[f'shoulder_{s}'].copy()
+        a = _m.radians(sx * deg)  # about the forward axis: down toward his side
+        R = np.array([[_m.cos(a), 0.0, _m.sin(a)], [0.0, 1.0, 0.0], [-_m.sin(a), 0.0, _m.cos(a)]])
+        w = bw[:, [names.index(f'{n}_{s}') for n in B.ARM[1:]]].sum(axis=1)
+        # eased over the cloth, but kept off his chest (which the arm's weight reaches): no squeezed lobes there
+        w = sm.blur(np.clip(w, 0.0, 1.0), 6) * geom.smoothstep(0.065, 0.105, bv[:, 0] * sx)
+
+        def turn(P, wt, S=S, R=R):
+            return P + np.reshape(wt, (-1, 1)) * ((P - S) @ R.T + S - P)
+
+        def near(P, w=w):
+            return np.array([w[kd.find(Vector(p_))[1]] for p_ in P])
+
+        for part in parts:
+            if (part.verts[:, 0].mean() * sx) <= 0.05:
+                continue
+            part.verts = turn(part.verts, near(part.verts))
+            if part.hi is not None:
+                hv_, hf_ = part.hi
+                part.hi = (turn(np.asarray(hv_), near(hv_)), hf_)
+        bv = turn(bv, w)
+        for key in J:
+            if key.endswith(f'_{s}') and key.startswith(('elbow', 'hand', 'finger')):
+                J[key] = turn(J[key][None, :], np.array([1.0]))[0]
+        c, ax = k.cuffs[s]
+        k.cuffs[s] = (turn(c[None, :], np.array([1.0]))[0], ax @ R.T)
+    return bv
 
 
 def bend_upper(k, bv, bw, parts, hv, dv, deg, lift, bf=None):
@@ -231,8 +276,12 @@ def bend_upper(k, bv, bw, parts, hv, dv, deg, lift, bf=None):
     from mathutils import kdtree
     import math as _m
     J = k.J
-    lo_z, hi_z = J['spine-2'][2], J['spine-1'][2] + 0.01
-    pivot = np.array([0.0, 0.5 * (J['spine-2'][1] + J['spine-1'][1]), 0.5 * (lo_z + hi_z)])
+    lo_z, hi_z = J['spine-3'][2], J['spine-1'][2] + 0.03  # over most of his back: a curve, not a kink
+    # hinged in the middle of his body's depth: the back rounds, the front is not squeezed into a bulge, and his
+    # head comes down a little (a hinge further forward would lift him)
+    mid = 0.5 * (lo_z + hi_z)
+    near_mid = (np.abs(bv[:, 2] - mid) < 0.02) & (np.abs(bv[:, 0]) < 0.03)
+    pivot = np.array([0.0, 0.5 * float(bv[near_mid, 1].min() + bv[near_mid, 1].max()), mid])
     a = _m.radians(deg)
     R = np.array([[1.0, 0.0, 0.0], [0.0, _m.cos(a), -_m.sin(a)], [0.0, _m.sin(a), _m.cos(a)]])
     names = k.names

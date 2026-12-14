@@ -32,7 +32,7 @@ MACRO = {
     'gender': 1.0,
     'age': (10 - 1) / (11 - 1) * 0.1875,
     'muscle': pick(soft=0.12, slim=0.06),  # soft, no definition (the owner, 2026-12-12: "not toned")
-    'weight': pick(soft=0.34, slim=0.16),  # slim: lanky, never chubby (the owner, 2026-12-13)
+    'weight': pick(soft=0.34, slim=0.26),  # slim: a slight child, a little soft (the owner's reference, 2026-12-14)
     'proportions': 0.8,
     'height': 0.5,
     'race': {'caucasian': 0.5, 'asian': 0.35, 'african': 0.15},
@@ -51,12 +51,13 @@ SHAPE = {
 # the slim look (the owner, 2026-12-13): ribcage, waist, hips and thighs narrower and shallower, no belly or seat,
 # slender upper arms with no shoulder muscle, a flatter back of the neck (the collar sits flush), thinner wrists
 SHAPE.update(pick(soft={}, slim={
-    'torso/torso-scale-horiz-decr': 0.6,
-    'torso/torso-scale-depth-decr': 0.6,
+    # a child's rounder, deeper chest and belly (the owner's reference, 2026-12-14), not a flat board
+    'torso/torso-scale-horiz-decr': 0.25,
+    'torso/torso-scale-depth-decr': 0.35,
     # a child's torso, not a man's (the owner, 2026-12-13: "why body torso masculine"): no V from the shoulders to
     # the waist, no chest or back muscle, no waist pinch, a little soft belly
     'torso/torso-vshape-decr': 0.9,
-    'torso/torso-muscle-pectoral-decr': 0.9,
+    'torso/torso-muscle-pectoral-decr': 1.0,
     'torso/torso-muscle-dorsi-decr': 0.7,
     'stomach/stomach-pregnant-incr': 0.2,
     'hip/hip-scale-horiz-decr': 1.2,  # a boy's narrow hips, under his shoulders' width
@@ -68,7 +69,7 @@ SHAPE.update(pick(soft={}, slim={
     'torso/torso-scale-vert-decr': 1.2,
     # ...and the legs shorter, so his hips sit at half his height, the shin no longer than the thigh (the knee at a
     # child's height, about 0.27 of his height) and the upper arm longer than the forearm, as a real child's
-    'legs/upperlegs-height-decr': 0.5,
+    'legs/upperlegs-height-decr': 0.9,  # a child's short thighs (about 0.2 of his height)
     'legs/lowerlegs-height-decr': 1.25,
     'arms/measure-upperarm-length-incr': 0.3,
     'arms/measure-lowerarm-length-decr': 0.8,

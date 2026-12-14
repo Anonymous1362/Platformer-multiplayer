@@ -17,6 +17,7 @@ import os
 import numpy as np
 
 from . import config as C, geom, head as HD, mh, shoes
+from . import looks
 from .looks import pick
 
 ARM = ('shoulder', 'upper_arm', 'forearm', 'forearm_twist', 'hand', 'thumb_01', 'thumb_02', 'fingers_01', 'fingers_02')
@@ -31,15 +32,21 @@ BEND_DEG = pick(soft=12.0, slim=18.0)  # the elbows' rest bend once the forearms
 # the slim look's posture (the owner, 2026-12-13): a slight, relaxed forward slouch of the upper body (degrees, about
 # the middle of the back), shoulders sloping softly down (about the collarbones' inner ends) and the arms lowered
 # into a softer A-pose, about 34 degrees from the body
-SLOUCH_DEG = pick(soft=0.0, slim=9.0)
+SLOUCH_DEG = pick(soft=0.0, slim=0.0)  # (slim: all of his slouch is DRESSED_SLOUCH's, bent once he is dressed)
 # slim: the top of the spine rounded over the upper back once he is dressed (the owner, 2026-12-13: a slouch in the
 # spine, not a stiff spine with only the head bent): everything above the shoulder blades turns forward together
 # (body, collar, head, hair, arms and what is on them), so no seam can open; then the head lifts a little back up, so
 # he looks ahead, not at the floor. (degrees forward, degrees the head lifts back)
-DRESSED_SLOUCH = pick(soft=None, slim=(11.0, 6.0))
+DRESSED_SLOUCH = pick(soft=None, slim=(14.0, 8.0))
 SHOULDER_DROP_DEG = pick(soft=0.0, slim=7.0)
 SHOULDER_ROUND_DEG = pick(soft=0.0, slim=7.0)  # slim: the shoulders rounded a little forward, relaxed
-ARM_DROP_DEG = pick(soft=0.0, slim=14.5)  # slim: down to about 22 degrees off his sides, relaxed (2026-12-13)
+ARM_DROP_DEG = pick(soft=0.0, slim=-19.4)  # slim: dressed with his arms up, 56 degrees out (an A-pose)...
+DRESSED_ARMS_DOWN = pick(soft=None, slim=34.0)  # ...then lowered once dressed, to about 22 degrees off his sides
+# KES_POSE=apose: the slim look in a modeller's A-pose instead (arms 56 degrees out from his sides, no slouch), to
+# compare him with references side by side, and the pose checkpoint B can bind him in
+POSE = os.environ.get('KES_POSE', 'stand')
+if POSE == 'apose' and looks.ACTIVE == 'slim':
+    SLOUCH_DEG, DRESSED_SLOUCH, DRESSED_ARMS_DOWN = 0.0, None, None
 UPPER = ('spine_03', 'neck', 'head')
 FEET_FLAT = pick(soft=False, slim=True)  # slim: the feet kept flat when the legs are brought in
 # the slim look's legs: MakeHuman stands with its knees bent about 14 degrees (the trousers dented there); the thigh

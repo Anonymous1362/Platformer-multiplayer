@@ -45,7 +45,7 @@ ROOM_ANCHORS = pick(soft=None, slim={'ankle': 0.042, 'knee': 0.341, 'upper-leg':
                                      'neck': 1.027})
 TORSO_N = pick(soft=2.8, slim=3.0)
 # the sleeves: radius at the armpit, the elbow and the cuff
-SLEEVE_ROOM = pick(soft=(0.042, 0.037, 0.033), slim=(0.043, 0.035, 0.0255))  # slim: easy sleeves, not stockings
+SLEEVE_ROOM = pick(soft=(0.042, 0.037, 0.033), slim=(0.048, 0.040, 0.029))  # slim: easy sleeves, not stockings
 STEPS = 8
 
 
@@ -256,7 +256,7 @@ def torso_hull(V, top, k, sm):
 # -- the slim look's trousers hang: cloth spans the hollows and never wraps a calf ------------------------------
 
 HANG = pick(soft=False, slim=True)
-HANG_EASE = (0.0030, 0.0045)  # the cloth's distance off the body's hull at the top of the leg and at the hem
+HANG_EASE = (0.0055, 0.0060)  # the cloth's distance off the body's hull at the top of the leg and at the hem
 HANG_TAPER = 0.005  # below the knee the cloth comes this much closer to the hull by the hem (never onto the body)
 HANG_GAP = (0.003, 0.007)  # the least half gap between the trouser legs: at the crotch, and from mid-thigh down
 HANG_SECTORS = 36

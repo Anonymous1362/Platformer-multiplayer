@@ -146,8 +146,9 @@ INSIDE's official height for the boy isn't published, so we set our own.
   silhouette and clean bends matter more than the count.
 - **Looks (the owner, 2026-12-13):** two looks are kept side by side in `tools/blender/kes2/looks.py`, picked by
   KES_LOOK. 'slim' (the default) is a slender boy with a child's proportions and torso (thigh and shin about equal,
-  knees at 0.27 of his height, no V-shape or chest, a child's arms and wrists), standing relaxed with his arms down
-  and his upper back rounded, head up: a pullover that hangs straight from the chest and back, slim at the sides, a fine-ribbed mock collar with a rolled top and no ring, both sleeves rolled back once
+  knees at 0.27 of his height, a child's rounder torso with no V-shape or chest, a large head on a short neck, a
+  child's arms and wrists), standing relaxed with his arms down and his upper back rounded, head up (dressed in an
+  A-pose, then lowered and bent, so no join tears): a pullover that hangs straight from the chest and back, slim at the sides, a fine-ribbed mock collar with a rolled top and no ring, both sleeves rolled back once
   above the wrist (ORRIN's line on the right roll), open hems with the cloth's thickness, black cargo trousers that
   hang straight from the seat with a gap between the legs and taper to a hem above the ankle (a flapped pocket on
   each thigh), grey socks, charcoal sneakers on a warm grey cupsole (laces, a tongue, a padded collar, a heel tab),
