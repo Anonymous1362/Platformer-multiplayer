@@ -1,0 +1,366 @@
+{
+  "title": "Huskfall: the plan",
+  "search": "A production plan for a cinematic survival adventure game, read on a phone: a rail of build steps over a foggy ridge, the game's length beside its genre, and tabs for the decisions to answer, the 3D plan, the game design, the roadmap, the handoff and the art bible. Pick answers and copy a reply. Dark charcoal and fog-teal survey-binder styling.",
+  "header": {
+    "h1": "Huskfall: one journey, about four hours",
+    "lede": "Game Design v4 is approved. <b>Kes v2.2, checkpoint A: proportions checked against your reference, in the first tab. Your call before texturing.</b>",
+    "bars": {
+      "label": "Story length in hours: Limbo 3.5 to 3.9, INSIDE 3.5 to 4, Little Nightmares about 3.5, Little Nightmares II about 5.5, Huskfall v4 3.5 to 4, the old plan 7 to 8",
+      "top": 8,
+      "rows": [
+        {
+          "name": "Limbo",
+          "h": [3.5, 3.9],
+          "text": "3.5–3.9 h"
+        },
+        {
+          "name": "INSIDE",
+          "h": [3.5, 4],
+          "text": "3.5–4 h"
+        },
+        {
+          "name": "Little Nightmares",
+          "h": [3.5, 3.5],
+          "text": "≈ 3.5 h"
+        },
+        {
+          "name": "Little Nightmares II",
+          "h": [5.5, 5.5],
+          "text": "≈ 5.5 h"
+        },
+        {
+          "name": "Huskfall v4",
+          "h": [3.5, 4],
+          "text": "3.5–4 h",
+          "tone": "us"
+        },
+        {
+          "name": "The old plan",
+          "h": [7, 8],
+          "text": "7–8 h",
+          "tone": "old"
+        }
+      ]
+    },
+    "acts": {
+      "label": "Huskfall v4 in five acts: First Light 30 to 35 minutes and free, Glasswood 45 to 55, Wreckfall 45 to 55, The Works 45 to 55, The Spire 30 to 40",
+      "acts": [
+        {
+          "name": "1 First Light",
+          "text": "30–35 min · free",
+          "min": 32.5,
+          "tone": "free"
+        },
+        {
+          "name": "2 Glasswood",
+          "text": "45–55 min",
+          "min": 50
+        },
+        {
+          "name": "3 Wreckfall",
+          "text": "45–55 min",
+          "min": 50
+        },
+        {
+          "name": "4 The Works",
+          "text": "45–55 min",
+          "min": 50
+        },
+        {
+          "name": "5 The Spire",
+          "text": "30–40 min",
+          "min": 35
+        }
+      ]
+    }
+  },
+  "rail_label": "Route from Step 4 to v1.0",
+  "rail": [
+    {
+      "step": "4–4e",
+      "label": "Moves, camera, controls",
+      "state": "done"
+    },
+    {
+      "step": "5a",
+      "label": "Kes's rig",
+      "state": "done"
+    },
+    {
+      "step": "5R1",
+      "label": "3D spike, phone-tested",
+      "state": "done"
+    },
+    {
+      "step": "5R2",
+      "label": "Kes v2.2 · your look",
+      "state": "next"
+    },
+    {
+      "step": "5R3",
+      "label": "Movement · Extra + ultracode",
+      "state": "plan"
+    },
+    {
+      "step": "5R4",
+      "label": "Renderer port · Max",
+      "state": "plan"
+    },
+    {
+      "step": "5R5",
+      "label": "3D level sets · Extra + ultracode",
+      "state": "plan"
+    },
+    {
+      "step": "6",
+      "label": "Hands on the world · Extra",
+      "state": "plan"
+    },
+    {
+      "step": "7",
+      "label": "Creatures · Max",
+      "state": "plan"
+    },
+    {
+      "step": "8",
+      "label": "Traps, death, saves · Extra",
+      "state": "plan"
+    },
+    {
+      "step": "9",
+      "label": "UI · Extra + ultracode",
+      "state": "plan"
+    },
+    {
+      "step": "10",
+      "label": "Sound and VFX · Extra + ultracode",
+      "state": "plan"
+    },
+    {
+      "step": "11",
+      "label": "Level pipeline · Max, then Extra",
+      "state": "plan"
+    },
+    {
+      "step": "12",
+      "label": "Vertical slice · Max",
+      "state": "plan"
+    },
+    {
+      "step": "13",
+      "label": "Act 1, the free part · Max",
+      "state": "plan"
+    },
+    {
+      "step": "14–19",
+      "label": "Acts 2–5, v1.0 · Max",
+      "state": "plan"
+    }
+  ],
+  "ridge": "<svg class=\"ridge\" viewBox=\"0 0 1200 120\" preserveAspectRatio=\"xMidYMax slice\" aria-hidden=\"true\"><path d=\"M0 70 L90 52 L170 64 L260 38 L340 58 L430 46 L520 66 L610 40 L700 60 L790 44 L880 62 L970 36 L1060 58 L1200 48 V120 H0Z\" fill=\"#1f3a40\" opacity=\".55\"/><path d=\"M1010 58 L1014 4 L1018 58Z\" fill=\"#16292e\"/><circle cx=\"1014\" cy=\"6\" r=\"2.2\" fill=\"#d07a46\" opacity=\".8\"/><path d=\"M0 92 L120 74 L210 86 L300 70 L380 88 L470 78 L560 94 L650 72 L760 90 L850 80 L940 96 L1040 76 L1130 90 L1200 84 V120 H0Z\" fill=\"#16292e\"/><path d=\"M0 120 V104 L140 100 L180 92 L230 101 L420 99 L470 90 L505 102 L760 100 L800 93 L850 101 L1200 99 V120Z\" fill=\"#0b1114\"/><g transform=\"translate(290 72)\"><circle cx=\"0\" cy=\"5\" r=\"5.2\" fill=\"#0b1114\"/><path d=\"M-3 2 Q0 -1.5 3.5 1.5 L3 4 L-3 4Z\" fill=\"#0b1114\"/><rect x=\"-3.4\" y=\"9.6\" width=\"6.8\" height=\"1.2\" rx=\".6\" fill=\"#8b9a98\" opacity=\".8\"/><rect x=\"-4.5\" y=\"10.5\" width=\"9\" height=\"10\" rx=\"2.5\" fill=\"#0b1114\"/><rect x=\"-4\" y=\"19.5\" width=\"3.4\" height=\"7\" fill=\"#0b1114\"/><rect x=\"0.8\" y=\"19.5\" width=\"3.4\" height=\"7\" fill=\"#0b1114\"/></g></svg>",
+  "tabs": [
+    {
+      "id": "kes",
+      "label": "Kes v2.2",
+      "title": "Kes v2.2: proportions checked against your reference",
+      "intro": [
+        "I put Kes next to your reference model in the same A-pose, at the same height. His top's hem, hips, knees and trouser hem already sat where the reference's do. What differed: his torso was flat and thin, his limbs were thin, his head was smaller on a longer neck, and his thighs were long.",
+        "Now he has a child's rounder chest and belly, shorter thighs, a bigger head set lower on a short neck, and fuller sleeves and trousers. His own design stays: the teal pullover with the ribbed collar and rolled sleeves, ORRIN's line, the cargo trousers and the sneakers. Nothing of the reference model is copied or kept.",
+        "He's dressed in the A-pose, where every join is clean, then stood: arms lowered with their sleeves, upper back rounded, head up. I checked the collar, armpits and shoulders in close-ups; nothing tears.",
+        "Your reference is 2,343 triangles with flat colours and no texture. The red and pink pictures are the same mesh, lit smooth or flat. Kes is about 7,200, inside the budget; checkpoint B adds his textures."
+      ],
+      "reply": {
+        "key": "huskfall-kes-v22m",
+        "title": "Your reply",
+        "note": "Kept on this phone only until you copy it.",
+        "lead": "Kes v2.2 looks:",
+        "notes": "What is still wrong, and where (hair, collar, clothes, legs, shoes, sizes)",
+        "questions": [
+          {
+            "q": "Which look?",
+            "options": [
+              {
+                "label": "Slim (reworked)",
+                "say": "slim"
+              },
+              {
+                "label": "Soft (take 3)",
+                "say": "soft"
+              }
+            ]
+          },
+          {
+            "q": "Go on to checkpoint B (textures, rig, game file) with it?",
+            "options": [
+              {
+                "label": "Yes",
+                "say": "go B"
+              },
+              {
+                "label": "Fix my notes first",
+                "say": "fix first"
+              }
+            ]
+          }
+        ]
+      },
+      "figures": [
+        {
+          "src": "kes-v22-turn.jpg",
+          "w": 1520,
+          "h": 516,
+          "alt": "Kes v2.2 from four sides, standing relaxed: a child's rounder build, a bigger head on a short neck, upper back rounded, a teal pullover with rolled sleeves and a ribbed collar, black cargo trousers, grey socks, charcoal sneakers",
+          "caption": "A child's build, standing relaxed. Front, three-quarter, side and back."
+        },
+        {
+          "src": "kes-v22-head.jpg",
+          "w": 1260,
+          "h": 420,
+          "alt": "The slim look's head from the front, side and back: a smooth plain oval face, black kid's haircut with a fringe of rounded locks, a fine-ribbed mock collar with a rolled top",
+          "caption": "The kid cut and the ribbed collar."
+        },
+        {
+          "src": "kes-v22-detail.jpg",
+          "w": 1200,
+          "h": 400,
+          "alt": "The slim look up close: the ribbed collar and the receiver; the rolled sleeve with ORRIN's teal line above a child's wrist; the trouser hems, grey socks and charcoal sneakers",
+          "caption": "The ribbed collar and receiver; the rolled sleeve with ORRIN's line; hems, socks and sneakers."
+        },
+        {
+          "src": "kes-v22-mood.jpg",
+          "w": 880,
+          "h": 560,
+          "alt": "Kes in a cold, foggy, dim space like the game's, seen from the front three-quarter and from behind: a small boy in a teal pullover and black trousers, a pale backlight in the fog and a far amber lamp",
+          "caption": "In the game's kind of light: cold fog, a pale backlight, a far amber lamp."
+        },
+        {
+          "src": "kes-v22-soft-turn.jpg",
+          "w": 1520,
+          "h": 516,
+          "alt": "Kes v2.2's soft look (take 3, saved) from four sides in the same light: a softer build, a roomier pullover, turned-up trousers, small black shoes",
+          "caption": "The soft look (take 3, saved) in the same light, for comparison."
+        },
+        {
+          "src": "kes-v22-soft-head.jpg",
+          "w": 1260,
+          "h": 420,
+          "alt": "The soft look's head: the same plain face, a fringe of soft locks, grooves from the crown, the high collar with its ring under the rim",
+          "caption": "Soft: a fringe of soft locks, grooves from the crown, the collar following his neck."
+        }
+      ],
+      "md": [
+        {
+          "file": "docs/RENDER_3D_PLAN.md",
+          "from": "## 4. Kes v2",
+          "to": "## 5."
+        }
+      ]
+    },
+    {
+      "id": "decide",
+      "label": "Your decisions",
+      "title": "Game Design v4: approved",
+      "intro": [
+        "Approved on 2026-12-12 with your ten answers, all as recommended: about 3.5&ndash;4 hours, one world in five acts, the story kept and told whole, shelters and a second ending, Act 1 free, chapters, the five creatures, the title once in play, the Friends Edition after v1.0, Kes about ten. ROADMAP v7 and Art Bible v2.4 are approved with it. Below: §14.6 and the quality bar."
+      ],
+      "md": [
+        {
+          "file": "docs/GAME_DESIGN.md",
+          "from": "### 14.6",
+          "to": "## 15."
+        },
+        {
+          "file": "docs/GAME_DESIGN.md",
+          "from": "## 15.",
+          "to": "---"
+        }
+      ]
+    },
+    {
+      "id": "now",
+      "label": "3D plan",
+      "title": "Your phone test, and the plan for real-time 3D",
+      "intro": [
+        "Your phone test passed on 2026-12-12. Its results come first (<code>docs/DEVICES.md</code>), then <code>docs/RENDER_3D_PLAN.md</code>, whose §3 now says what they change for step 5R4."
+      ],
+      "figures": [
+        {
+          "src": "spike-3d.jpg",
+          "w": 2118,
+          "h": 275,
+          "alt": "Four moments of the 3D spike in the gym: Kes running through the track's bend past a crawler, climbing the terraces above the spike trench, hanging under the catwalk, and standing on the lift over the lava beside the tunnel block",
+          "caption": "Step 5R1: the gym in real-time 3D as plain blocks with a baked lightmap, and the Step 5a Kes live on it. Kes v2 and the real sets come in 5R2–5R5."
+        }
+      ],
+      "md": [
+        {
+          "file": "docs/DEVICES.md",
+          "from": "### Step 5R1 results",
+          "to": "## Memory observations"
+        },
+        {
+          "file": "docs/RENDER_3D_PLAN.md"
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "label": "Game Design v4",
+      "title": "Game Design v4 (proposed)",
+      "intro": [
+        "<code>docs/GAME_DESIGN.md</code>, whole. v4 waits for your OK; v3.5, the approved version, is in the git history."
+      ],
+      "md": [
+        {
+          "file": "docs/GAME_DESIGN.md"
+        }
+      ]
+    },
+    {
+      "id": "roadmap",
+      "label": "Roadmap v7",
+      "title": "Roadmap v7",
+      "intro": [
+        "<code>docs/ROADMAP.md</code>: the steps, the effort for each, and the production pipeline every act goes through."
+      ],
+      "md": [
+        {
+          "file": "docs/ROADMAP.md"
+        }
+      ]
+    },
+    {
+      "id": "handoff",
+      "label": "Handoff",
+      "title": "Handoff",
+      "intro": ["<code>docs/HANDOFF.md</code>: where the work stands, and every step's report."],
+      "md": [
+        {
+          "file": "docs/HANDOFF.md",
+          "insert_before": {
+            "<p><strong>Step 5a report</strong>": {
+              "src": "kes-states.jpg",
+              "w": 2100,
+              "h": 330,
+              "alt": "The Step 5a Kes in the 2D game: idle, running, in the air, hanging from a ledge, hanging under a catwalk, on a ladder, and climbing up through a catwalk",
+              "caption": "Step 5a: Kes's rig in the 2D game's states (<code>docs/art/kes-rig/game-states.jpg</code>)."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "art",
+      "label": "Art Bible v2.4",
+      "title": "Art Bible v2.4",
+      "intro": [
+        "<code>docs/ART_BIBLE.md</code>. New in v2.4: the detail standard (§10b) for floors, backgrounds and small details."
+      ],
+      "md": [
+        {
+          "file": "docs/ART_BIBLE.md"
+        }
+      ]
+    }
+  ]
+}

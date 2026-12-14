@@ -1,9 +1,10 @@
 # Huskfall: the switch to real-time 3D (plan, 2026-12-11)
 
 **Status:** the owner decided the switch on 2026-12-11 ("switch to three.js"). This plan says how; the owner
-approved it on 2026-12-11 ("go 5R1"). **5R1 is done** (2026-12-11, report in `docs/HANDOFF.md`) and waits for the
-owner's phone test. It replaces Step 5b (the ~820-frame sprite set) and changes GAME_DESIGN §10.1 from option
-A (baked sprites) to option B (real-time 3D). Sources are listed at the end.
+approved it on 2026-12-11 ("go 5R1"). **5R1 is done** (2026-12-11, report in `docs/HANDOFF.md`) and **passed the
+owner's phone test** (2026-12-12, a Redmi 9 with a Mali-G52 GPU: `docs/DEVICES.md`); the owner said to go on with
+5R2. It replaces Step 5b (the ~820-frame sprite set) and changes GAME_DESIGN §10.1 from option A (baked sprites) to
+option B (real-time 3D). Sources are listed at the end.
 
 ## 1. What we take from INSIDE, and what we never take
 
@@ -87,10 +88,24 @@ look, the threat midpoint, room pulls.
 - Film grain and dithering against banding.
 - Temporal anti-aliasing on High, FXAA below.
 
-**Phone budget per frame (to be confirmed by the spike):** about 100 draw calls, at most about 250k triangles in view,
-textures within spec §18.4 (Low 160 MB), shaders compiled during loading, rooms streamed in without hitches. The
-render scale follows the quality tier (0.6–1.0 of the device's real pixels: sharper than today's game, which ignores
-the screen's pixel density).
+**Phone budget per frame:** about 100 draw calls, at most about 250k triangles in view, textures within spec §18.4
+(Low 160 MB), shaders compiled during loading, rooms streamed in without hitches.
+
+**Measured on the owner's phone (5R1, 2026-12-12; `docs/DEVICES.md`):** a Redmi 9 (Mali-G52 MC2, 2020) draws
+42–45 million pixels a second at the spike's look on every tier: 55 fps at 0.77 MP (Battery), 33 fps at 1.37 MP
+(Balanced), about 20 fps at 2.14 MP (High). Draw calls (7) and triangles (21k) are far from mattering; 4× MSAA and
+the shadow map's size cost almost nothing (a tile-based GPU). **Pixels are the budget.** So, for 5R4:
+
+- **This phone is the Low reference device.** Every perf gate runs on it (or on a measured equivalent).
+- **A frame-time governor sets the render scale** (dynamic resolution) to hold 60 fps, starting low and stepping up
+  while frames have room, with a floor near the CSS size (pixel ratio about 0.9); below the floor it caps at a steady
+  30 fps instead. The fixed default tier goes (it opened this phone at 30 fps). The tiers keep their features
+  (shadow size, MSAA, effects); the governor owns the pixels.
+- **Every effect of the real look gets a cost per pixel**, measured on this phone before it ships: post in one pass
+  (grain, dither, vignette, FXAA), shafts and local fog at quarter resolution, foreground and fog-card overdraw kept
+  low. The spike's look costs about 23 ns a pixel there; the budget for the full look is about 35–45 ns, which holds
+  60 fps at about 0.4 MP (about the stage's CSS size) and 30 fps at about 0.8 MP.
+- MSAA stays where it is cheap (tile-based GPUs); it is not where the time goes.
 
 The renderer only reads the simulation, as now: determinism, replays and every simulation test are unaffected.
 
@@ -106,27 +121,57 @@ INSIDE's official height for the boy isn't published, so we set our own.
   - Slim limbs that taper (thigh to knee to ankle, upper arm to forearm to wrist).
   - Small hands: four fingers moving together, a separate thumb, a curl for grips.
   - Small feet.
-- **Face (owner's pick a):**
-  - A quiet sculpted face: brow, nose bridge, cheek planes, the eyes in soft shadow.
-  - No painted eyes and no mouth line. Different from a blank face, and readable at phone size.
-- **Hair:** black, soft and tousled with a side part; its own shape, not a bowl cut.
+- **Face (the owner, 2026-12-12, replacing pick a):** a smooth, pale face with no features (no eyes, nose, mouth or
+  ears): an oval fitted to MakeHuman's child skull, a soft jaw and a small chin on a slim neck. The first Kes v2 had
+  MakeHuman's real face and anatomy; the owner found the face uncanny and the build "toned".
+- **Build (the owner, 2026-12-12):** MakeHuman's child body with soft settings, so no muscle shows; narrow, sloped
+  shoulders; a relaxed A-pose, arms about 40 degrees down, legs together; his clothes have room in them.
+- **Hair (v2.2):** black, a short boy's cut, not swept to one side, sculpted and smooth-shaded: a fringe of separate
+  soft locks of different lengths over the forehead, sideburns, grooves flowing from a whorl at the crown, and a nape
+  that thins into the neck.
 - **Outfit (keeps the story, GAME_DESIGN §3.0):**
-  - The suit's thin base liner: a long-sleeved top with a soft high collar holding the neck ring, the receiver clipped
-    at the chest, ORRIN's thin teal line on the right cuff.
-  - Slim liner trousers with worn knee patches, tucked into low soft pod boots.
-  - No pushed-up sleeve and no red: those are the INSIDE boy's.
+  - The suit's thin base liner: a long-sleeved top with a soft high collar (the soft look's holds the neck ring; the
+    slim look has no ring, the owner 2026-12-13), the receiver clipped at the chest, ORRIN's thin teal line on the
+    right cuff.
+  - Slim, straight liner trousers with turned-up cuffs over black socks, into small black shoes (v2.2; the knee
+    patches stay in the texture).
+  - No single pushed-up sleeve and no red: those are the INSIDE boy's. (The slim look rolls both sleeves back once
+    above the wrist, the owner 2026-12-13.)
   - Folds sculpted at the elbows, the backs of the knees, the waist and the shoulders, baked into normal maps; the real
     light makes their shadows.
 - **Colours:** three muted options for the owner to pick at step 5R2 (washed teal-grey and charcoal, faded olive and
   slate, dusty blue and brown-black).
 - **Mesh:** 4–8k triangles of clean topology with loops at the joints, one 1024² texture set (colour, roughness and
-  occlusion; a subtle normal map only if the phone-size look needs it), KTX2. The silhouette and clean bends matter
-  more than the count.
-- **How:**
-  - Anatomy from a MakeHuman child base (MPFB2 for Blender; its core assets are CC0).
-  - Reshaped and retopologised by script, the clothes modelled over it, the folds sculpted.
+  occlusion, and a normal map for the folds, seams and hair), KTX2 from Step 5R4 (WebP until its encoder comes). The
+  silhouette and clean bends matter more than the count.
+- **Looks (the owner, 2026-12-13):** two looks are kept side by side in `tools/blender/kes2/looks.py`, picked by
+  KES_LOOK. 'slim' (the default) is a slender boy with a child's proportions and torso (thigh and shin about equal,
+  knees at 0.27 of his height, a child's rounder torso with no V-shape or chest, a large head on a short neck, a
+  child's arms and wrists), standing relaxed with his arms down and his upper back rounded, head up (dressed in an
+  A-pose, then lowered and bent, so no join tears): a pullover that hangs straight from the chest and back, slim at the sides, a fine-ribbed mock collar with a rolled top and no ring, both sleeves rolled back once
+  above the wrist (ORRIN's line on the right roll), open hems with the cloth's thickness, black cargo trousers that
+  hang straight from the seat with a gap between the legs and taper to a hem above the ankle (a flapped pocket on
+  each thigh), grey socks, charcoal sneakers on a warm grey cupsole (laces, a tongue, a padded collar, a heel tab),
+  and a kid's haircut. 'soft' is take 3, with a softer build, roomier clothes, turn-ups, a high collar holding the ring and
+  a fringe of soft locks. The owner picks one before checkpoint B.
+- **How (as built, `tools/blender/kes2/`; v2.2, takes 3 and 4):**
+  - His body is MakeHuman's child base (MPFB2's data, CC0): reshaped by its targets, posed (forearms eased straight,
+    legs brought in, hands relaxed), and dressed by moving its own surface. The clothes are smoothed and stand off the
+    skin, get room (`tailor`), and get soft folds where clothes bunch. Its real hands and feet are kept; its low
+    topology (`male1591`) is the game body.
+  - The slim look's clothes hang as cloth does (`tailor.hang`, `tailor.torso_hull`): each trouser leg is the leg's
+    profile pulled taut (straight over the calf, the knee and the back of the thigh), the pullover is stretched round
+    each slice's convex hull (across the chest, never into a hollow). Hems, cuffs and the pullover's edge are open
+    lips (`gear.lip_profile`): a clean edge with the cloth's thickness and a shadow under it.
+  - The shoes are shells grown from his feet (`shoes`; the slim look's are sneakers: a cupsole, seams pressed into
+    the upper, a padded collar, bar laces, a tongue and a heel tab); the head is a smooth shape fitted to the MakeHuman skull
+    (`head`); the hair is one sculpted shape with its own fringe locks (`hair2`). The collar, ring, cuffs, hem,
+    turn-ups and receiver are modelled by script (`gear`). The head, hair and shoes are retopologised by script
+    (QuadriFlow).
+  - Folds, seams, knee patches, ribbing and hair strands sculpted on dense twins and baked (Cycles) into the normal
+    and occlusion maps; the colourways painted from the bakes.
   - The credit goes in `docs/CREDITS.md`.
-- **Rig (about 45 bones):**
+- **Rig (35 bones; the list below counts 35, not "about 45"):**
   - root, pelvis, 3 spine bones, neck, head;
   - per side: clavicle, upper arm, forearm with a twist bone, hand, a 2-bone thumb, a 2-bone finger group; thigh with
     a twist bone, shin, foot, toe.
@@ -179,7 +224,7 @@ INSIDE's official height for the boy isn't published, so we set our own.
 
 | Step | What | Effort | Ultracode |
 | --- | --- | --- | --- |
-| 5R1 | **3D spike:** Three.js in the app behind `?render=3d`: the gym from its level data as simple 3D blocks on a track with one bend; the camera rig turning through it; the Step 5a Kes exported to glTF with idle, run and climb blending, plus foot IK; key light, shadow, fog and one baked lightmap; a debug APK; measured on the owner's phone (frame rate, memory, load time, heat). Stop. | Max | Off |
+| 5R1 ✅ | **3D spike** (done; phone-tested 2026-12-12): Three.js in the app behind `?render=3d`: the gym from its level data as simple 3D blocks on a track with one bend; the camera rig turning through it; the Step 5a Kes exported to glTF with idle, run and climb blending, plus foot IK; key light, shadow, fog and one baked lightmap; a debug APK; measured on the owner's phone (frame rate, memory, load time, heat). Stop. | Max | Off |
 | 5R2 | **Kes v2:** MakeHuman base to the original design in §4, three colour options, a turnaround lit in Three.js, rig and skin. The owner picks. Stop. | Max | Off |
 | 5R3 | **Movement:** the locomotion blend space, transitions, IK, head-look, breathing, events to sound. | Extra | On (clip batches) |
 | 5R4 | **Renderer port:** the whole world, effects, quality tiers and post in Three.js; Phaser removed; tests and the APK updated. | Max | Off |
@@ -191,10 +236,9 @@ Each step ends green locally and in CI, pushed, and stops for the owner's OK.
 
 - **Effort:** bigger than the sprite path now, cheaper later. There are no frame bakes, and Kes with every clip should
   fit in a few MB.
-- **Phone GPU:** the spike measures it first. Fallbacks:
-  - a lower render scale;
-  - shadows on Kes only;
-  - no volumetrics on Low.
+- **Phone GPU:** measured (5R1, §3): the owner's 2020 phone holds 55 fps at the spike's look at 0.77 MP and is
+  limited only by pixels. Fallbacks, in order: the governor's lower render scale; a steady 30 fps; shadows on Kes
+  only; no volumetrics on Low.
 - **Shader hitches in the Android WebView:** shaders compile during loading.
 - **Rules that change** (recorded as the owner's decision):
   - AGENTS.md's "Phaser 4 only";
